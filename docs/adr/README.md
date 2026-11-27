@@ -15,14 +15,14 @@
 
 | 도메인 \ 관심사 | 도메인 모델 | 인프라/외부 | UX·프론트 | SEO | i18n | 관측성 | 알고리즘 | 모드 | 보안·에러 | 합계 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **common**   | — | 4 | — | 15 | 3 | — | — | — | 7 | 29 |
-| **datedate** | 13 | — | 10 | — | — | — | — | — | — | 23 |
+| **common**   | — | 4 | — | 15 | 3 | — | — | — | 8 | 30 |
+| **datedate** | 14 | — | 10 | — | — | — | — | — | — | 24 |
 | **runner**   | 2 | — | — | — | — | — | — | — | — | 2 |
 | **trading**  | — | 5 | — | — | — | 5 | 18 | 3 | — | 31 |
 | **stock**    | — | 9 (동시성 포함) | — | — | — | 3 | 11 | 5 | — | 28 |
-| **합계** | 15 | 18 | 10 | 15 | 3 | 8 | 29 | 8 | 7 | **113** |
+| **합계** | 16 | 18 | 10 | 15 | 3 | 8 | 29 | 8 | 8 | **115** |
 
-총 **113개 ADR**.
+총 **115개 ADR**.
 
 ---
 
@@ -144,6 +144,8 @@
 | 2026-10-22 | trading/observability | [0005 오프라인 리플레이 하네스 — DB 사본 + 공개 캔들, 보정 게이트 통과 시에만 대안 비교](trading/observability/0005-offline-replay-harness.md) | 운영 데이터 진단 P1 — BACKTEST 모드가 PAPER 와 같아 작업 4·5 값을 정할 수단이 없었다 |
 | 2026-10-23 | stock/algorithm | [0011 상품 유형(STOCK/ETF/ETN) 저장 + 일일 리포트 분해 — ETF·ETN 제외는 보류](stock/algorithm/0011-product-type-and-deferred-etf-etn-exclusion.md) | 운영 데이터 진단 P1→보류 — 제외 초안과 반대 데이터(ETF·ETN n=16 +0.75% vs 개별주 -0.64%), 판단 근거·PAPER 호가 유형 부재 |
 | 2026-10-23 | stock/modes | [0005 재시작 후 자동 시작 옵션(기본 OFF) + 코인 서킷브레이커 연속손실 복원](stock/modes/0005-auto-start-on-boot.md) | 운영 데이터 진단 P1 — 10/20 재시작 뒤 주식 봇 STOPPED(포지션 0건이면 자동 재개 안 함), 재시작이 연속손실 카운터를 0 으로 |
+| 2026-11-23 | common/security | [0007 주식 봇 대시보드·조회 API 전면 관리자 전용](common/security/0007-admin-only-stock-dashboard-and-read-api.md) | 보안 1순위(0005 후속 P1 해소) + AdSense 주제 일관성 — `/stock`·`/api/stock/**` 무인증 손익·포지션 노출 차단, bare `/stock`·`/trading` robots 차단 |
+| 2026-11-23 | datedate/domain | [0014 인기 순위 다중 일정(≥2)·외부 UGC URL 비노출·영문 로케일 분리](datedate/domain/0014-popularity-multi-schedule-and-ugc-hygiene.md) | AdSense 라이브 실측 — 단일 일정 사적 장소(`베니네집`)·오타(`고기?`)·외부 `naver.me` 링크 노출 및 영문 페이지 한글 UGC 혼재 |
 
 ---
 
@@ -152,9 +154,9 @@
 - [common/seo/](common/seo/) — 15 ADRs
 - [common/i18n/](common/i18n/) — 3 ADRs
 - [common/error-handling/](common/error-handling/) — 1 ADR
-- [common/security/](common/security/) — 6 ADRs
+- [common/security/](common/security/) — 7 ADRs
 - [common/infrastructure/](common/infrastructure/) — 4 ADRs
-- [datedate/domain/](datedate/domain/) — 13 ADRs
+- [datedate/domain/](datedate/domain/) — 14 ADRs
 - [datedate/frontend/](datedate/frontend/) — 4 ADRs
 - [datedate/ux/](datedate/ux/) — 6 ADRs
 - [runner/](runner/) — 2 ADRs

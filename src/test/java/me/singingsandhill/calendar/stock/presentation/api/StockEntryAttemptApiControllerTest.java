@@ -1,8 +1,10 @@
 package me.singingsandhill.calendar.stock.presentation.api;
 
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
@@ -33,7 +35,7 @@ import me.singingsandhill.calendar.stock.domain.stock.StockRepository;
 
 /**
  * {@code GET /api/stock/entry-attempts?date=} — 검증 단계(EntryAttempt)와 주문 단계 실패를 한 응답으로
- * (ADR stock/infrastructure/0009). 0체결 원인을 로그가 아니라 DB 로 확인하기 위한 조회 API.
+ * (ADR stock/infrastructure/0009). 0체결 원인을 로그가 아니라 DB 로 확인하기 위한 관리자 조회 API.
  */
 @WebMvcTest(StockEntryAttemptApiController.class)
 @Import({CorsConfig.class, SecurityConfig.class})
@@ -78,7 +80,7 @@ class StockEntryAttemptApiControllerTest {
     }
 
     @Test
-    @DisplayName("검증 단계 시도와 주문 단계 실패(사유·횟수·시각)를 함께 내려준다")
+    @DisplayName("관리자는 검증 단계 시도와 주문 단계 실패(사유·횟수·시각)를 함께 조회할 수 있다")
     void combinesValidationAttemptsAndOrderFailures() throws Exception {
         when(entryAttemptRepository.findByTradingDate(DATE)).thenReturn(List.of(
             EntryAttempt.of(DATE, "000660", true, 2, 2, true, true, false,
@@ -86,7 +88,7 @@ class StockEntryAttemptApiControllerTest {
         Stock untouched = new Stock("005930", "삼성전자", DATE);
         when(stockRepository.findByTradingDate(DATE)).thenReturn(List.of(failedTwice(), untouched));
 
-        mockMvc.perform(get("/api/stock/entry-attempts").param("date", "2026-10-21"))
+        mockMvc.perform(get("/api/stock/entry-attempts").param("date", "2026-10-21").with(user("admin").roles("ADMIN")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.date").value("2026-10-21"))
             .andExpect(jsonPath("$.validation.length()").value(1))
@@ -97,5 +99,13 @@ class StockEntryAttemptApiControllerTest {
             .andExpect(jsonPath("$.orderFailures[0].failCount").value(2))
             .andExpect(jsonPath("$.orderFailures[0].lastReason").value("SIZE_ZERO"))
             .andExpect(jsonPath("$.orderFailures[0].state").value("ENTRY_READY"));
+    }
+
+    @Test
+    @DisplayName("미인증 요청은 어드민 로그인으로 리다이렉트된다")
+    void unauthenticatedIsRedirectedToAdminLogin() throws Exception {
+        mockMvc.perform(get("/api/stock/entry-attempts").param("date", "2026-10-21"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/**/runners/admin/login"));
     }
 }

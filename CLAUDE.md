@@ -256,19 +256,18 @@ Korean (`ko`, 기본값) / English (`en`) 2개 언어 지원.
 | # | Path Pattern | Access |
 |---|--------------|--------|
 | 1 | `/api/trading/**`, `/trading`, `/trading/**` | `ROLE_ADMIN` (봇 제어·실주문·제어 대시보드, [ADR 0003](docs/adr/common/security/0003-admin-only-trading-control-api.md)) |
-| 2 | `POST /api/stock/bot/**` | `ROLE_ADMIN` (주식 봇 제어, [ADR 0005](docs/adr/common/security/0005-admin-only-stock-bot-control-api.md)) — `GET .../status` 는 아래 `/api/**` 로 떨어져 공개 |
+| 2 | `/api/stock/**`, `/stock`, `/stock/**` | `ROLE_ADMIN` (주식 봇 대시보드·조회·제어 전면 관리자 전용, [ADR 0007](docs/adr/common/security/0007-admin-only-stock-dashboard-and-read-api.md) — 0005 후속 해소) |
 | 3 | `/recap/share/**` | permitAll (공유 링크 무인증 — 반드시 `/recap/**` 보다 먼저) |
 | 4 | `/login`, `/oauth2/**`, `/login/oauth2/**` | permitAll |
 | 5 | `/me`, `/recap`, `/recap/**`, `/api/me/**` | `ROLE_USER` (카카오 로그인, [ADR 0004](docs/adr/common/security/0004-kakao-oauth2-login.md)) |
 | 6 | `/`, `/start`, `/index.html`, `/privacy-policy`, `/about`, `/api/**`, static assets, `/h2-console/**` | permitAll |
 | 7 | `/runners`, `/runners/announce`, `/runners/runs(/**)`, `/runners/members(/**)`, `/runners/{css,js,images}/**`, **`/runners/admin/login`** | permitAll |
-| 8 | `/insights(/**)`, `/use-cases(/**)`, `/guides(/**)`, `/tools(/**)` | permitAll — `/guides/{slug}` 는 2-세그먼트라 13번 catch-all(`/*`·`/*/*/*`)에 안 걸려 명시 필수 |
+| 8 | `/insights(/**)`, `/use-cases(/**)`, `/guides(/**)`, `/tools(/**)` | permitAll — `/guides/{slug}` 는 2-세그먼트라 12번 catch-all(`/*`·`/*/*/*`)에 안 걸려 명시 필수 |
 | 9 | `/runners/admin`, `/runners/admin/**` | `ROLE_ADMIN` |
-| 10 | `/stock`, `/stock/**`, `/api/stock/**` | permitAll |
-| 11 | `/actuator/health`, `/actuator/health/deploy` | permitAll (배포 헬스 게이트 — nginx 가 외부 `/actuator` 를 404 로 가려 실질 노출은 localhost, [ADR 0006](docs/adr/common/security/0006-actuator-health-and-h2-console-lockdown.md)) |
-| 12 | `/actuator/**` | **denyAll** (13번 `/*/*/*` permitAll 이 3세그먼트 actuator 경로를 삼키므로 명시 deny 가 필수 — 이 행이 13번보다 먼저) |
-| 13 | `/*`, `/*/*/*` | permitAll (owner 페이지 등 동적 경로 — `/**` 전역 와일드카드는 **없다**) |
-| 14 | 그 외 | `authenticated()` |
+| 10 | `/actuator/health`, `/actuator/health/deploy` | permitAll (배포 헬스 게이트 — nginx 가 외부 `/actuator` 를 404 로 가려 실질 노출은 localhost, [ADR 0006](docs/adr/common/security/0006-actuator-health-and-h2-console-lockdown.md)) |
+| 11 | `/actuator/**` | **denyAll** (12번 `/*/*/*` permitAll 이 3세그먼트 actuator 경로를 삼키므로 명시 deny 가 필수 — 이 행이 12번보다 먼저) |
+| 12 | `/*`, `/*/*/*` | permitAll (owner 페이지 등 동적 경로 — `/**` 전역 와일드카드는 **없다**) |
+| 13 | 그 외 | `authenticated()` |
 
 > 순서상 두 가지가 핵심이다. ① 트레이딩·주식 ADMIN 규칙(1·2)은 포괄 `permitAll`(`/api/**`, `/*`)보다
 > **먼저** 와야 보호가 유지된다. ② `/runners/admin/login`(7)은 `/runners/admin/**` ADMIN(9)보다
@@ -278,11 +277,11 @@ Korean (`ko`, 기본값) / English (`en`) 2개 언어 지원.
 CSRF: `/h2-console/**`, `/api/**`, runner admin 변경 엔드포인트는 비활성화.  
 로그인/로그아웃 2계열: 폼 로그인 `/runners/admin/login`, `POST /runners/admin/logout` → `/runners` /
 카카오 `POST /logout` → `/` (`OrRequestMatcher` 로 두 경로를 받고 URI 접두사로 리다이렉트 분기).
-미인증 진입점도 분리 — 어드민 5경로(`/runners/admin/**`, `/trading`, `/trading/**`,
-`/api/trading/**`, `/api/stock/bot/**`)는 어드민 로그인, 나머지는 `AnyRequestMatcher` 로 카카오 `/login`.
+미인증 진입점도 분리 — 어드민 7경로(`/runners/admin/**`, `/trading`, `/trading/**`,
+`/api/trading/**`, `/stock`, `/stock/**`, `/api/stock/**`)는 어드민 로그인, 나머지는 `AnyRequestMatcher` 로 카카오 `/login`.
 
 CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하도록 허용 (`CorsConfig`, 무자격증명).
-결정 근거: [ADR 0002](docs/adr/common/security/0002-cors-for-apps-in-toss-miniapp.md). 트레이딩 API 는 `ROLE_ADMIN`(세션 인증) + 무자격증명 CORS 조합으로 교차출처 호출이 차단됨.
+결정 근거: [ADR 0002](docs/adr/common/security/0002-cors-for-apps-in-toss-miniapp.md). 트레이딩·주식 API 는 `ROLE_ADMIN`(세션 인증) + 무자격증명 CORS 조합으로 교차출처 호출이 차단됨.
 
 ## DateDate Module (추가 기능)
 
@@ -293,7 +292,7 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
 - 색 토큰(`style.css :root`): 텍스트에 쓰는 강조·위험색은 WCAG AA 대비를 흰 배경과 `#f5f5f5` 양쪽에서 통과해야 한다 — `--primary-color #1f6fa8`(4.94 on #f5f5f5), `--primary-dark #185a88`(hover, 기본색보다 진하게), `--danger-color #c0392b`, 달력 다른 달 날짜 `var(--text-light)`. 색을 바꾸면 대비를 재측정한다 ([ADR datedate/ux/0005](docs/adr/datedate/ux/0005-wcag-aa-color-tokens.md))
 - 일정 페이지 액션 위계: 채움(저장) > 테두리(링크 복사·추가) > 글자 링크(도움말·설명) > 글자 버튼(초기화, 대시보드 삭제는 빨간 글자). 고른 날짜가 저장값과 다르면 `calendar.js updateDirtyState()` 가 `.action-buttons.is-dirty` 를 켜 768px 이하에서 초기화·저장 줄이 화면 하단에 sticky 로 붙는다(같은 버튼·핸들러) ([ADR datedate/ux/0006](docs/adr/datedate/ux/0006-schedule-action-hierarchy-sticky-save.md))
 - `SeoService` — 페이지별 JSON-LD 스키마 포함 SEO 메타데이터 생성
-- `PopularityService` — 표수순(동점은 최근 등록 우선) 장소/메뉴 인기 순위 — 화면의 표수와 순서가 일치해야 한다 ([ADR 0012](docs/adr/datedate/domain/0012-popularity-order-votes-first.md)). 노출 기준: 최소 2표 + 비속어 블록리스트 — [ADR 0006](docs/adr/datedate/domain/0006-popularity-exposure-criteria.md)
+- `PopularityService` — 표수순(동점은 최근 등록 우선) 장소/메뉴 인기 순위 — 화면의 표수와 순서가 일치해야 한다 ([ADR 0012](docs/adr/datedate/domain/0012-popularity-order-votes-first.md)). 노출 기준: 서로 다른 일정 2개 이상 + 합산 최소 2표 + 비속어 블록리스트 + 공개 순위 외부 URL 비노출(영문 뷰는 한글 UGC 인기 블록 숨김) — [ADR 0006](docs/adr/datedate/domain/0006-popularity-exposure-criteria.md), [ADR 0014](docs/adr/datedate/domain/0014-popularity-multi-schedule-and-ugc-hygiene.md)
 - 시간 투표: `TimeSlotService` + `TimeSlotApiController` (`POST /api/schedules/{id}/time-slots`,
   `POST /api/time-slots/{id}/votes`, `DELETE /api/time-slots/{id}/votes/{voterName}`) — 후보 =
   dayIndex(`Participant.selections` 와 같은 인덱스) + 30분 단위 시간대(00:00~24:00, 자정 넘김 없음).

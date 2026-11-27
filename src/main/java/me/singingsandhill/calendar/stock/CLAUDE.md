@@ -87,8 +87,8 @@ making TP triggers easier to hit later in the session (`StockRiskService.calcula
   시세·호가·잔고는 모드 무관 실 API, 따라서 PAPER 도 스크리닝·상태머신·리스크·손익 기록이 전부 동작).
   `BACKTEST` 는 현재 PAPER 와 동일(히스토리 fixture 미구현). **기본값 PAPER**,
   LIVE 는 `STOCK_BOT_MODE=LIVE` 로만 opt-in (ADR stock/modes/0002). 주문 POST 는 비멱등이라
-  무재시도(`executePostNoRetry`, ADR stock/infrastructure/0005), 봇 제어 API 는
-  `POST /api/stock/bot/**` ADMIN 전용 (ADR common/security/0005).
+  무재시도(`executePostNoRetry`, ADR stock/infrastructure/0005), 대시보드(`/stock*`)와 조회·제어 API
+  (`/api/stock/**`) 전체는 `ROLE_ADMIN` 전용 (ADR common/security/0007).
 - **PAPER 가상 예수금·체결** ([ADR stock/modes/0004](../../../../../../../docs/adr/stock/modes/0004-paper-cash-ledger.md)) —
   PAPER/BACKTEST 사이징은 실계좌가 아니라 `PaperCashLedger` 를 쓴다: 거래일마다 `bot.paper-cash`(기본 1,000만원,
   env `STOCK_BOT_PAPER_CASH`)에서 시작해 당일 `SIM-` 체결(매수 금액+수수료 차감, 매도 금액−수수료·세금 가산)을
@@ -148,19 +148,19 @@ making TP triggers easier to hit later in the session (`StockRiskService.calcula
 
 ## Presentation (`/api/stock/**` · `/stock*`)
 
-`POST /api/stock/bot/**` 만 ADMIN, 나머지 조회는 공개 대시보드용 permitAll
-(ADR common/security/0005).
+`/stock`, `/stock/**`, `/api/stock/**` 전체가 `ROLE_ADMIN` 전용이며, 미인증 요청은 `/runners/admin/login` 으로 리다이렉트된다
+([ADR common/security/0007](../../../../../../../docs/adr/common/security/0007-admin-only-stock-dashboard-and-read-api.md)).
 
 | 컨트롤러 | 경로 |
 |---|---|
-| `StockBotApiController` | `/api/stock/bot` — `GET status`(공개) + POST start·stop·pause·resume·emergency-close(ADMIN) |
+| `StockBotApiController` | `/api/stock/bot` — GET status + POST start·stop·pause·resume·emergency-close (전부 ADMIN) |
 | `StockPositionApiController` | `/api/stock/positions` — open·closed·pnl/summary |
 | `StockMonitoringApiController` | `/api/stock/monitoring` — active·state/{state} |
 | `StockEventApiController` | `/api/stock/events` — 진입/청산 + 풀백·고점형성 시그널을 시각순으로 병합한 이벤트 스트림 |
 | `StockSignalApiController` | `/api/stock/signals/{stockCode}` |
 | `StockTradeApiController` | `/api/stock/trades/{stockCode}` |
 | `StockEntryAttemptApiController` | `/api/stock/entry-attempts?date=` — 검증 단계(EntryAttempt) + 주문 단계 실패(Stock 사유·횟수·시각) (ADR infrastructure/0009) |
-| `StockDashboardController` | `/stock`, `/stock/history`, `/stock/settings` (Thymeleaf) |
+| `StockDashboardController` | `/stock`, `/stock/history`, `/stock/settings` (Thymeleaf, ADMIN) |
 
 > `domain/candle` (`StockCandle`, `CandleInterval`, `StockCandleRepository`) 는 현재
 > application·presentation 에서 **호출처가 없는 비활성 스캐폴딩**이다. 캔들 기반 로직을

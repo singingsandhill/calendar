@@ -33,8 +33,8 @@ Disallow: /h2-console/
 Disallow: /runners/admin/
 
 # Block trading modules (private)
-Disallow: /trading/
-Disallow: /stock/
+Disallow: /trading
+Disallow: /stock
 
 # Block user-generated schedule pages (/{ownerId}/20xx/mm)
 # Slash suffix ensures /runners/2026-recap style URLs are NOT blocked

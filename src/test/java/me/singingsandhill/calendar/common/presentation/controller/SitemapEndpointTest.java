@@ -114,6 +114,20 @@ class SitemapEndpointTest {
     }
 
     @Test
+    @DisplayName("robots.txt 가 /stock·/trading 루트(슬래시 없음)와 하위 경로를 모두 크롤 차단한다")
+    void robotsTxtBlocksBareAndSubpathTradingAndStock() throws Exception {
+        String robots = readRobotsTxt();
+        List<String> disallow = directives(robots, "Disallow:");
+        List<String> allow = directives(robots, "Allow:");
+
+        for (String path : List.of("/stock", "/stock/history", "/trading", "/trading/portfolio")) {
+            assertThat(isBlocked(path, disallow, allow))
+                    .as("robots.txt 가 %s 를 차단해야 한다", path)
+                    .isTrue();
+        }
+    }
+
+    @Test
     @DisplayName("robots.txt 의 Sitemap: 줄이 app.base-url 과 일치한다")
     void robotsTxtSitemapLineMatchesBaseUrl() throws Exception {
         assertThat(readRobotsTxt())

@@ -37,9 +37,10 @@ public class SecurityConfig {
                 .requestMatchers("/api/trading/**").hasRole("ADMIN")
                 .requestMatchers("/trading", "/trading/**").hasRole("ADMIN")
 
-                // 주식 봇 제어(뮤테이션) API 도 관리자 전용 (ADR common/security/0005).
-                // GET /api/stock/bot/status 는 공개 대시보드(/stock) 위젯용이라 아래 /api/** permitAll 로 유지.
-                .requestMatchers(HttpMethod.POST, "/api/stock/bot/**").hasRole("ADMIN")
+                // 주식 봇 대시보드·조회·제어 API 전체 관리자 전용 (ADR common/security/0007, 0005 후속 해소).
+                // 반드시 아래 /api/** · /* 포괄 permitAll 규칙보다 먼저 선언해야 매칭 우선순위가 보장된다.
+                .requestMatchers("/api/stock/**").hasRole("ADMIN")
+                .requestMatchers("/stock", "/stock/**").hasRole("ADMIN")
 
                 // 카카오 로그인 사용자 영역 (ADR common/security/0004).
                 // /recap/share/** permitAll 은 /recap/** hasRole 보다 먼저 — 공유 링크는 무인증 공개.
@@ -73,10 +74,6 @@ public class SecurityConfig {
 
                 // 러너 관리자 경로 - ADMIN 역할 필요
                 .requestMatchers("/runners/admin", "/runners/admin/**").hasRole("ADMIN")
-
-                // 주식 트레이딩 봇 경로
-                .requestMatchers("/stock", "/stock/**").permitAll()
-                .requestMatchers("/api/stock/**").permitAll()
 
                 // 배포 헬스 게이트 (ADR common/security/0006) — health 화이트리스트 후 전면 차단.
                 // 아래 /*/*/* permitAll 이 3세그먼트 actuator 경로(/actuator/health/db 등)를
@@ -116,7 +113,11 @@ public class SecurityConfig {
                 .defaultAuthenticationEntryPointFor(adminEntryPoint,
                         PathPatternRequestMatcher.withDefaults().matcher("/api/trading/**"))
                 .defaultAuthenticationEntryPointFor(adminEntryPoint,
-                        PathPatternRequestMatcher.withDefaults().matcher("/api/stock/bot/**"))
+                        PathPatternRequestMatcher.withDefaults().matcher("/stock"))
+                .defaultAuthenticationEntryPointFor(adminEntryPoint,
+                        PathPatternRequestMatcher.withDefaults().matcher("/stock/**"))
+                .defaultAuthenticationEntryPointFor(adminEntryPoint,
+                        PathPatternRequestMatcher.withDefaults().matcher("/api/stock/**"))
                 // 위 admin 매처에 걸리지 않는 나머지 모든 요청의 기본 진입점 (카카오 사용자 영역).
                 // 주의: ExceptionHandlingConfigurer#authenticationEntryPoint(...) 를 별도로 호출하면
                 // 위에서 등록한 defaultAuthenticationEntryPointFor 매핑 전체가 무시되고 그 값으로
