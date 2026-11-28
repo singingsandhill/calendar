@@ -101,8 +101,8 @@
     <!-- 카카오 로그인 가치 제안 배너 (비로그인만, 공유 fragment) -->
     <div th:replace="~{fragments/login-banner :: [th:fragment='login-banner']}"></div>
 
-    <!-- 인기 장소/메뉴 섹션 -->
-    <section class="popular-section" th:if="${!popularLocations.isEmpty() or !popularMenus.isEmpty()}">
+    <!-- 인기 장소/메뉴 섹션 (한글 UGC 언어 혼재 방지를 위해 영문 로케일에서는 숨김 — ADR datedate/domain/0014) -->
+    <section class="popular-section" th:if="${#locale.language != 'en' and (!popularLocations.isEmpty() or !popularMenus.isEmpty())}">
         <h2 class="animate-on-scroll" th:text="#{index.popular.title}">지금 인기있는 선택</h2>
         <p class="section-subtitle animate-on-scroll" th:text="#{index.popular.subtitle}">사용자들이 가장 많이 선택한 장소와 메뉴</p>
 

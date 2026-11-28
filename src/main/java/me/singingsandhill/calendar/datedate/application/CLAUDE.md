@@ -27,16 +27,21 @@
   ([ADR](../../../../../../../../docs/adr/datedate/domain/0009-time-slot-vote.md)).
 - **PopularityService** - 표수순(동점은 최근 등록 우선) 장소/메뉴 인기 순위
   ([ADR 0012](../../../../../../../../docs/adr/datedate/domain/0012-popularity-order-votes-first.md)). 노출 기준: 집계 후
-  최소 2표 + 비속어 블록리스트, 홈·트렌드·top 전역 적용
-  ([ADR](../../../../../../../../docs/adr/datedate/domain/0006-popularity-exposure-criteria.md)).
+  서로 다른 일정 2개 이상 + 합산 최소 2표 + 비속어 블록리스트 + 공개 순위 외부 URL 비노출(영문 뷰는 한글 UGC 인기 블록 숨김), 홈·트렌드·top 전역 적용
+  ([ADR 0006](../../../../../../../../docs/adr/datedate/domain/0006-popularity-exposure-criteria.md), [ADR 0014](../../../../../../../../docs/adr/datedate/domain/0014-popularity-multi-schedule-and-ugc-hygiene.md)).
 - **SeoService** - 페이지 타입별 SEO 메타데이터 (i18n + JSON-LD 포함). BreadcrumbList 는
   `breadcrumbJsonLd()` 한 곳에서만 생성 — 기본 홈 → 현재 페이지 2단계, 허브가 있는 use-case·guides
   상세는 홈 → 허브 → 페이지 3단계(가시 breadcrumb 도 같은 계층), **모든 `ListItem` 에 `item` 필수**
   ([ADR 0008](../../../../../../../../docs/adr/common/seo/0008-breadcrumb-item-on-every-listitem.md),
   [ADR 0012](../../../../../../../../docs/adr/common/seo/0012-breadcrumb-hub-hierarchy.md)).
   guides 계열: `getGuidesIndexSeo()`(CollectionPage, 광고 없음) + `getGuideArticleSeo(slug)`
-  (Article JSON-LD — datePublished/dateModified 는 `GuideSlugs` SSOT, 저자 Organization,
-  [ADR](../../../../../../../../docs/adr/common/seo/0011-guides-editorial-hub.md)).
+  (Article JSON-LD — datePublished/dateModified 는 `GuideSlugs` SSOT 정선 5편, 저자 Organization,
+  [ADR 0011](../../../../../../../../docs/adr/common/seo/0011-guides-editorial-hub.md),
+  [ADR 0017](../../../../../../../../docs/adr/common/seo/0017-guides-consolidation-and-301-redirects.md)).
+  코어 6페이지(`/`, `/guide`, `/about`, `/privacy`, `/terms`, `/faq`)만 한/영 양방향 색인(`hreflangEnabled=true`)이고,
+  콘텐츠·도구 페이지(`/guides*`, `/use-cases*`, `/tools/date-diff`, `/insights/trends`)는 한국어 단독 색인
+  (EN `?lang=en` 은 `noindex, follow` + `adsEnabled=false`, 양 로케일 `hreflangEnabled=false`,
+  [ADR 0016](../../../../../../../../docs/adr/common/seo/0016-ko-only-indexing-for-content-pages.md)).
   홈·about 의 Organization JSON-LD 에 연락처 `email` + `sameAs`(운영자 GitHub — About 화면에도 링크, [ADR 0015](../../../../../../../../docs/adr/common/seo/0015-operator-github-link-on-about.md))
   ([ADR 0013](../../../../../../../../docs/adr/common/seo/0013-publisher-identity-contact-and-sameas.md)).
   기사 `<title>`·og:title 은 `metaTitle` 키 우선(h1·headline 은 긴 `title`) — 제목 예산 ko 35/en 60

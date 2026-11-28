@@ -19,6 +19,8 @@
         <p class="insights-hero-subtitle" th:text="#{insights.hero.subtitle}">DateDate에서 가장 인기 있는 약속 장소와 메뉴, 서비스 이용 통계를 확인하세요</p>
     </section>
 
+    <!-- 한글 UGC 인기 순위 영역 — 영문 로케일에서는 언어 혼재 방지를 위해 숨기고 모임 데이터 리포트·통계만 표시 (ADR datedate/domain/0014) -->
+    <th:block th:if="${#locale.language != 'en'}">
     <!-- Description -->
     <section class="insights-description animate-on-scroll">
         <p th:text="#{insights.description}">
@@ -127,6 +129,7 @@
          PP-Full "콘텐츠가 거의 없는 화면" 가드 — 인기 데이터가 모두 비어 있으면 미렌더. -->
     <th:block th:if="${!popularLocations.isEmpty() or !popularMenus.isEmpty()}">
         <div th:replace="~{fragments/ad-slot :: leaderboard(${seo.adsEnabled()})}"></div>
+    </th:block>
     </th:block>
 
     <!-- 모임 데이터 리포트 (ADR datedate/domain/0013) — 블록은 표본 하한 미달이면 null 이라 그리지 않는다 -->

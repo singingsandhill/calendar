@@ -151,15 +151,27 @@ class HomeControllerTest {
     }
 
     @Test
-    @DisplayName("인기 항목이 있으면 popular 섹션에 이름이 렌더된다")
+    @DisplayName("인기 항목이 있으면 한국어 홈에서 popular 섹션에 이름이 렌더된다")
     void rendersPopularSectionWithItems() throws Exception {
         when(popularityService.getPopularLocations()).thenReturn(List.of(
                 new PopularItemDto("강남역", null, 5, LocalDateTime.of(2026, 7, 1, 12, 0))));
 
-        mockMvc.perform(get("/"))
+        mockMvc.perform(get("/").locale(java.util.Locale.KOREAN))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("popular-section")))
                 .andExpect(content().string(containsString("강남역")));
+    }
+
+    @Test
+    @DisplayName("영어 홈에서는 한글 UGC 인기 장소·메뉴 섹션을 숨긴다 (언어 혼재 차단, ADR datedate/domain/0014)")
+    void hidesPopularSectionOnEnglishLocale() throws Exception {
+        when(popularityService.getPopularLocations()).thenReturn(List.of(
+                new PopularItemDto("강남역", null, 5, LocalDateTime.of(2026, 7, 1, 12, 0))));
+
+        mockMvc.perform(get("/").locale(java.util.Locale.ENGLISH))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("popular-section"))))
+                .andExpect(content().string(not(containsString("강남역"))));
     }
 
     @Test

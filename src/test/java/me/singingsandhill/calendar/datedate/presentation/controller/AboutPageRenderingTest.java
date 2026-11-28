@@ -64,6 +64,23 @@ class AboutPageRenderingTest {
                 .doesNotContain("To keep the service running");
     }
 
+    @Test
+    @DisplayName("About 의 추적 도구 서술이 개인정보처리방침(Google AdSense 고지)과 모순되지 않는다")
+    void aboutTrackingCopyMatchesPrivacyPolicy() throws Exception {
+        String ko = visibleText(render("/about", "ko"));
+        assertThat(ko).doesNotContain("Google Analytics 외에 별도 추적 도구를 두지 않습니다");
+
+        String en = visibleText(render("/about", "en"));
+        assertThat(en).doesNotContain("for aggregate stats, and nothing else");
+    }
+
+    @Test
+    @DisplayName("/faq(ko) 에 오탈자('드롭늤운')가 없다")
+    void faqKoreanHasNoDropdownTypo() throws Exception {
+        String ko = visibleText(render("/faq", "ko"));
+        assertThat(ko).contains("드롭다운에서").doesNotContain("드롭늤운");
+    }
+
     private String render(String path, String lang) throws Exception {
         return mockMvc.perform(get(path).param("lang", lang))
                 .andExpect(status().isOk())
