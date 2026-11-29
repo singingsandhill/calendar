@@ -15,14 +15,14 @@
 
 | 도메인 \ 관심사 | 도메인 모델 | 인프라/외부 | UX·프론트 | SEO | i18n | 관측성 | 알고리즘 | 모드 | 보안·에러 | 합계 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **common**   | — | 4 | — | 15 | 3 | — | — | — | 8 | 30 |
-| **datedate** | 14 | — | 10 | — | — | — | — | — | — | 24 |
+| **common**   | — | 4 | — | 17 | 3 | — | — | — | 8 | 32 |
+| **datedate** | 15 | — | 11 | — | — | — | — | — | — | 26 |
 | **runner**   | 2 | — | — | — | — | — | — | — | — | 2 |
 | **trading**  | — | 5 | — | — | — | 5 | 18 | 3 | — | 31 |
 | **stock**    | — | 9 (동시성 포함) | — | — | — | 3 | 11 | 5 | — | 28 |
-| **합계** | 16 | 18 | 10 | 15 | 3 | 8 | 29 | 8 | 8 | **115** |
+| **합계** | 17 | 18 | 11 | 17 | 3 | 8 | 29 | 8 | 8 | **119** |
 
-총 **115개 ADR**.
+총 **119개 ADR**.
 
 ---
 
@@ -146,19 +146,23 @@
 | 2026-10-23 | stock/modes | [0005 재시작 후 자동 시작 옵션(기본 OFF) + 코인 서킷브레이커 연속손실 복원](stock/modes/0005-auto-start-on-boot.md) | 운영 데이터 진단 P1 — 10/20 재시작 뒤 주식 봇 STOPPED(포지션 0건이면 자동 재개 안 함), 재시작이 연속손실 카운터를 0 으로 |
 | 2026-11-23 | common/security | [0007 주식 봇 대시보드·조회 API 전면 관리자 전용](common/security/0007-admin-only-stock-dashboard-and-read-api.md) | 보안 1순위(0005 후속 P1 해소) + AdSense 주제 일관성 — `/stock`·`/api/stock/**` 무인증 손익·포지션 노출 차단, bare `/stock`·`/trading` robots 차단 |
 | 2026-11-23 | datedate/domain | [0014 인기 순위 다중 일정(≥2)·외부 UGC URL 비노출·영문 로케일 분리](datedate/domain/0014-popularity-multi-schedule-and-ugc-hygiene.md) | AdSense 라이브 실측 — 단일 일정 사적 장소(`베니네집`)·오타(`고기?`)·외부 `naver.me` 링크 노출 및 영문 페이지 한글 UGC 혼재 |
+| 2026-11-27 | common/seo | [0016 콘텐츠·도구 페이지 영문(?lang=en) 색인 제외](common/seo/0016-ko-only-indexing-for-content-pages.md) | GSC·GA4 90일 기준선 — 미색인 10/12건이 `?lang=en` 이고 한국 유입이 97% — 코어 6페이지만 양방향 유지, 나머지 KO 단독 색인 |
+| 2026-11-27 | common/seo | [0017 /guides 12편→5편 301 통합·개편](common/seo/0017-guides-consolidation-and-301-redirects.md) | AdSense 저가치 콘텐츠 대응 — 일반론 7편을 대표 문서로 301 통합, 정선 5편을 DateDate 실측 데이터·WebP 스크린샷 기반으로 개편 |
+| 2026-11-27 | datedate/domain | [0015 날짜 계산기 2025~2027 한국 관공서 공휴일 SSOT · D-Day · SERP](datedate/domain/0015-korean-public-holidays-date-diff-ssot.md) | GSC 90일 `/tools/date-diff` 1,353노출 0클릭 — 평일 46일 공휴일 SSOT(`stock` KRX 휴장과 분리)·D-Day 배지·프리셋·SERP 제목 강화 |
+| 2026-11-27 | datedate/ux | [0007 활용 사례 읽기 전용 예시 달력 + 도구→콘텐츠 맥락 링크](datedate/ux/0007-use-case-sample-calendar-and-tool-context-links.md) | GA4 90일 도구 화면 82.9% 체류·활용 사례 텍스트 단일화 — 서버 렌더 읽기 전용 예시 달력(DB/쓰기 0건) 및 하단 맥락 링크 연결 |
 
 ---
 
 ## 도메인별 폴더 구조
 
-- [common/seo/](common/seo/) — 15 ADRs
+- [common/seo/](common/seo/) — 17 ADRs
 - [common/i18n/](common/i18n/) — 3 ADRs
 - [common/error-handling/](common/error-handling/) — 1 ADR
 - [common/security/](common/security/) — 7 ADRs
 - [common/infrastructure/](common/infrastructure/) — 4 ADRs
-- [datedate/domain/](datedate/domain/) — 14 ADRs
+- [datedate/domain/](datedate/domain/) — 15 ADRs
 - [datedate/frontend/](datedate/frontend/) — 4 ADRs
-- [datedate/ux/](datedate/ux/) — 6 ADRs
+- [datedate/ux/](datedate/ux/) — 7 ADRs
 - [runner/](runner/) — 2 ADRs
 - [trading/strategy/](trading/strategy/) — 11 ADRs
 - [trading/modes/](trading/modes/) — 3 ADRs

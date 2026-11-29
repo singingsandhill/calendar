@@ -88,8 +88,8 @@
                         <span class="lang-divider" aria-hidden="true">|</span>
                         <a th:href="@{''(lang='en')}" class="lang-btn"
                            th:classappend="${#locale.language == 'en'} ? ' active' : ''"
-                           rel="alternate"
-                           hreflang="en"
+                           th:rel="${seo != null and seo.hreflangEnabled()} ? 'alternate' : 'nofollow'"
+                           th:attr="hreflang=${seo != null and seo.hreflangEnabled()} ? 'en' : null"
                            aria-label="English">EN</a>
                     </div>
                 </div>

@@ -83,4 +83,31 @@ class HeadSeoSmokeTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(home).contains("name=\"keywords\"");
     }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("헤더 EN 토글 rel/hreflang 과 EN robots 메타가 양방향 코어 6페이지 vs KO 단독 콘텐츠 페이지로 정확히 분리된다 (ADR common/seo/0016)")
+    void headerToggleAndEnRobotsFollowBilingualPolicy() throws Exception {
+        for (String path : java.util.List.of("/", "/guide", "/about", "/privacy", "/terms", "/faq")) {
+            String ko = mockMvc.perform(get(path)).andReturn().getResponse().getContentAsString();
+            assertThat(ko).as("%s ko head hreflang", path).contains("hreflang=\"en\"");
+            assertThat(ko).as("%s ko header toggle alternate", path)
+                    .contains("rel=\"alternate\"")
+                    .contains("aria-label=\"English\"");
+
+            String en = mockMvc.perform(get(path).param("lang", "en")).andReturn().getResponse().getContentAsString();
+            assertThat(en).as("%s en robots", path).contains("<meta name=\"robots\" content=\"index, follow\">");
+        }
+
+        for (String path : java.util.List.of(
+                "/tools/date-diff", "/insights/trends", "/guides",
+                "/guides/last-minute-cancellation-etiquette", "/use-cases", "/use-cases/friend-meetup")) {
+            String ko = mockMvc.perform(get(path)).andReturn().getResponse().getContentAsString();
+            assertThat(ko).as("%s ko no hreflang", path).doesNotContain("hreflang=\"en\"");
+            assertThat(ko).as("%s ko EN toggle nofollow", path).doesNotContain("rel=\"alternate\"");
+
+            String en = mockMvc.perform(get(path).param("lang", "en")).andReturn().getResponse().getContentAsString();
+            assertThat(en).as("%s en noindex", path).contains("<meta name=\"robots\" content=\"noindex, follow\">");
+            assertThat(en).as("%s en no hreflang", path).doesNotContain("hreflang=\"en\"");
+        }
+    }
 }

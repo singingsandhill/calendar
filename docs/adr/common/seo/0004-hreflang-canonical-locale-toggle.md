@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | Accepted |
+| 상태 | Accepted — 콘텐츠·도구 페이지의 EN 토글 `rel=alternate hreflang=en` 은 [ADR 0016](0016-ko-only-indexing-for-content-pages.md) 에서 조건부(`seo.hreflangEnabled()`)로 부분 대체 |
 | 날짜 | 2026-05-01 |
 | 도메인 | common |
 | 관심사 | SEO / i18n |

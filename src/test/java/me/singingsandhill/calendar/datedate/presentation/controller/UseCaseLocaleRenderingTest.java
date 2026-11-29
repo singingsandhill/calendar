@@ -36,7 +36,7 @@ class UseCaseLocaleRenderingTest {
     private MockMvc mockMvc;
 
     @Test
-    @DisplayName("GET /use-cases/club-activity (기본 ko) → 본문이 한국어 동호회 콘텐츠")
+    @DisplayName("GET /use-cases/club-activity (기본 ko) → 본문이 한국어 동호회 콘텐츠 + index + no hreflang")
     void clubActivityKoreanBody() throws Exception {
         MvcResult result = mockMvc.perform(get("/use-cases/club-activity"))
                 .andExpect(status().isOk())
@@ -44,12 +44,14 @@ class UseCaseLocaleRenderingTest {
 
         String html = result.getResponse().getContentAsString();
         assertThat(html).contains("lang=\"ko\"");
+        assertThat(html).contains("<meta name=\"robots\" content=\"index, follow\">");
+        assertThat(html).doesNotContain("hreflang=\"en\"");
         String body = extractBody(html);
         assertThat(body).contains("동호회");
     }
 
     @Test
-    @DisplayName("GET /use-cases/club-activity?lang=en → 본문이 영어")
+    @DisplayName("GET /use-cases/club-activity?lang=en → 본문이 영어 + noindex + no hreflang")
     void clubActivityEnglishBody() throws Exception {
         MvcResult result = mockMvc.perform(get("/use-cases/club-activity").param("lang", "en"))
                 .andExpect(status().isOk())
@@ -57,6 +59,8 @@ class UseCaseLocaleRenderingTest {
 
         String html = result.getResponse().getContentAsString();
         assertThat(html).contains("lang=\"en\"");
+        assertThat(html).contains("<meta name=\"robots\" content=\"noindex, follow\">");
+        assertThat(html).doesNotContain("hreflang=\"en\"");
         String body = extractBody(html);
         assertThat(body).containsIgnoringCase("club");
         assertThat(body).doesNotContain("동호회");
@@ -77,7 +81,7 @@ class UseCaseLocaleRenderingTest {
     }
 
     @Test
-    @DisplayName("GET /use-cases?lang=en → 영어 본문")
+    @DisplayName("GET /use-cases?lang=en → 영어 본문 + noindex + no hreflang")
     void hubIndexEnglishBody() throws Exception {
         MvcResult result = mockMvc.perform(get("/use-cases").param("lang", "en"))
                 .andExpect(status().isOk())
@@ -85,6 +89,8 @@ class UseCaseLocaleRenderingTest {
 
         String html = result.getResponse().getContentAsString();
         assertThat(html).contains("lang=\"en\"");
+        assertThat(html).contains("<meta name=\"robots\" content=\"noindex, follow\">");
+        assertThat(html).doesNotContain("hreflang=\"en\"");
     }
 
     @Test

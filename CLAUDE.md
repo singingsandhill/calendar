@@ -286,12 +286,13 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
 ## DateDate Module (추가 기능)
 
 - `InsightsService` + `InsightsController` → `/insights/trends.html` (집계 인기 통계 + 모임 데이터 리포트 — 요일별 가능 비율·월별 일정 수·리드타임, 렌더 시 집계, 표본 하한 미달 블록 숨김 — [ADR datedate/domain/0013](docs/adr/datedate/domain/0013-meetup-data-report.md))
-- `UseCaseController` → `/use-cases` 허브 인덱스(`index.html`, 광고 없음) + `/use-cases/{slug}` 상세(`detail.html` — 콘텐츠 마케팅 페이지: 친구 모임, 팀 회의, 여행 계획, 스터디 그룹, 동호회). 슬러그 단일 진실원 `UseCaseSlugs.ALL` (라우팅·사이트맵·푸터 자동 반영). 슬러그별 워크드 예시(`sample.*`)로 템플릿 차별화. 미지 슬러그는 HTTP 404 ([ADR datedate/domain/0008](docs/adr/datedate/domain/0008-unknown-content-slug-404.md)). `GET /tools` 는 `/tools/date-diff` 로 영구 리다이렉트.
-- `GuidesController` → `/guides` "모임 노하우" 에디토리얼 허브(`guides/index.html`, 광고 없음) + `/guides/{slug}` 기사 12편 — **기사별 전용 템플릿**(`guides/<slug>.html`), 검색의도형 장문(분량 하한 ko 3,800자/en 1,100단어 — `GuidesLocaleRenderingTest` 가드). 단일 진실원 `GuideSlugs.ALL`(record: slug·published·modified — 사이트맵 lastmod·Article JSON-LD·바이라인 3곳의 원천, **기사 수정 시 `modified` 필수 갱신**). 미지 슬러그 404. 키 네임스페이스 `guides.*`(기존 `/guide` 페이지의 `guide.*` 와 별개) ([ADR common/seo/0011](docs/adr/common/seo/0011-guides-editorial-hub.md)). `<title>`·og:title 은 `guides.article.<slug>.metaTitle` 우선(없으면 `title`) — 색인 페이지 제목 예산 ko 35자/en 60자, 브랜드 접미 포함 (`SerpTitleBudgetTest`, [ADR common/seo/0014](docs/adr/common/seo/0014-serp-title-budget-and-meta-title.md)).
+- `UseCaseController` → `/use-cases` 허브 인덱스(`index.html`, 광고 없음) + `/use-cases/{slug}` 상세(`detail.html` — 콘텐츠 마케팅 페이지: 친구 모임, 팀 회의, 여행 계획, 스터디 그룹, 동호회). 슬러그 단일 진실원 `UseCaseSlugs.ALL` (라우팅·사이트맵·푸터 자동 반영). 슬러그별 워크드 예시(`sample.*`)와 서버 렌더 읽기 전용 예시 달력(`UseCaseSampleCalendar` + `fragments/sample-calendar.html`, DB/쓰기 액션 없음)으로 차별화 ([ADR datedate/ux/0007](docs/adr/datedate/ux/0007-use-case-sample-calendar-and-tool-context-links.md)). 미지 슬러그는 HTTP 404 ([ADR datedate/domain/0008](docs/adr/datedate/domain/0008-unknown-content-slug-404.md)). `GET /tools` 는 `/tools/date-diff` 로 영구 리다이렉트.
+- `/tools/date-diff` 날짜·영업일 계산기 (`HomeController.dateDiff`) — 2025~2027년 대한민국 관공서 공휴일·대체공휴일 평일 46일 SSOT(`datedate/domain/tool/KoreanPublicHolidays`, `stock.trading.holidays` 와 분리) 주입으로 공휴일 제외 영업일, D-Day 배지, 30일·연말 프리셋 제공 ([ADR datedate/domain/0015](docs/adr/datedate/domain/0015-korean-public-holidays-date-diff-ssot.md))
+- `GuidesController` → `/guides` "모임 노하우" 에디토리얼 허브(`guides/index.html`, 광고 없음) + `/guides/{slug}` 정선 5편 — **기사별 전용 템플릿**(`guides/<slug>.html`) + DateDate WebP 제품 스크린샷 임베드, 검색의도형 장문(분량 하한 ko 3,800자/en 1,100단어 — `GuidesLocaleRenderingTest` 가드). 단일 진실원 `GuideSlugs.ALL`(record: slug·published·modified — 사이트맵 lastmod·Article JSON-LD·바이라인 3곳의 원천, **기사 수정 시 `modified` 필수 갱신**). 통합으로 제거된 옛 7편은 `GuideSlugs.REDIRECTS` 로 HTTP 301 영구 리다이렉트(`RedirectView`, `exposeModelAttributes=false`), 그 외 미지 슬러그는 404 ([ADR common/seo/0017](docs/adr/common/seo/0017-guides-consolidation-and-301-redirects.md)). 키 네임스페이스 `guides.*`(기존 `/guide` 페이지의 `guide.*` 와 별개) ([ADR common/seo/0011](docs/adr/common/seo/0011-guides-editorial-hub.md)). `<title>`·og:title 은 `guides.article.<slug>.metaTitle` 우선(없으면 `title`) — 색인 페이지 제목 예산 ko 35자/en 60자, 브랜드 접미 포함 (`SerpTitleBudgetTest`, [ADR common/seo/0014](docs/adr/common/seo/0014-serp-title-budget-and-meta-title.md)).
 - `/guide` 사용 가이드 6단계(5단계 = 시간 투표) — 단계별 예시 화면 스크린샷 `static/image/guide/{ko,en}/step{1..6}.webp`(UI 가 바뀌면 재촬영 — 절차는 `docs/guides/git-commit.md` Commit 199). 이미지 높이는 메시지 `guide.step{N}.imgHeight`(로케일별 실측), 폭 `guide.screenshot.width`=780. HowTo JSON-LD 단계는 화면과 같은 문구(`seo.guide.step1~6`).
 - 색 토큰(`style.css :root`): 텍스트에 쓰는 강조·위험색은 WCAG AA 대비를 흰 배경과 `#f5f5f5` 양쪽에서 통과해야 한다 — `--primary-color #1f6fa8`(4.94 on #f5f5f5), `--primary-dark #185a88`(hover, 기본색보다 진하게), `--danger-color #c0392b`, 달력 다른 달 날짜 `var(--text-light)`. 색을 바꾸면 대비를 재측정한다 ([ADR datedate/ux/0005](docs/adr/datedate/ux/0005-wcag-aa-color-tokens.md))
-- 일정 페이지 액션 위계: 채움(저장) > 테두리(링크 복사·추가) > 글자 링크(도움말·설명) > 글자 버튼(초기화, 대시보드 삭제는 빨간 글자). 고른 날짜가 저장값과 다르면 `calendar.js updateDirtyState()` 가 `.action-buttons.is-dirty` 를 켜 768px 이하에서 초기화·저장 줄이 화면 하단에 sticky 로 붙는다(같은 버튼·핸들러) ([ADR datedate/ux/0006](docs/adr/datedate/ux/0006-schedule-action-hierarchy-sticky-save.md))
-- `SeoService` — 페이지별 JSON-LD 스키마 포함 SEO 메타데이터 생성
+- 일정 페이지 액션 위계: 채움(저장) > 테두리(링크 복사·추가) > 글자 링크(도움말·설명) > 글자 버튼(초기화, 대시보드 삭제는 빨간 글자). 고른 날짜가 저장값과 다르면 `calendar.js updateDirtyState()` 가 `.action-buttons.is-dirty` 를 켜 768px 이하에서 초기화·저장 줄이 화면 하단에 sticky 로 붙는다(같은 버튼·핸들러) ([ADR datedate/ux/0006](docs/adr/datedate/ux/0006-schedule-action-hierarchy-sticky-save.md)). 도구 화면(`schedule/view.html`, 비어 있지 않은 `owner/dashboard.html`, 비어 있지 않은 `recap/recap.html`) 하단에 컴팩트 맥락 링크(`.tool-context-links` / `.recap-explore`)로 가이드·계산기·인사이트를 연결한다 ([ADR datedate/ux/0007](docs/adr/datedate/ux/0007-use-case-sample-calendar-and-tool-context-links.md))
+- `SeoService` — 페이지별 JSON-LD 스키마 포함 SEO 메타데이터 생성. 코어 6페이지(`/`, `/guide`, `/about`, `/privacy`, `/terms`, `/faq`)만 한/영 양방향 색인(`hreflangEnabled=true`, `sitemap` 양방향), 콘텐츠·도구 페이지(`/guides*`, `/use-cases*`, `/tools/date-diff`, `/insights/trends`)는 한국어 단독 색인(영문 `?lang=en` 은 `noindex, follow` + `adsEnabled=false`, 양 로케일 `hreflangEnabled=false` 및 헤더 EN 토글 `rel="nofollow"`, [ADR common/seo/0016](docs/adr/common/seo/0016-ko-only-indexing-for-content-pages.md))
 - `PopularityService` — 표수순(동점은 최근 등록 우선) 장소/메뉴 인기 순위 — 화면의 표수와 순서가 일치해야 한다 ([ADR 0012](docs/adr/datedate/domain/0012-popularity-order-votes-first.md)). 노출 기준: 서로 다른 일정 2개 이상 + 합산 최소 2표 + 비속어 블록리스트 + 공개 순위 외부 URL 비노출(영문 뷰는 한글 UGC 인기 블록 숨김) — [ADR 0006](docs/adr/datedate/domain/0006-popularity-exposure-criteria.md), [ADR 0014](docs/adr/datedate/domain/0014-popularity-multi-schedule-and-ugc-hygiene.md)
 - 시간 투표: `TimeSlotService` + `TimeSlotApiController` (`POST /api/schedules/{id}/time-slots`,
   `POST /api/time-slots/{id}/votes`, `DELETE /api/time-slots/{id}/votes/{voterName}`) — 후보 =
@@ -401,7 +402,7 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
 
 | 디렉토리 | 내용 |
 |---------|------|
-| `fragments/` | `head.html` (SEO/meta), `header.html` (nav), `footer.html`, `scripts.html` (JS), `ad-slot.html` (AdSense 슬롯), `gtm-noscript.html` (GTM noscript 폴백), `login-banner.html` (카카오 로그인 배너), `create-schedule-modal.html` (공유 일정 생성 모달) |
+| `fragments/` | `head.html` (SEO/meta), `header.html` (nav), `footer.html`, `scripts.html` (JS), `ad-slot.html` (AdSense 슬롯), `gtm-noscript.html` (GTM noscript 폴백), `login-banner.html` (카카오 로그인 배너), `create-schedule-modal.html` (공유 일정 생성 모달), `sample-calendar.html` (활용 사례 읽기 전용 예시 달력) |
 | `schedule/` | `view.html` (참가자 일정 뷰), `create.html` |
 | `owner/` | `dashboard.html` — 오너 대시보드 |
 | `auth/` | `login.html` — 카카오 로그인 랜딩 |
@@ -414,11 +415,11 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
 | `trading/fragments/` | `header.html` |
 | `stock/` | `dashboard.html`, `history.html`, `settings.html` |
 | `stock/fragments/` | `header.html`, `formats.html` |
-| `tools/` | `date-diff.html` — 날짜 계산기 |
+| `tools/` | `date-diff.html` — 날짜·영업일(한국 공휴일·D-Day) 계산기 |
 | `error/` | `4xx.html`, `5xx.html` |
 | `insights/` | `trends.html` |
 | `use-cases/` | `index.html` (허브 인덱스), `detail.html` (슬러그 기반 콘텐츠 페이지) |
-| `guides/` | `index.html` (모임 노하우 허브), 기사별 전용 템플릿 12개 (`how-to-pick-a-date.html` 등 — 루트 `guide.html` 과 별개 네임스페이스) |
+| `guides/` | `index.html` (모임 노하우 허브), 기사별 전용 템플릿 5개 (`how-to-pick-a-date.html` 등 — 루트 `guide.html` 과 별개 네임스페이스) |
 | (루트) | `index.html`, `guide.html`, `privacy.html`, `terms.html`, `about.html`, `faq.html` |
 
 ## Database

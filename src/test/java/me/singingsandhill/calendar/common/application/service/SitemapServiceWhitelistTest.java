@@ -30,17 +30,20 @@ class SitemapServiceWhitelistTest {
 
     private static final String BASE_URL = "https://example.test";
 
-    private static final List<String> WHITELIST_PATHS = List.of(
-            "/", "/guide", "/about", "/privacy", "/terms", "/faq",
+    /** 한/영 양방향 색인 대상 코어 6페이지 (ADR common/seo/0016). */
+    private static final List<String> BILINGUAL_PATHS = List.of(
+            "/", "/guide", "/about", "/privacy", "/terms", "/faq");
+
+    /** 한국어 단독 색인 대상 콘텐츠·도구 페이지 (영문 ?lang=en 은 noindex, ADR common/seo/0016·0017). */
+    private static final List<String> KO_ONLY_PATHS = List.of(
             "/tools/date-diff",
             "/use-cases",
-            "/guides", "/guides/how-to-pick-a-date",
-            "/guides/scheduling-methods-compared", "/guides/scheduling-etiquette",
-            "/guides/group-poll-best-practices",
-            "/guides/timezone-coordination", "/guides/annual-dinner-scheduling",
-            "/guides/wedding-invitation-gathering", "/guides/study-team-project-management",
-            "/guides/calendar-vs-poll-comparison", "/guides/meeting-place-and-budget",
-            "/guides/weekend-vs-weekday-meetup", "/guides/last-minute-cancellation-etiquette",
+            "/guides",
+            "/guides/how-to-pick-a-date",
+            "/guides/scheduling-methods-compared",
+            "/guides/wedding-invitation-gathering",
+            "/guides/calendar-vs-poll-comparison",
+            "/guides/last-minute-cancellation-etiquette",
             "/use-cases/friend-meetup", "/use-cases/team-meeting",
             "/use-cases/travel-planning", "/use-cases/study-group",
             "/use-cases/club-activity");
@@ -56,15 +59,18 @@ class SitemapServiceWhitelistTest {
 
     private static Set<String> whitelist() {
         Set<String> expected = new HashSet<>();
-        for (String path : WHITELIST_PATHS) {
+        for (String path : BILINGUAL_PATHS) {
             expected.add(BASE_URL + path);
             expected.add(BASE_URL + path + "?lang=en");
+        }
+        for (String path : KO_ONLY_PATHS) {
+            expected.add(BASE_URL + path);
         }
         return expected;
     }
 
     @Test
-    @DisplayName("sitemap 은 화이트리스트된 공개 URL 만 포함한다 (ownerId/runners/trading/stock/api 누출 차단)")
+    @DisplayName("sitemap 은 화이트리스트된 공개 URL 만 포함한다 (ownerId/runners/trading/stock/api 및 영문 콘텐츠 누출 차단)")
     void sitemapIsExactlyTheWhitelist() {
         SitemapService service = new SitemapService(BASE_URL, null, null, null);
 
@@ -72,7 +78,7 @@ class SitemapServiceWhitelistTest {
     }
 
     @Test
-    @DisplayName("인기 데이터가 있으면 /insights/trends 한 쌍만 추가된다")
+    @DisplayName("인기 데이터가 있으면 /insights/trends 한국어 URL 1개만 추가된다 (영문 ?lang=en 제외)")
     void withInsightsData_onlyTrendsAdded() {
         LocationRepository locationRepo = mock(LocationRepository.class);
         MenuRepository menuRepo = mock(MenuRepository.class);
@@ -84,7 +90,6 @@ class SitemapServiceWhitelistTest {
 
         Set<String> expected = whitelist();
         expected.add(BASE_URL + "/insights/trends");
-        expected.add(BASE_URL + "/insights/trends?lang=en");
         assertThat(locs(withData.generateSitemapXml())).isEqualTo(expected);
     }
 }
