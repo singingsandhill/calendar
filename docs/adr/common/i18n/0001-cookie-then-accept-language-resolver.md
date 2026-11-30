@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | Accepted |
+| 상태 | Partially Superseded by [ADR-0004](0004-cookie-only-locale-for-html-pages.md) (HTML 페이지 `Accept-Language` 폴백 제거, `/api/**` 한정 유지) |
 | 날짜 | 2026-04 (i18n 인프라) ~ 2026-05-01 (SameSite 보강) |
 | 도메인 | common |
 | 관심사 | i18n |

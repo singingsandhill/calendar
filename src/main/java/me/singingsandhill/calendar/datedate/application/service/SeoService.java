@@ -641,7 +641,7 @@ public class SeoService {
                 jsonEscape(summary),
                 article.published().toString(),
                 article.modified().toString(),
-                BRAND_NAME, baseUrl,
+                BRAND_NAME, baseUrl + "/about",
                 BRAND_NAME, baseUrl,
                 baseUrl, slug,
                 baseUrl,
@@ -960,7 +960,7 @@ public class SeoService {
             %s]
             """.formatted(
                 // 화면 FAQ 와 같은 faq.* 키 — 구조화 데이터 문구가 가시 콘텐츠와 어긋나지 않게
-                buildFaqMainEntity(8, "faq"),
+                buildFaqMainEntity(14, "faq"),
                 breadcrumbJsonLd(m("seo.breadcrumb.faq"), path)
             );
 

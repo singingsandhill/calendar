@@ -8,7 +8,7 @@
 <main class="container policy-page">
     <section class="policy-hero animate-on-scroll">
         <h1 th:text="#{terms.hero.title}">이용약관</h1>
-        <p class="policy-updated" th:text="#{terms.updated}">최종 수정일: 2026년 4월 6일</p>
+        <p class="policy-updated" th:text="#{terms.updated}">최종 수정일: 2026년 11월 30일</p>
     </section>
 
     <section class="policy-content animate-on-scroll">
@@ -23,6 +23,7 @@
                 <li th:text="#{terms.section.conditions.item1}">Item 1</li>
                 <li th:text="#{terms.section.conditions.item2}">Item 2</li>
                 <li th:text="#{terms.section.conditions.item3}">Item 3</li>
+                <li th:text="#{terms.section.conditions.item4}">Item 4</li>
             </ul>
         </article>
 
@@ -82,6 +83,10 @@
         <article class="policy-section">
             <h2 th:text="#{terms.section.contact.title}">9. 문의</h2>
             <p th:text="#{terms.section.contact.body}">Body</p>
+            <p class="about-email">
+                <span th:text="#{terms.section.contact.emailLabel}">이메일</span>:
+                <a href="mailto:cheongyakplanet@gmail.com">cheongyakplanet@gmail.com</a>
+            </p>
             <p>
                 <a href="https://docs.google.com/forms/d/e/1FAIpQLSd_CtragyTvcclHy7MRITgDgnh43pnnItONJRzxJ_kXJOBrnQ/viewform?usp=publish-editor"
                    target="_blank" rel="noopener noreferrer"

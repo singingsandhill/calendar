@@ -87,7 +87,7 @@ public class StaticResourceController {
         );
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(7)).cachePublic())
-                .header("Vary", "Accept-Language, Cookie")
+                .header("Vary", "Cookie")
                 .body(manifest);
     }
 

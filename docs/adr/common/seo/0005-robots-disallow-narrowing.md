@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | Accepted |
+| 상태 | Accepted (후속 정련: [ADR-0018](0018-adsense-meta-runners-disallow-and-home-guide-links.md) — `/runners` 전면 크롤 차단 추가) |
 | 날짜 | 2026-04-07 |
 | 도메인 | common |
 | 관심사 | SEO |

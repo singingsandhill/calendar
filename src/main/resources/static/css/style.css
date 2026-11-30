@@ -5334,3 +5334,147 @@ a:focus-visible {
     }
 }
 
+/* ======================================
+   HOME GUIDES & SECTION MORE LINKS (ADR common/seo/0018)
+   ====================================== */
+.section-more {
+    text-align: center;
+    margin-top: 2rem;
+}
+
+.section-more-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-white);
+    color: var(--primary-color);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+}
+
+.section-more-link:hover {
+    border-color: var(--primary-color);
+    background: var(--bg-light);
+    transform: translateY(-1px);
+}
+
+.home-guides-section {
+    padding: 4rem 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.home-guides-section h2 {
+    font-size: 1.75rem;
+    margin-bottom: 0.75rem;
+    text-align: center;
+    color: var(--text-color);
+}
+
+.home-guides-section .section-subtitle {
+    max-width: 38em;
+    margin: 0 auto 2.5rem;
+    text-align: center;
+    color: var(--text-light);
+    line-height: 1.7;
+    word-break: keep-all;
+}
+
+.home-guides-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+}
+
+@media (max-width: 992px) {
+    .home-guides-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .home-guides-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.home-guide-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-white);
+    padding: 1.5rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow);
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.home-guide-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--primary-color);
+}
+
+.home-guide-card h3 {
+    font-family: var(--font-serif);
+    font-size: 1.08rem;
+    line-height: 1.5;
+    margin-bottom: 0.75rem;
+    color: var(--text-color);
+    word-break: keep-all;
+}
+
+.home-guide-card p {
+    color: var(--text-light);
+    font-size: 0.92rem;
+    line-height: 1.65;
+    margin-bottom: 1rem;
+    flex-grow: 1;
+    word-break: keep-all;
+}
+
+.home-guide-more {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--primary-color);
+}
+
+.guides-byline-author {
+    color: var(--primary-color);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.guides-byline-author:hover {
+    text-decoration: underline;
+}
+
+.use-case-compare {
+    margin: 3rem 0 2.5rem;
+}
+
+.use-case-compare h2 {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-color);
+}
+
+.use-case-compare-table a {
+    color: var(--primary-color);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.use-case-compare-table a:hover {
+    text-decoration: underline;
+}
+
+
+

@@ -99,6 +99,16 @@
                 <p th:text="#{faq.a8}">공유했던 링크를 다시 확인하거나, 홈에서 같은 ID를 다시 입력하면 기존 대시보드로 이동합니다. ID를 알고 있다면 데이터가 그대로 유지됩니다.</p>
             </div>
         </div>
+
+        <div class="faq-item animate-on-scroll" th:each="i : ${#numbers.sequence(9, 14)}">
+            <button class="faq-question" aria-expanded="false" th:attr="aria-controls='faq-page-' + ${i}">
+                <span th:text="#{'faq.q' + ${i}}">Q</span>
+                <span class="faq-toggle" aria-hidden="true">+</span>
+            </button>
+            <div th:attr="id='faq-page-' + ${i}" class="faq-answer" role="region">
+                <p th:text="#{'faq.a' + ${i}}">A</p>
+            </div>
+        </div>
     </section>
 
     <!-- 광고 슬롯: 콘텐츠 소비 후, CTA 직전 -->
@@ -110,6 +120,7 @@
         <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
             <a th:href="${@localeLinks.href('/#start-form')}" class="btn-spring" th:text="#{faq.cta.start}">일정 만들기</a>
             <a th:href="${@localeLinks.href('/guide')}" class="btn-secondary" th:text="#{faq.cta.guide}">사용 가이드 →</a>
+            <a th:href="${@localeLinks.href('/guides')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="btn-secondary" th:text="#{index.guides.more}">모임 노하우 전체 보기 →</a>
         </div>
     </section>
 </main>

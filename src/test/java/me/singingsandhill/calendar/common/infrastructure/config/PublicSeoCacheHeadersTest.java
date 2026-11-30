@@ -15,10 +15,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * 공개 SEO 페이지 캐시 헤더 커버리지 가드 (AdSense 저가치 콘텐츠 진단 2026-08-17).
+ * 공개 SEO 페이지 캐시 헤더 커버리지 가드 (AdSense 저가치 콘텐츠 진단 2026-08-17, ADR common/i18n/0004).
  *
- * <p>로케일 적응형(쿠키/Accept-Language 로 본문 언어가 갈리는) 공개 페이지는 공유 캐시가
- * 잘못된 언어 본문을 서빙하지 않도록 {@code Vary: Cookie, Accept-Language} 가 필수다.
+ * <p>HTML 공개 페이지는 {@code lang} 쿠키로만 본문 언어가 갈리므로(Accept-Language 무시),
+ * 공유 캐시가 잘못된 언어 본문을 서빙하지 않도록 {@code Vary: Cookie} 를 강제한다.
  * {@code WebConfig.cacheControlInterceptor} 의 경로 집합에서 /about·/faq·/tools/date-diff
  * 가 누락돼 있던 회귀를 고정한다.
  */
@@ -32,11 +32,11 @@ class PublicSeoCacheHeadersTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/", "/guide", "/about", "/faq", "/tools/date-diff", "/guides", "/guides/how-to-pick-a-date"})
-    @DisplayName("공개 SEO 페이지 → Vary: Cookie, Accept-Language + public 캐시")
+    @DisplayName("공개 SEO 페이지 → Vary: Cookie + public 캐시")
     void publicSeoPage_hasVaryAndPublicCache(String path) throws Exception {
         mockMvc.perform(get(path))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Vary", "Cookie, Accept-Language"))
+                .andExpect(header().string("Vary", "Cookie"))
                 .andExpect(header().string("Cache-Control", "public, max-age=3600, s-maxage=86400"));
     }
 }

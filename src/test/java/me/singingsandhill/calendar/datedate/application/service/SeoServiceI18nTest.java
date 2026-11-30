@@ -555,7 +555,7 @@ class SeoServiceI18nTest {
     }
 
     @Test
-    @DisplayName("/faq FAQPage JSON-LD 는 화면의 faq.q1~q8/a1~a8 문구와 같다 (구조화 데이터 ↔ 가시 콘텐츠 일치)")
+    @DisplayName("/faq FAQPage JSON-LD 는 화면의 faq.q1~q14/a1~a14 문구와 같다 (구조화 데이터 ↔ 가시 콘텐츠 일치)")
     void faqSeo_jsonLdMatchesVisibleFaq() throws Exception {
         MessageSource messageSource = buildMessageSource();
         for (Locale locale : new Locale[] { Locale.KOREAN, Locale.ENGLISH }) {
@@ -569,7 +569,7 @@ class SeoServiceI18nTest {
             assertThat(faqPage).as("[%s] FAQPage 가 없다", locale).isNotNull();
 
             JsonNode questions = faqPage.path("mainEntity");
-            assertThat(questions.size()).as("[%s] 화면 FAQ 8문항 전부", locale).isEqualTo(8);
+            assertThat(questions.size()).as("[%s] 화면 FAQ 14문항 전부", locale).isEqualTo(14);
             for (int i = 0; i < questions.size(); i++) {
                 int n = i + 1;
                 assertThat(questions.get(i).path("name").asText()).as("[%s] q%d", locale, n)

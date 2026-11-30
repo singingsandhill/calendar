@@ -202,7 +202,7 @@
                     <span class="scenario-label" th:text="#{index.scenario.friend.example}">예시</span>
                     datedate.site/college-friends
                 </div>
-                <a th:href="${@localeLinks.href('/use-cases/friend-meetup')}" class="scenario-more" th:text="#{index.scenario.more}">자세히 보기 →</a>
+                <a th:href="${@localeLinks.href('/use-cases/friend-meetup')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="scenario-more" th:text="#{index.scenario.more}">자세히 보기 →</a>
             </div>
 
             <div class="scenario-card animate-on-scroll">
@@ -213,7 +213,7 @@
                     <span class="scenario-label" th:text="#{index.scenario.team.example}">예시</span>
                     datedate.site/marketing-team
                 </div>
-                <a th:href="${@localeLinks.href('/use-cases/team-meeting')}" class="scenario-more" th:text="#{index.scenario.more}">자세히 보기 →</a>
+                <a th:href="${@localeLinks.href('/use-cases/team-meeting')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="scenario-more" th:text="#{index.scenario.more}">자세히 보기 →</a>
             </div>
 
             <div class="scenario-card animate-on-scroll">
@@ -222,9 +222,9 @@
                 <p th:text="#{index.scenario.travel.desc}">가족 여행, 해외여행 날짜 맞추기. 각자 휴가 일정 올리면 겹치는 날이 보입니다.</p>
                 <div class="scenario-example">
                     <span class="scenario-label" th:text="#{index.scenario.travel.example}">예시</span>
-                    datedate.site/japan-trip-2025
+                    datedate.site/japan-trip-2026
                 </div>
-                <a th:href="${@localeLinks.href('/use-cases/travel-planning')}" class="scenario-more" th:text="#{index.scenario.more}">자세히 보기 →</a>
+                <a th:href="${@localeLinks.href('/use-cases/travel-planning')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="scenario-more" th:text="#{index.scenario.more}">자세히 보기 →</a>
             </div>
 
             <div class="scenario-card animate-on-scroll">
@@ -235,7 +235,7 @@
                     <span class="scenario-label" th:text="#{index.scenario.study.example}">예시</span>
                     datedate.site/coding-study
                 </div>
-                <a th:href="${@localeLinks.href('/use-cases/study-group')}" class="scenario-more" th:text="#{index.scenario.more}">자세히 보기 →</a>
+                <a th:href="${@localeLinks.href('/use-cases/study-group')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="scenario-more" th:text="#{index.scenario.more}">자세히 보기 →</a>
             </div>
             <div class="scenario-card animate-on-scroll">
                 <div class="scenario-emoji">🎾</div>
@@ -245,8 +245,11 @@
                     <span class="scenario-label" th:text="#{index.scenario.club.example}">예시</span>
                     datedate.site/tennis-club
                 </div>
-                <a th:href="${@localeLinks.href('/use-cases/club-activity')}" class="scenario-more" th:text="#{index.scenario.more}">자세히 보기 →</a>
+                <a th:href="${@localeLinks.href('/use-cases/club-activity')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="scenario-more" th:text="#{index.scenario.more}">자세히 보기 →</a>
             </div>
+        </div>
+        <div class="section-more animate-on-scroll">
+            <a th:href="${@localeLinks.href('/use-cases')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="section-more-link" th:text="#{index.scenarios.more}">활용 사례 전체 보기 →</a>
         </div>
     </section>
 
@@ -302,6 +305,25 @@
         </div>
     </section>
 
+    <!-- Curated Guides Section -->
+    <section class="home-guides-section" aria-labelledby="home-guides-heading">
+        <h2 id="home-guides-heading" class="animate-on-scroll" th:text="#{index.guides.title}">모임 일정 잡기 실전 가이드</h2>
+        <p class="section-subtitle animate-on-scroll" th:text="#{index.guides.subtitle}">단톡방 일정 조율부터 장소·인원별 투표법까지, 실제 데이터와 함께 정리했습니다.</p>
+        <div class="home-guides-grid">
+            <a th:each="slug : ${guideSlugs}"
+               th:href="${@localeLinks.href('/guides/' + slug)}"
+               th:rel="${#locale.language == 'en'} ? 'nofollow' : null"
+               class="home-guide-card animate-on-scroll">
+                <h3 th:text="#{'guides.article.' + ${slug} + '.title'}">가이드 제목</h3>
+                <p th:text="#{'guides.article.' + ${slug} + '.summary'}">가이드 요약</p>
+                <span class="home-guide-more" th:text="#{index.scenario.more}">자세히 보기 →</span>
+            </a>
+        </div>
+        <div class="section-more animate-on-scroll">
+            <a th:href="${@localeLinks.href('/guides')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="section-more-link" th:text="#{index.guides.more}">모임 노하우 전체 보기 →</a>
+        </div>
+    </section>
+
     <!-- FAQ Section -->
     <section class="faq-section" aria-labelledby="faq-heading">
         <h2 id="faq-heading" class="animate-on-scroll" th:text="#{index.faq.title}">자주 묻는 질문</h2>
@@ -352,7 +374,7 @@
                     <span class="faq-toggle" aria-hidden="true">+</span>
                 </button>
                 <div class="faq-answer" id="faq-answer-5" role="region">
-                    <p th:text="#{index.faq5.a}">해당 페이지의 대시보드로 이동합니다. 숫자나 하이픈을 조합해 고유한 ID를 만드세요. 예: my-team-2025</p>
+                    <p th:text="#{index.faq5.a}">해당 페이지의 대시보드로 이동합니다. 숫자나 하이픈을 조합해 고유한 ID를 만드세요. 예: my-team-2026</p>
                 </div>
             </div>
 

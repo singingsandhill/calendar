@@ -78,6 +78,10 @@ class UseCaseLocaleRenderingTest {
         for (String slug : UseCaseSlugs.ALL) {
             assertThat(body).contains("/use-cases/" + slug);
         }
+        assertThat(body)
+                .as("/use-cases 허브는 얇은 목록 페이지를 벗어나도록 유형 비교표와 /guides 링크를 포함해야 한다")
+                .contains("use-case-compare-table")
+                .contains("href=\"/guides\"");
     }
 
     @Test

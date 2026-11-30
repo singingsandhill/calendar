@@ -57,21 +57,23 @@ class PolicyPagesLocaleRenderingTest {
     }
 
     @Test
-    @DisplayName("/privacy — 카카오 로그인 저장 항목·활동 기록·공유 링크·세션 쿠키·삭제 요청 방법을 적는다 (About 과 일치)")
+    @DisplayName("/privacy — 카카오 로그인 저장 항목·활동 기록·공유 링크·세션/언어 쿠키·삭제 요청 방법을 적는다 (About 과 일치)")
     void privacyDisclosesKakaoLoginData() throws Exception {
         String ko = visibleText(mockMvc.perform(get("/privacy").param("lang", "ko"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertThat(ko).contains("카카오 회원번호").contains("닉네임").contains("프로필 이미지 주소")
                 .contains("로그인 중 활동 기록").contains("리캡 공유 링크").contains("자주 함께한 사람 이름")
-                .contains("로그인 세션 쿠키").contains("cheongyakplanet@gmail.com").contains("연결을 끊어도")
-                .contains("2026년 10월 15일");
+                .contains("로그인 세션 쿠키").contains("언어 설정 쿠키").contains("lang")
+                .contains("cheongyakplanet@gmail.com").contains("연결을 끊어도")
+                .contains("2026년 11월 30일");
 
         String en = visibleText(mockMvc.perform(get("/privacy").param("lang", "en"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertThat(en).contains("Kakao user ID").contains("nickname").contains("profile image URL")
                 .contains("Activity while signed in").contains("Recap share links").contains("people you met most often")
-                .contains("Login session cookie").contains("cheongyakplanet@gmail.com").contains("Disconnecting DateDate")
-                .contains("October 15, 2026");
+                .contains("Login session cookie").contains("Language preference cookie").contains("lang")
+                .contains("cheongyakplanet@gmail.com").contains("Disconnecting DateDate")
+                .contains("November 30, 2026");
     }
 
     @Test
@@ -118,6 +120,50 @@ class PolicyPagesLocaleRenderingTest {
         assertThat(extractBody(en.getResponse().getContentAsString()))
                 .contains("guide-faq-1")
                 .contains("Troubleshooting common issues");
+    }
+
+    @Test
+    @DisplayName("/terms — 운영자 이메일·선택적 카카오 로그인·연간 리캡 조항과 최신 수정일을 양 로케일로 표기한다")
+    void termsDisclosesEmailAndKakaoLogin() throws Exception {
+        String ko = visibleText(mockMvc.perform(get("/terms"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(ko).contains("cheongyakplanet@gmail.com")
+                .contains("카카오 로그인")
+                .contains("연간 리캡")
+                .contains("2026년 11월 30일");
+
+        String en = visibleText(mockMvc.perform(get("/terms").param("lang", "en"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(en).contains("cheongyakplanet@gmail.com")
+                .contains("Kakao login")
+                .contains("yearly recap")
+                .contains("November 30, 2026");
+    }
+
+    @Test
+    @DisplayName("/faq — 실사용 심화 14문항(시간 투표·설명·카카오 로그인·리캡·캘린더 연동·대규모/비공개)을 렌더하고 FAQPage JSON-LD 와 일치한다")
+    void faqCoversExtendedProductQuestionsAndSyncsJsonLd() throws Exception {
+        String koHtml = mockMvc.perform(get("/faq"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String koBody = extractBody(koHtml);
+        for (int i = 1; i <= 14; i++) {
+            assertThat(koBody).as("ko faq-page-%d", i).contains("id=\"faq-page-" + i + "\"");
+        }
+        assertThat(visibleText(koHtml))
+                .contains("시간 투표")
+                .contains("일정 설명")
+                .contains("카카오 로그인")
+                .contains("연간 리캡")
+                .contains("ICS");
+        assertThat(koHtml.split("\"@type\": \"Question\"").length - 1).isEqualTo(14);
+
+        String enHtml = mockMvc.perform(get("/faq").param("lang", "en"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String enBody = extractBody(enHtml);
+        for (int i = 1; i <= 14; i++) {
+            assertThat(enBody).as("en faq-page-%d", i).contains("id=\"faq-page-" + i + "\"");
+        }
+        assertThat(enHtml.split("\"@type\": \"Question\"").length - 1).isEqualTo(14);
     }
 
     /** &lt;main&gt; 본문 텍스트만 — 푸터에도 이메일이 있어 본문 검사가 그냥 통과하지 않게 한다. */

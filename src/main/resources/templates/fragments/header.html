@@ -53,9 +53,9 @@
                     <a th:href="${@localeLinks.href('/')}" class="nav-link" th:text="#{nav.home}">홈</a>
                     <a th:href="${@localeLinks.href('/#start-form')}" data-create-cta class="nav-link" th:text="#{nav.create}">일정 만들기</a>
                     <a th:href="${@localeLinks.href('/guide')}" class="nav-link" th:text="#{nav.guide}">가이드</a>
-                    <a th:href="${@localeLinks.href('/guides')}" class="nav-link" th:text="#{nav.guides}">모임 노하우</a>
-                    <a th:href="${@localeLinks.href('/insights/trends')}" class="nav-link" th:text="#{nav.insights}">인사이트</a>
-                    <a th:href="${@localeLinks.href('/tools/date-diff')}" class="nav-link" th:text="#{nav.dateDiff}">날짜 계산기</a>
+                    <a th:href="${@localeLinks.href('/guides')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="nav-link" th:text="#{nav.guides}">모임 노하우</a>
+                    <a th:href="${@localeLinks.href('/insights/trends')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="nav-link" th:text="#{nav.insights}">인사이트</a>
+                    <a th:href="${@localeLinks.href('/tools/date-diff')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="nav-link" th:text="#{nav.dateDiff}">날짜 계산기</a>
                     <!-- Auth (카카오 로그인 / 프로필) — 카카오 디자인 가이드 커스텀 버튼 (#FEE500 컨테이너 + 심볼) -->
                     <div class="nav-auth">
                         <a sec:authorize="!hasRole('USER')" th:href="@{/oauth2/authorization/kakao}"

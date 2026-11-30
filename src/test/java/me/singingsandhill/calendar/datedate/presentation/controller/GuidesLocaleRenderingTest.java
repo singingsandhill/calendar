@@ -86,6 +86,11 @@ class GuidesLocaleRenderingTest {
         assertThat(html).doesNotContain("hreflang=\"en\"");
         assertThat(html).doesNotContain("property=\"og:locale:alternate\"");
         assertThat(html).contains("\"@type\": \"Article\"").contains("datePublished");
+        assertThat(html).as("%s byline links to /about", slug)
+                .contains("class=\"guides-byline-author\"")
+                .contains("href=\"/about\"");
+        assertThat(html).as("%s Article JSON-LD author.url points to /about", slug)
+                .contains("\"url\": \"https://datedate.site/about\"");
 
         // 각 기사는 실제 DateDate WebP 스크린샷을 1장 이상 포함하고 서빙 가능해야 한다
         Matcher img = Pattern.compile("<img[^>]*class=\"guide-shot-img\"[^>]*src=\"([^\"]+)\"[^>]*>").matcher(html);
@@ -108,6 +113,9 @@ class GuidesLocaleRenderingTest {
         assertThat(text).contains(markers[0]);
         assertThat(text).contains("DateDate");
         assertThat(text).contains("2026");
+        if (text.contains("2,877")) {
+            assertThat(text).as("%s 2,877 수치 인용 시 기준 시점 명시", slug).contains("2026년 11월 기준");
+        }
         assertThat(text).doesNotContain("??guides").doesNotContain("??seo.guides");
     }
 

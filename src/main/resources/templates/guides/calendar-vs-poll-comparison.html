@@ -26,7 +26,7 @@
                 <time th:attr="datetime=${article.modified()}"
                       th:text="${#temporals.format(article.modified(), #messages.msg('guides.byline.dateFormat'))}">2026</time>
                 <span class="guides-byline-sep">·</span>
-                <span th:text="#{guides.byline.author}">DateDate 팀</span>
+                <a th:href="${@localeLinks.href('/about')}" class="guides-byline-author" th:text="#{guides.byline.author}">DateDate 팀</a>
             </p>
         </header>
 

@@ -110,4 +110,74 @@ class HeadSeoSmokeTest {
             assertThat(en).as("%s en no hreflang", path).doesNotContain("hreflang=\"en\"");
         }
     }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("영어 Accept-Language 브라우저·심사 크롤러가 베어 URL 접속 시에도 한국어 + index, follow + 자기 canonical 을 받는다 (ADR common/i18n/0004)")
+    void bareKoreanUrlsIgnoreEnAcceptLanguageHeader() throws Exception {
+        for (String path : java.util.List.of(
+                "/", "/about", "/guides", "/guides/how-to-pick-a-date",
+                "/use-cases", "/use-cases/friend-meetup", "/tools/date-diff", "/insights/trends")) {
+            MvcResult result = mockMvc.perform(get(path).header("Accept-Language", "en-US,en;q=0.9"))
+                    .andReturn();
+            String html = result.getResponse().getContentAsString();
+            String expectedCanonical = "https://datedate.site" + path;
+
+            assertThat(result.getResponse().getStatus()).as("%s HTTP 200", path).isEqualTo(200);
+            assertThat(result.getResponse().getHeader("Content-Language"))
+                    .as("%s Content-Language", path).isEqualTo("ko");
+            assertThat(html).as("%s html lang=ko", path).contains("lang=\"ko\"");
+            if (!"/insights/trends".equals(path)) {
+                // /insights/trends 는 빈 테스트 DB(hasData=false)에서 의도적으로 noindex 강등
+                assertThat(html).as("%s robots index, follow", path)
+                        .contains("<meta name=\"robots\" content=\"index, follow\">");
+            }
+            assertThat(html).as("%s Korean self-canonical", path)
+                    .contains("<link rel=\"canonical\" href=\"" + expectedCanonical + "\">");
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("google-adsense-account 소유권 메타는 렌더하되 adsense.client 미설정 시 adsbygoogle.js 는 로드하지 않는다 (ADR common/seo/0018)")
+    void adsenseOwnershipMetaRenderedWithoutLoadingAdsbygoogleScript() throws Exception {
+        for (String path : java.util.List.of("/", "/guides/how-to-pick-a-date")) {
+            String html = mockMvc.perform(get(path)).andReturn().getResponse().getContentAsString();
+            assertThat(html).as("%s google-adsense-account meta", path)
+                    .contains("name=\"google-adsense-account\"")
+                    .contains("content=\"ca-pub-7334667748813914\"");
+            assertThat(html).as("%s adsbygoogle.js stays disabled pre-approval", path)
+                    .doesNotContain("adsbygoogle.js");
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("영문 코어 페이지에서 KO 단독 콘텐츠(?lang=en, noindex) 링크는 rel=nofollow 를 붙이고 한국어 페이지는 붙이지 않는다")
+    void englishCorePagesMarkKoOnlyContentLinksNofollow() throws Exception {
+        String enHome = mockMvc.perform(get("/").param("lang", "en"))
+                .andReturn().getResponse().getContentAsString();
+        for (String target : java.util.List.of(
+                "/guides?lang=en",
+                "/insights/trends?lang=en",
+                "/tools/date-diff?lang=en",
+                "/use-cases?lang=en",
+                "/use-cases/friend-meetup?lang=en",
+                "/guides/how-to-pick-a-date?lang=en")) {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("<a\\s+[^>]*href=\"" + java.util.regex.Pattern.quote(target) + "\"[^>]*>")
+                    .matcher(enHome);
+            assertThat(m.find()).as("EN home should contain link to %s", target).isTrue();
+            assertThat(m.group()).as("EN link to noindex %s should carry rel=nofollow", target)
+                    .contains("rel=\"nofollow\"");
+        }
+
+        String koHome = mockMvc.perform(get("/"))
+                .andReturn().getResponse().getContentAsString();
+        for (String target : java.util.List.of("/guides", "/use-cases", "/tools/date-diff", "/insights/trends")) {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("<a\\s+[^>]*href=\"" + java.util.regex.Pattern.quote(target) + "\"[^>]*>")
+                    .matcher(koHome);
+            assertThat(m.find()).as("KO home should contain link to %s", target).isTrue();
+            assertThat(m.group()).as("KO canonical link to %s must not carry rel=nofollow", target)
+                    .doesNotContain("nofollow");
+        }
+    }
 }

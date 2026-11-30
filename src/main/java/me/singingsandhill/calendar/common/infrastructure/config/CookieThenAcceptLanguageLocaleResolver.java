@@ -9,10 +9,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Locale resolution order:
+ * Locale resolution order (ADR common/i18n/0001, common/i18n/0004):
+ *   0. Cached request attribute set earlier in the same request (?lang=xx)
  *   1. Cookie "lang" (ko | en)
- *   2. Accept-Language header (first supported language wins)
+ *   2. Accept-Language header — ONLY for /api/** endpoints (Apps-in-Toss mini-app validation i18n)
  *   3. Default: ko
+ *
+ * HTML pages intentionally ignore Accept-Language so English-locale browsers and crawlers
+ * (Googlebot / AdSense reviewers) requesting bare Korean canonical URLs always receive
+ * Korean content with index,follow and self-canonical rather than noindex or ?lang=en canonical.
  *
  * When setLocale() is called (by LocaleChangeInterceptor via ?lang=xx),
  * the chosen locale is persisted in a cookie for 1 year.
@@ -43,24 +48,31 @@ public class CookieThenAcceptLanguageLocaleResolver implements LocaleResolver {
             }
         }
 
-        // 2. Accept-Language header
-        String header = request.getHeader("Accept-Language");
-        if (header != null && !header.isBlank()) {
-            try {
-                for (Locale.LanguageRange range : Locale.LanguageRange.parse(header)) {
-                    String lang = range.getRange().toLowerCase();
-                    String primary = lang.contains("-") ? lang.split("-")[0] : lang;
-                    if (SUPPORTED.contains(primary)) {
-                        return Locale.forLanguageTag(primary);
+        // 2. Accept-Language header — REST API (/api/**) only; HTML pages default to Korean
+        if (isApiRequest(request)) {
+            String header = request.getHeader("Accept-Language");
+            if (header != null && !header.isBlank()) {
+                try {
+                    for (Locale.LanguageRange range : Locale.LanguageRange.parse(header)) {
+                        String lang = range.getRange().toLowerCase();
+                        String primary = lang.contains("-") ? lang.split("-")[0] : lang;
+                        if (SUPPORTED.contains(primary)) {
+                            return Locale.forLanguageTag(primary);
+                        }
                     }
+                } catch (IllegalArgumentException ignored) {
+                    // malformed Accept-Language header — fall through to default
                 }
-            } catch (IllegalArgumentException ignored) {
-                // malformed Accept-Language header — fall through to default
             }
         }
 
         // 3. Default: Korean
         return Locale.KOREAN;
+    }
+
+    private boolean isApiRequest(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        return uri != null && uri.startsWith("/api/");
     }
 
     @Override
