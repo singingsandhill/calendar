@@ -5015,6 +5015,10 @@ a:focus-visible {
     color: var(--primary-dark);
 }
 
+.guides-article .guide-shot {
+    margin: 1.5rem auto;
+}
+
 /* 특수 블록: 체크리스트 */
 .guides-checklist {
     background: var(--bg-alt);
@@ -5154,3 +5158,179 @@ a:focus-visible {
     text-decoration: underline;
     text-underline-offset: 2px;
 }
+
+/* ======================================
+   PHASE 3: DATE-DIFF OPTIONS/D-DAY, TOOL CONTEXT LINKS, SAMPLE CALENDAR
+   ====================================== */
+.workday-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1.5rem;
+}
+
+.diff-dday {
+    display: inline-block;
+    margin-bottom: var(--space-4);
+    padding: 0.25rem 0.9rem;
+    border-radius: 999px;
+    background: var(--primary-color);
+    color: var(--bg-white);
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.diff-dday[hidden] {
+    display: none;
+}
+
+/* 도구 페이지(일정/대시보드) → 색인 콘텐츠·도구 자연 연결 동선 */
+.tool-context-links {
+    margin-top: 2rem;
+    padding: 1rem 1.25rem;
+    background: var(--bg-white);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+}
+
+.tool-context-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+.tool-context-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+}
+
+.tool-context-items a {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.tool-context-items a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* 활용 사례(/use-cases/{slug}) 읽기 전용 예시 달력 */
+.sample-calendar-wrap {
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    background: var(--bg-white);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+}
+
+.sample-calendar-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.sample-calendar-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary-color);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.sample-calendar-month {
+    font-size: 1rem;
+    color: var(--text-color);
+}
+
+.sample-calendar-best {
+    margin-left: auto;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #166534;
+    background: rgba(22, 163, 74, 0.14);
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+}
+
+.sample-calendar-wrap .participant-legend {
+    gap: 0.5rem 0.9rem;
+    margin-bottom: 1rem;
+    font-size: 0.85rem;
+}
+
+.sample-calendar-readonly {
+    max-width: 100%;
+}
+
+.sample-calendar-readonly .weekday {
+    padding: 0.3rem;
+    font-size: 0.8rem;
+}
+
+.sample-calendar-readonly .calendar-day {
+    cursor: default;
+    padding: 5px 3px;
+}
+
+.sample-calendar-readonly .calendar-day:hover:not(.empty) {
+    border-color: var(--border-color);
+}
+
+.sample-calendar-readonly .day-number {
+    font-size: 0.85rem;
+}
+
+.sample-calendar-readonly .participant-dot {
+    width: 7px;
+    height: 7px;
+}
+
+.sample-calendar-caption {
+    margin: 0.85rem 0 0;
+    font-size: 0.825rem;
+    color: var(--text-light);
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .sample-calendar-wrap {
+        padding: 0.85rem;
+    }
+
+    .sample-calendar-best {
+        margin-left: 0;
+    }
+
+    .sample-calendar-readonly .day-number {
+        font-size: 0.75rem;
+    }
+
+    .sample-calendar-readonly .cell-count-badge {
+        top: 2px;
+        right: 2px;
+        min-width: 14px;
+        height: 14px;
+        font-size: 0.625rem;
+        line-height: 14px;
+    }
+
+    .sample-calendar-readonly .participant-dot {
+        width: 5px;
+        height: 5px;
+    }
+}
+
