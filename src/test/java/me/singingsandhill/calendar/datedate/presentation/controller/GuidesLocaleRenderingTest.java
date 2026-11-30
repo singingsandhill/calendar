@@ -40,19 +40,12 @@ class GuidesLocaleRenderingTest {
     private static final int KO_MIN_VISIBLE_CHARS = 3_800;
     private static final int EN_MIN_VISIBLE_WORDS = 1_100;
 
-    /** slug → {고유 ko 마커, 고유 en 마커}. 12개 기사 간 서로 겹치지 않는 문구여야 한다. */
+    /** slug → {고유 ko 마커, 고유 en 마커}. 5개 정선 기사 간 서로 겹치지 않는 문구여야 한다. */
     private static final Map<String, String[]> MARKERS = Map.ofEntries(
             Map.entry("how-to-pick-a-date", new String[] {"리드타임", "lead time"}),
             Map.entry("scheduling-methods-compared", new String[] {"준비 비용", "spreadsheet"}),
-            Map.entry("scheduling-etiquette", new String[] {"노쇼", "RSVP"}),
-            Map.entry("group-poll-best-practices", new String[] {"가지치기", "anchoring"}),
-            Map.entry("timezone-coordination", new String[] {"황금 겹침 시간대", "golden overlap"}),
-            Map.entry("annual-dinner-scheduling", new String[] {"골든 위크", "peak booking window"}),
             Map.entry("wedding-invitation-gathering", new String[] {"D-30 골든타임", "D-30 window"}),
-            Map.entry("study-team-project-management", new String[] {"공강 시간표", "empty class hours"}),
             Map.entry("calendar-vs-poll-comparison", new String[] {"폐쇄형 캘린더", "closed calendar ecosystem"}),
-            Map.entry("meeting-place-and-budget", new String[] {"중간 지점 계산", "geographic midpoint"}),
-            Map.entry("weekend-vs-weekday-meetup", new String[] {"회복 버퍼", "recovery buffer"}),
             Map.entry("last-minute-cancellation-etiquette", new String[] {"대안 일시 3개", "three alternative slots"})
     );
 
@@ -63,9 +56,21 @@ class GuidesLocaleRenderingTest {
         return GuideSlugs.slugs().stream();
     }
 
+    static Stream<org.junit.jupiter.params.provider.Arguments> consolidatedRedirects() {
+        return Stream.of(
+                org.junit.jupiter.params.provider.Arguments.of("meeting-place-and-budget", "/guides/how-to-pick-a-date"),
+                org.junit.jupiter.params.provider.Arguments.of("annual-dinner-scheduling", "/guides/how-to-pick-a-date"),
+                org.junit.jupiter.params.provider.Arguments.of("group-poll-best-practices", "/guides/how-to-pick-a-date"),
+                org.junit.jupiter.params.provider.Arguments.of("timezone-coordination", "/guides/scheduling-methods-compared"),
+                org.junit.jupiter.params.provider.Arguments.of("weekend-vs-weekday-meetup", "/insights/trends"),
+                org.junit.jupiter.params.provider.Arguments.of("scheduling-etiquette", "/guides/last-minute-cancellation-etiquette"),
+                org.junit.jupiter.params.provider.Arguments.of("study-team-project-management", "/use-cases/study-group")
+        );
+    }
+
     @ParameterizedTest(name = "[{index}] /guides/{0} (ko)")
     @MethodSource("slugs")
-    @DisplayName("기사 ko — 200 + 전용 뷰 + 분량 하한 + 고유 마커 + 바이라인 + Article JSON-LD")
+    @DisplayName("기사 ko — 200 + 전용 뷰 + 분량 하한 + 고유 마커 + 제품 스크린샷 + KO-only 메타(no hreflang)")
     void articleKorean(String slug) throws Exception {
         String[] markers = MARKERS.get(slug);
         assertThat(markers).as("MARKERS 에 %s 등록 필요 (SSOT 추가 시 함께)", slug).isNotNull();
@@ -77,20 +82,46 @@ class GuidesLocaleRenderingTest {
 
         String html = result.getResponse().getContentAsString();
         assertThat(html).contains("lang=\"ko\"");
+        assertThat(html).contains("<meta name=\"robots\" content=\"index, follow\">");
+        assertThat(html).doesNotContain("hreflang=\"en\"");
+        assertThat(html).doesNotContain("property=\"og:locale:alternate\"");
         assertThat(html).contains("\"@type\": \"Article\"").contains("datePublished");
+        assertThat(html).as("%s byline links to /about", slug)
+                .contains("class=\"guides-byline-author\"")
+                .contains("href=\"/about\"");
+        assertThat(html).as("%s Article JSON-LD author.url points to /about", slug)
+                .contains("\"url\": \"https://datedate.site/about\"");
+
+        // 각 기사는 실제 DateDate WebP 스크린샷을 1장 이상 포함하고 서빙 가능해야 한다
+        Matcher img = Pattern.compile("<img[^>]*class=\"guide-shot-img\"[^>]*src=\"([^\"]+)\"[^>]*>").matcher(html);
+        int shotCount = 0;
+        while (img.find()) {
+            String src = img.group(1);
+            assertThat(src).contains("/image/guide/ko/step");
+            mockMvc.perform(get(src))
+                    .andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                            .content().contentType("image/webp"));
+            shotCount++;
+        }
+        assertThat(shotCount).as("%s ko 스크린샷 수", slug).isGreaterThanOrEqualTo(1);
 
         String text = visibleText(html);
         assertThat(text.length())
                 .as("%s ko 본문 분량 (실측 %d자)", slug, text.length())
                 .isGreaterThanOrEqualTo(KO_MIN_VISIBLE_CHARS);
         assertThat(text).contains(markers[0]);
+        assertThat(text).contains("DateDate");
         assertThat(text).contains("2026");
+        if (text.contains("2,877")) {
+            assertThat(text).as("%s 2,877 수치 인용 시 기준 시점 명시", slug).contains("2026년 11월 기준");
+        }
         assertThat(text).doesNotContain("??guides").doesNotContain("??seo.guides");
     }
 
     @ParameterizedTest(name = "[{index}] /guides/{0} (en)")
     @MethodSource("slugs")
-    @DisplayName("기사 en — 영어 본문 + 단어 수 하한 + ko 마커 부재 (로케일 누수 가드)")
+    @DisplayName("기사 en — 200 영어 본문 + noindex + no hreflang + 단어 수 하한 + ko 마커 부재")
     void articleEnglish(String slug) throws Exception {
         String[] markers = MARKERS.get(slug);
         assertThat(markers).isNotNull();
@@ -101,6 +132,9 @@ class GuidesLocaleRenderingTest {
 
         String html = result.getResponse().getContentAsString();
         assertThat(html).contains("lang=\"en\"");
+        assertThat(html).contains("<meta name=\"robots\" content=\"noindex, follow\">");
+        assertThat(html).doesNotContain("hreflang=\"en\"");
+        assertThat(html).doesNotContain("property=\"og:locale:alternate\"");
 
         String text = visibleText(html);
         int words = text.split("\\s+").length;
@@ -110,6 +144,21 @@ class GuidesLocaleRenderingTest {
         assertThat(text.toLowerCase()).contains(markers[1].toLowerCase());
         assertThat(text).doesNotContain(markers[0]);
         assertThat(text).doesNotContain("??guides").doesNotContain("??seo.guides");
+    }
+
+    @ParameterizedTest(name = "[{index}] /guides/{0} → 301 {1}")
+    @MethodSource("consolidatedRedirects")
+    @DisplayName("통합된 옛 7편 슬러그(ko/en 모두)는 대상 경로로 HTTP 301 영구 리다이렉트된다 (ADR common/seo/0017)")
+    void consolidatedSlugsReturn301Redirect(String oldSlug, String expectedTarget) throws Exception {
+        mockMvc.perform(get("/guides/" + oldSlug))
+                .andExpect(status().isMovedPermanently())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .header().string("Location", expectedTarget));
+
+        mockMvc.perform(get("/guides/" + oldSlug).param("lang", "en"))
+                .andExpect(status().isMovedPermanently())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .header().string("Location", expectedTarget));
     }
 
     @Test
@@ -126,28 +175,36 @@ class GuidesLocaleRenderingTest {
     }
 
     @Test
-    @DisplayName("허브 /guides — 200 + 전 기사 링크 + 카드에 summary 노출 (고아 페이지·thin 허브 방지)")
+    @DisplayName("허브 /guides — 200 + 전 기사 링크 + 카드에 summary 와 게시일·수정일(2026-11-28) 노출")
     void hubListsAllArticles() throws Exception {
         MvcResult result = mockMvc.perform(get("/guides"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("guides/index"))
                 .andReturn();
 
-        String body = visibleTextWithHrefs(result.getResponse().getContentAsString());
+        String html = result.getResponse().getContentAsString();
+        String body = visibleTextWithHrefs(html);
         for (String slug : GuideSlugs.slugs()) {
             assertThat(body).contains("/guides/" + slug);
         }
-        // 카드가 제목만이 아니라 summary 본문까지 렌더하는지 (thin 허브 방지)
+        // 카드가 제목만이 아니라 summary 본문과 게시일·수정일까지 렌더하는지 (thin 허브 방지)
         assertThat(body).contains("감이 아니라 설계로");
+        String text = visibleText(html);
+        assertThat(text).contains("게시 2026년 9월 19일").contains("수정 2026년 11월 28일");
     }
 
     @Test
-    @DisplayName("허브 /guides?lang=en — 영어 렌더링")
+    @DisplayName("허브 /guides?lang=en — 영어 렌더링 + 수정일 표기 + noindex + no hreflang")
     void hubEnglish() throws Exception {
         MvcResult result = mockMvc.perform(get("/guides").param("lang", "en"))
                 .andExpect(status().isOk())
                 .andReturn();
-        assertThat(result.getResponse().getContentAsString()).contains("lang=\"en\"");
+        String html = result.getResponse().getContentAsString();
+        assertThat(html).contains("lang=\"en\"");
+        assertThat(html).contains("<meta name=\"robots\" content=\"noindex, follow\">");
+        assertThat(html).doesNotContain("hreflang=\"en\"");
+        String text = visibleText(html);
+        assertThat(text).contains("Published Sep 19, 2026").contains("Updated Nov 28, 2026");
     }
 
     @Test
@@ -191,15 +248,17 @@ class GuidesLocaleRenderingTest {
     }
 
     @Test
-    @DisplayName("기사 바이라인은 실제 첫 공개일을 보여주고 저자는 'DateDate' 다 (AdSense ② — 게시일 정정)")
+    @DisplayName("기사 바이라인은 실제 첫 공개일과 2026-11-28 개편 수정일을 보여주고 저자는 'DateDate' 다")
     void bylineShowsActualPublishDate() throws Exception {
         String ko = visibleText(mockMvc.perform(get("/guides/how-to-pick-a-date"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertThat(ko).contains("2026년 9월 19일").doesNotContain("2026년 8월 23일").doesNotContain("DateDate 팀");
+        assertThat(ko).contains("2026년 9월 19일").contains("2026년 11월 28일")
+                .doesNotContain("2026년 8월 23일").doesNotContain("DateDate 팀");
 
-        String koNew = visibleText(mockMvc.perform(get("/guides/timezone-coordination"))
+        String koNew = visibleText(mockMvc.perform(get("/guides/wedding-invitation-gathering"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertThat(koNew).contains("2026년 10월 4일").doesNotContain("2026년 9월 24일");
+        assertThat(koNew).contains("2026년 10월 4일").contains("2026년 11월 28일")
+                .doesNotContain("2026년 9월 24일");
     }
 
     /** 가시 breadcrumb {@code <nav class="breadcrumb">} 블록. 없으면 빈 문자열. */

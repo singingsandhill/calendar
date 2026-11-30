@@ -61,6 +61,7 @@
                 </div>
                 <h2 th:text="${sampleTitle}">Worked example</h2>
                 <p class="use-case-sample-body" th:text="#{'seo.useCase.' + ${currentSlug} + '.sample.body'}">Example walkthrough</p>
+                <div th:replace="~{fragments/sample-calendar :: sample-calendar(${sampleCalendar})}"></div>
             </section>
         </th:block>
 

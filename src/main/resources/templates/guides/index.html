@@ -23,8 +23,17 @@
            class="guides-card">
             <h2 th:text="#{'guides.article.' + ${g.slug()} + '.title'}">Title</h2>
             <p th:text="#{'guides.article.' + ${g.slug()} + '.summary'}">Summary</p>
-            <span class="guides-card-date"
-                  th:text="${#temporals.format(g.published(), #messages.msg('guides.byline.dateFormat'))}">date</span>
+            <span class="guides-card-date">
+                <span th:text="#{guides.byline.published}">게시</span>
+                <time th:attr="datetime=${g.published()}"
+                      th:text="${#temporals.format(g.published(), #messages.msg('guides.byline.dateFormat'))}">date</time>
+                <th:block th:if="${g.modified().isAfter(g.published())}">
+                    <span class="guides-byline-sep">·</span>
+                    <span th:text="#{guides.byline.updated}">수정</span>
+                    <time th:attr="datetime=${g.modified()}"
+                          th:text="${#temporals.format(g.modified(), #messages.msg('guides.byline.dateFormat'))}">date</time>
+                </th:block>
+            </span>
         </a>
     </section>
 

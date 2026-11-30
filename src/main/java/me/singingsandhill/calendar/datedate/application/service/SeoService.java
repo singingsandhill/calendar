@@ -104,6 +104,11 @@ public class SeoService {
         return isEnglish() ? canonicalEn(path) : canonicalKo(path);
     }
 
+    /** 한국어 단독 색인 페이지용 robots — 영문(?lang=en)은 UI 토글은 유지하되 색인 제외 (ADR common/seo/0016). */
+    private String koOnlyRobots() {
+        return isEnglish() ? "noindex, follow" : "index, follow";
+    }
+
     private String ogLocale() {
         return isEnglish() ? "en_US" : "ko_KR";
     }
@@ -510,7 +515,7 @@ public class SeoService {
             .title(m("seo.useCases.title"))
             .description(m("seo.useCases.description"))
             .keywords(m("seo.useCases.keywords"))
-            .robots("index, follow")
+            .robots(koOnlyRobots())
             .canonical(currentCanonical(path))
             .canonicalKo(canonicalKo(path))
             .canonicalEn(canonicalEn(path))
@@ -521,7 +526,7 @@ public class SeoService {
             .ogLocale(ogLocale())
             .jsonLd(jsonLd)
             .adsEnabled(false)
-            .hreflangEnabled(true)
+            .hreflangEnabled(false)
             .build();
     }
 
@@ -570,7 +575,7 @@ public class SeoService {
             .title(m("seo.guides.title"))
             .description(m("seo.guides.description"))
             .keywords(m("seo.guides.keywords"))
-            .robots("index, follow")
+            .robots(koOnlyRobots())
             .canonical(currentCanonical(path))
             .canonicalKo(canonicalKo(path))
             .canonicalEn(canonicalEn(path))
@@ -581,7 +586,7 @@ public class SeoService {
             .ogLocale(ogLocale())
             .jsonLd(jsonLd)
             .adsEnabled(false)
-            .hreflangEnabled(true)
+            .hreflangEnabled(false)
             .build();
     }
 
@@ -636,7 +641,7 @@ public class SeoService {
                 jsonEscape(summary),
                 article.published().toString(),
                 article.modified().toString(),
-                BRAND_NAME, baseUrl,
+                BRAND_NAME, baseUrl + "/about",
                 BRAND_NAME, baseUrl,
                 baseUrl, slug,
                 baseUrl,
@@ -648,7 +653,7 @@ public class SeoService {
             .title(serpTitle)
             .description(summary)
             .keywords(m("guides.article." + slug + ".keywords"))
-            .robots("index, follow")
+            .robots(koOnlyRobots())
             .canonical(currentCanonical(path))
             .canonicalKo(canonicalKo(path))
             .canonicalEn(canonicalEn(path))
@@ -658,8 +663,8 @@ public class SeoService {
             .ogImage(baseUrl + DEFAULT_OG_IMAGE)
             .ogLocale(ogLocale())
             .jsonLd(jsonLd)
-            .adsEnabled(true)
-            .hreflangEnabled(true)
+            .adsEnabled(!isEnglish())
+            .hreflangEnabled(false)
             .build();
     }
 
@@ -699,7 +704,7 @@ public class SeoService {
             .title(title + " | " + BRAND_NAME)
             .description(description)
             .keywords(title + ", " + m("seo.home.keywords"))
-            .robots("index, follow")
+            .robots(koOnlyRobots())
             .canonical(currentCanonical(path))
             .canonicalKo(canonicalKo(path))
             .canonicalEn(canonicalEn(path))
@@ -709,8 +714,8 @@ public class SeoService {
             .ogImage(baseUrl + DEFAULT_OG_IMAGE)
             .ogLocale(ogLocale())
             .jsonLd(jsonLd)
-            .adsEnabled(true)
-            .hreflangEnabled(true)
+            .adsEnabled(!isEnglish())
+            .hreflangEnabled(false)
             .build();
     }
 
@@ -795,11 +800,12 @@ public class SeoService {
                 breadcrumbJsonLd(m("seo.breadcrumb.insights"), path)
             );
 
+        boolean indexable = hasData && !isEnglish();
         return SeoMetadata.builder()
             .title(m("seo.insights.title"))
             .description(m("seo.insights.description"))
             .keywords(m("seo.insights.keywords"))
-            .robots(hasData ? "index, follow" : "noindex, follow")
+            .robots(indexable ? "index, follow" : "noindex, follow")
             .canonical(currentCanonical(path))
             .canonicalKo(canonicalKo(path))
             .canonicalEn(canonicalEn(path))
@@ -809,8 +815,8 @@ public class SeoService {
             .ogImage(baseUrl + DEFAULT_OG_IMAGE)
             .ogLocale(ogLocale())
             .jsonLd(jsonLd)
-            .adsEnabled(hasData)
-            .hreflangEnabled(hasData)
+            .adsEnabled(indexable)
+            .hreflangEnabled(false)
             .build();
     }
 
@@ -954,7 +960,7 @@ public class SeoService {
             %s]
             """.formatted(
                 // 화면 FAQ 와 같은 faq.* 키 — 구조화 데이터 문구가 가시 콘텐츠와 어긋나지 않게
-                buildFaqMainEntity(8, "faq"),
+                buildFaqMainEntity(14, "faq"),
                 breadcrumbJsonLd(m("seo.breadcrumb.faq"), path)
             );
 
@@ -1031,7 +1037,7 @@ public class SeoService {
             .title(m("seo.dateDiff.title"))
             .description(m("seo.dateDiff.description"))
             .keywords(m("seo.dateDiff.keywords"))
-            .robots("index, follow")
+            .robots(koOnlyRobots())
             .canonical(currentCanonical(path))
             .canonicalKo(canonicalKo(path))
             .canonicalEn(canonicalEn(path))
@@ -1041,8 +1047,8 @@ public class SeoService {
             .ogImage(baseUrl + DEFAULT_OG_IMAGE)
             .ogLocale(ogLocale())
             .jsonLd(jsonLd)
-            .adsEnabled(true)
-            .hreflangEnabled(true)
+            .adsEnabled(!isEnglish())
+            .hreflangEnabled(false)
             .build();
     }
 }

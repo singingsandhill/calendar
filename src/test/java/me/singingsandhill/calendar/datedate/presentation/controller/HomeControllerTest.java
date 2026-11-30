@@ -120,6 +120,42 @@ class HomeControllerTest {
                     .as("시나리오 그리드에 /use-cases/%s 카드가 있어야 한다", slug)
                     .contains("/use-cases/" + slug);
         }
+        assertThat(grid)
+                .as("시나리오 섹션 하단에 /use-cases 허브 링크가 있어야 한다")
+                .contains("href=\"/use-cases\"");
+    }
+
+    @Test
+    @DisplayName("홈 본문 가이드 섹션은 /guides 허브와 정선 기사 5편 전체로 연결된다 (ADR common/seo/0018)")
+    void homeGuidesSectionCoversAllCuratedGuides() throws Exception {
+        String html = mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        int sectionStart = html.indexOf("home-guides-section");
+        assertThat(sectionStart).as("홈에 home-guides-section 이 있어야 한다").isPositive();
+        String section = html.substring(sectionStart, html.indexOf("</section>", sectionStart));
+
+        assertThat(section).contains("href=\"/guides\"");
+        for (String slug : me.singingsandhill.calendar.datedate.domain.guide.GuideSlugs.slugs()) {
+            assertThat(section)
+                    .as("홈 가이드 섹션에 /guides/%s 카드가 있어야 한다", slug)
+                    .contains("/guides/" + slug);
+        }
+    }
+
+    @Test
+    @DisplayName("홈 예시 ID 는 구식 2025 문자열 대신 2026 을 사용한다")
+    void homeUsesCurrent2026ExampleIds() throws Exception {
+        String html = mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html)
+                .doesNotContain("japan-trip-2025")
+                .doesNotContain("my-team-2025")
+                .contains("japan-trip-2026")
+                .contains("my-team-2026");
     }
 
     @Test
@@ -151,15 +187,27 @@ class HomeControllerTest {
     }
 
     @Test
-    @DisplayName("인기 항목이 있으면 popular 섹션에 이름이 렌더된다")
+    @DisplayName("인기 항목이 있으면 한국어 홈에서 popular 섹션에 이름이 렌더된다")
     void rendersPopularSectionWithItems() throws Exception {
         when(popularityService.getPopularLocations()).thenReturn(List.of(
                 new PopularItemDto("강남역", null, 5, LocalDateTime.of(2026, 7, 1, 12, 0))));
 
-        mockMvc.perform(get("/"))
+        mockMvc.perform(get("/").param("lang", "ko"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("popular-section")))
                 .andExpect(content().string(containsString("강남역")));
+    }
+
+    @Test
+    @DisplayName("영어 홈에서는 한글 UGC 인기 장소·메뉴 섹션을 숨긴다 (언어 혼재 차단, ADR datedate/domain/0014)")
+    void hidesPopularSectionOnEnglishLocale() throws Exception {
+        when(popularityService.getPopularLocations()).thenReturn(List.of(
+                new PopularItemDto("강남역", null, 5, LocalDateTime.of(2026, 7, 1, 12, 0))));
+
+        mockMvc.perform(get("/").param("lang", "en"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("popular-section"))))
+                .andExpect(content().string(not(containsString("강남역"))));
     }
 
     @Test

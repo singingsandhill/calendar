@@ -15,14 +15,14 @@
 
 | 도메인 \ 관심사 | 도메인 모델 | 인프라/외부 | UX·프론트 | SEO | i18n | 관측성 | 알고리즘 | 모드 | 보안·에러 | 합계 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **common**   | — | 3 | — | 15 | 3 | — | — | — | 7 | 28 |
-| **datedate** | 13 | — | 8 | — | — | — | — | — | — | 21 |
+| **common**   | — | 4 | — | 18 | 4 | 3 | — | — | 8 | 37 |
+| **datedate** | 15 | — | 11 | — | — | — | — | — | — | 26 |
 | **runner**   | 2 | — | — | — | — | — | — | — | — | 2 |
-| **trading**  | — | 5 | — | — | — | 3 | 16 | 3 | — | 27 |
-| **stock**    | — | 8 (동시성 포함) | — | — | — | 2 | 10 | 3 | — | 23 |
-| **합계** | 15 | 16 | 8 | 15 | 3 | 5 | 26 | 6 | 7 | **101** |
+| **trading**  | — | 5 | — | — | — | 5 | 18 | 3 | — | 31 |
+| **stock**    | — | 9 (동시성 포함) | — | — | — | 3 | 11 | 5 | — | 28 |
+| **합계** | 17 | 18 | 11 | 18 | 4 | 11 | 29 | 8 | 8 | **124** |
 
-총 **101개 ADR**.
+총 **124개 ADR**.
 
 ---
 
@@ -132,29 +132,53 @@
 | 2026-10-13 | datedate/domain | [0012 인기 순위 정렬 — 표수 우선, 동점은 최근 등록](datedate/domain/0012-popularity-order-votes-first.md) | AdSense 4번째 통지 진단 — 홈 인기 메뉴가 4표 > 2표 > 7표 (표시는 표수, 정렬은 표수+최근 보너스) |
 | 2026-10-14 | common/seo | [0015 운영자 GitHub 링크를 About 화면에 노출](common/seo/0015-operator-github-link-on-about.md) | AdSense 4번째 통지 — 사람 리뷰어가 볼 신원 신호 부재 (0013 의 UI 비노출 대체) |
 | 2026-10-14 | datedate/domain | [0013 모임 데이터 리포트 — 렌더 시 집계·표본 하한·집계만 공개](datedate/domain/0013-meetup-data-report.md) | AdSense 4번째 통지 — 사이트만 가진 실사용 데이터가 인기 장소·메뉴 표뿐 |
+| 2026-10-17 | common/infrastructure | [0004 릴리스는 main → deploy PR 머지](common/infrastructure/0004-release-via-pr-merge.md) | 0003 의 fast-forward 절차와 실제 PR 머지 관행 불일치 — deploy 에만 있는 머지 커밋(PR #22) 이후 FF 불가. 0003 의 릴리스 절차 한 줄 부분 대체 |
+| 2026-10-21 | datedate/ux | [0005 색 토큰 WCAG AA 대비 — 강조 #1f6fa8 / 위험 #c0392b / 다른 달 날짜 --text-light](datedate/ux/0005-wcag-aa-color-tokens.md) | 모바일 점검 — 강조색 흰 배경 3.15·#f5f5f5 2.89, 삭제 흰 글자 3.82, 다른 달 날짜 2.70 |
+| 2026-10-21 | datedate/ux | [0006 일정 페이지 액션 위계 + 모바일 저장 줄 하단 고정 + 대시보드 삭제 약화](datedate/ux/0006-schedule-action-hierarchy-sticky-save.md) | 모든 보조 액션이 같은 테두리 버튼이라 저장이 묻힘, 삭제(빨강 채움)가 보기보다 강함 |
+| 2026-10-22 | stock/modes | [0004 PAPER 가상 예수금 원장 + 체결 현실화(슬리피지·KRX 호가단위)](stock/modes/0004-paper-cash-ledger.md) | 운영 데이터 진단 P0 — 51거래일 PAPER 0체결: 사이징이 실계좌 예수금(0원)을 읽어 수량 0. 0001 의 PAPER 사이징 항목 부분 대체 |
+| 2026-10-22 | stock/infrastructure | [0009 진입(주문 단계) 실패 상태·사유 + 재시도 간격·상한](stock/infrastructure/0009-entry-failure-state-and-reason.md) | 운영 데이터 진단 P1 — 실패 종목이 ENTRY_READY 에 남아 5초마다 API 3회 반복, 사유는 로그뿐 |
+| 2026-10-22 | stock/observability | [0003 영속 시각·수치 복원 + 체결·포지션 mode 컬럼](stock/observability/0003-signal-restore-and-mode.md) | 운영 데이터 진단 P1 — /api/stock/signals·events 가 요청 시각·null, CANCELLED 가 PENDING 으로 복원, PAPER/LIVE 구분 컬럼 부재 |
+| 2026-10-22 | trading/observability | [0004 mode·진입 출처(entrySource)·MFE/MAE](trading/observability/0004-mode-entry-source-excursion.md) | 운영 데이터 진단 P1 — PAPER- 44건이 LIVE 손익에 합산, 리밸런싱 진입을 시각 매칭으로 추정, 보유 중 최저가 부재 |
+| 2026-10-22 | trading/risk | [0007 일봉 레짐 → 신호 매수 필터(기본 OFF) + 리밸런싱 기본 OFF·구멍 3개 봉인](trading/risk/0007-daily-regime-filter-and-rebalance-guards.md) | 운영 데이터 진단 P1 — 1분봉 MA60 레짐이 목표를 매번 뒤집고 6/5 이후 리밸런싱이 손절 루프(17건 -4,407원). risk/0002 매도 가드 부분 정련 |
+| 2026-10-22 | trading/strategy | [0011 출구 틱 하한(기본 ON) + 손절 방식·시간청산 모드 설정화(기본 = 현행)](trading/strategy/0011-tick-aware-exits-and-time-exit-modes.md) | 운영 데이터 진단 P1 — ADA 290원에서 트레일링 0.8% = 2.4틱·손절 1.5% = 4.4틱(호가 노이즈), 시간청산 74건이 이익을 6시간에 +0.6% 로 끊음 |
+| 2026-10-22 | trading/observability | [0005 오프라인 리플레이 하네스 — DB 사본 + 공개 캔들, 보정 게이트 통과 시에만 대안 비교](trading/observability/0005-offline-replay-harness.md) | 운영 데이터 진단 P1 — BACKTEST 모드가 PAPER 와 같아 작업 4·5 값을 정할 수단이 없었다 |
+| 2026-10-23 | stock/algorithm | [0011 상품 유형(STOCK/ETF/ETN) 저장 + 일일 리포트 분해 — ETF·ETN 제외는 보류](stock/algorithm/0011-product-type-and-deferred-etf-etn-exclusion.md) | 운영 데이터 진단 P1→보류 — 제외 초안과 반대 데이터(ETF·ETN n=16 +0.75% vs 개별주 -0.64%), 판단 근거·PAPER 호가 유형 부재 |
+| 2026-10-23 | stock/modes | [0005 재시작 후 자동 시작 옵션(기본 OFF) + 코인 서킷브레이커 연속손실 복원](stock/modes/0005-auto-start-on-boot.md) | 운영 데이터 진단 P1 — 10/20 재시작 뒤 주식 봇 STOPPED(포지션 0건이면 자동 재개 안 함), 재시작이 연속손실 카운터를 0 으로 |
+| 2026-11-23 | common/security | [0007 주식 봇 대시보드·조회 API 전면 관리자 전용](common/security/0007-admin-only-stock-dashboard-and-read-api.md) | 보안 1순위(0005 후속 P1 해소) + AdSense 주제 일관성 — `/stock`·`/api/stock/**` 무인증 손익·포지션 노출 차단, bare `/stock`·`/trading` robots 차단 |
+| 2026-11-23 | datedate/domain | [0014 인기 순위 다중 일정(≥2)·외부 UGC URL 비노출·영문 로케일 분리](datedate/domain/0014-popularity-multi-schedule-and-ugc-hygiene.md) | AdSense 라이브 실측 — 단일 일정 사적 장소(`베니네집`)·오타(`고기?`)·외부 `naver.me` 링크 노출 및 영문 페이지 한글 UGC 혼재 |
+| 2026-11-27 | common/seo | [0016 콘텐츠·도구 페이지 영문(?lang=en) 색인 제외](common/seo/0016-ko-only-indexing-for-content-pages.md) | GSC·GA4 90일 기준선 — 미색인 10/12건이 `?lang=en` 이고 한국 유입이 97% — 코어 6페이지만 양방향 유지, 나머지 KO 단독 색인 |
+| 2026-11-27 | common/seo | [0017 /guides 12편→5편 301 통합·개편](common/seo/0017-guides-consolidation-and-301-redirects.md) | AdSense 저가치 콘텐츠 대응 — 일반론 7편을 대표 문서로 301 통합, 정선 5편을 DateDate 실측 데이터·WebP 스크린샷 기반으로 개편 |
+| 2026-11-27 | datedate/domain | [0015 날짜 계산기 2025~2027 한국 관공서 공휴일 SSOT · D-Day · SERP](datedate/domain/0015-korean-public-holidays-date-diff-ssot.md) | GSC 90일 `/tools/date-diff` 1,353노출 0클릭 — 평일 46일 공휴일 SSOT(`stock` KRX 휴장과 분리)·D-Day 배지·프리셋·SERP 제목 강화 |
+| 2026-11-27 | datedate/ux | [0007 활용 사례 읽기 전용 예시 달력 + 도구→콘텐츠 맥락 링크](datedate/ux/0007-use-case-sample-calendar-and-tool-context-links.md) | GA4 90일 도구 화면 82.9% 체류·활용 사례 텍스트 단일화 — 서버 렌더 읽기 전용 예시 달력(DB/쓰기 0건) 및 하단 맥락 링크 연결 |
+| 2026-11-30 | common/analytics | [0001 GA4 BigQuery export 샌드박스 유지 — 59일 만료 + 주간 요약 마트](common/analytics/0001-ga4-bigquery-sandbox-pipeline.md) | 무료 체험 종료 후 08-08 부터 GA4 적재 1,554건 `billingNotEnabled` 실패(샌드박스 60일 미만 만료 요구) — 무료 플랜 유지 조건에서 복구 |
+| 2026-11-30 | common/analytics | [0002 도메인 DB 집계 스냅샷만 REST 로 직접 적재](common/analytics/0002-domain-snapshot-export-without-pii.md) | GCS 경로는 결제 필요·원본 미러링은 이름·자유 텍스트 유출 — 일정 단위 숫자만, java-jwt 서명 토큰으로 새 의존성 없이 |
+| 2026-11-30 | common/analytics | [0003 GTM {{Page URL}} 이벤트 태그 삭제 + 업무 이벤트 13종 매핑](common/analytics/0003-gtm-business-event-mapping.md) | 이벤트 이름 2,265종(URL)·전체의 30% 쓰레기, 코드의 dataLayer 이벤트는 GA4 도착 0건 |
+| 2026-11-30 | common/i18n | [0004 HTML 페이지 `Accept-Language` 자동 전환 중단(`/api/**` 한정 유지)](common/i18n/0004-cookie-only-locale-for-html-pages.md) | AdSense 재심사 전 감사 — `Accept-Language: en-US` 로 베어 한국어 canonical URL 접속 시 `noindex`·`?lang=en` canonical 반환 결함 해소, `Vary: Cookie` 축소 (0001 부분 대체) |
+| 2026-11-30 | common/seo | [0018 AdSense 소유권 메타 분리 · `/runners` robots 차단 · 홈 `/guides`·`/use-cases` 연결](common/seo/0018-adsense-meta-runners-disallow-and-home-guide-links.md) | AdSense 재심사 전 감사 — `adsbygoogle.js` 미로드 유지하며 `google-adsense-account` 메타 추가, 비관련 `/runners` 크롤 차단(0005 정련), 홈 본문에서 정선 가이드·활용 사례 허브 연결 |
 
 ---
 
 ## 도메인별 폴더 구조
 
-- [common/seo/](common/seo/) — 15 ADRs
-- [common/i18n/](common/i18n/) — 3 ADRs
+- [common/seo/](common/seo/) — 18 ADRs
+- [common/i18n/](common/i18n/) — 4 ADRs
 - [common/error-handling/](common/error-handling/) — 1 ADR
-- [common/security/](common/security/) — 6 ADRs
-- [common/infrastructure/](common/infrastructure/) — 3 ADRs
-- [datedate/domain/](datedate/domain/) — 13 ADRs
+- [common/security/](common/security/) — 7 ADRs
+- [common/infrastructure/](common/infrastructure/) — 4 ADRs
+- [common/analytics/](common/analytics/) — 3 ADRs
+- [datedate/domain/](datedate/domain/) — 15 ADRs
 - [datedate/frontend/](datedate/frontend/) — 4 ADRs
-- [datedate/ux/](datedate/ux/) — 4 ADRs
+- [datedate/ux/](datedate/ux/) — 7 ADRs
 - [runner/](runner/) — 2 ADRs
-- [trading/strategy/](trading/strategy/) — 10 ADRs
+- [trading/strategy/](trading/strategy/) — 11 ADRs
 - [trading/modes/](trading/modes/) — 3 ADRs
-- [trading/risk/](trading/risk/) — 6 ADRs
+- [trading/risk/](trading/risk/) — 7 ADRs
 - [trading/infrastructure/](trading/infrastructure/) — 5 ADRs
-- [trading/observability/](trading/observability/) — 3 ADRs
-- [stock/algorithm/](stock/algorithm/) — 10 ADRs
-- [stock/infrastructure/](stock/infrastructure/) — 8 ADRs
-- [stock/modes/](stock/modes/) — 3 ADRs
-- [stock/observability/](stock/observability/) — 2 ADRs
+- [trading/observability/](trading/observability/) — 5 ADRs
+- [stock/algorithm/](stock/algorithm/) — 11 ADRs
+- [stock/infrastructure/](stock/infrastructure/) — 9 ADRs
+- [stock/modes/](stock/modes/) — 5 ADRs
+- [stock/observability/](stock/observability/) — 3 ADRs
 
 ---
 

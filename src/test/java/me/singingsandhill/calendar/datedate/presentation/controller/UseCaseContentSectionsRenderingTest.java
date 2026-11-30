@@ -66,6 +66,27 @@ class UseCaseContentSectionsRenderingTest {
         }
     }
 
+    @ParameterizedTest(name = "{0} [{1}] sample calendar")
+    @MethodSource("slugsAndLanguages")
+    @DisplayName("모든 활용 사례 상세는 읽기 전용 예시 달력(참여자 범례·겹침 색 농도·인원 배지, 쓰기 버튼 없음)을 렌더한다 (Phase 3-C)")
+    void everyUseCaseRendersReadOnlySampleCalendar(String slug, String lang) throws Exception {
+        String html = render(slug, lang);
+
+        assertThat(html).as("%s [%s] sample calendar container", slug, lang)
+                .contains("class=\"sample-calendar-wrap\"")
+                .contains("sample-calendar-readonly")
+                .contains("class=\"participant-legend\"")
+                .contains("class=\"calendar-day")
+                .contains("class=\"cell-count-badge\"")
+                .contains("class=\"participant-dot\"");
+        // 겹침 색 농도 클래스(heat-4 또는 heat-5plus)가 실제로 그려진다
+        assertThat(html).as("%s [%s] heat scale", slug, lang)
+                .containsPattern("calendar-day[^\"]*heat-(4|5plus)");
+        // 읽기 전용: 저장·투표 쓰기 액션 없음
+        assertThat(html).doesNotContain("data-action=\"selections.save\"");
+        assertThat(html).doesNotContain("data-action=\"participant.openModal\"");
+    }
+
     static Stream<Arguments> slugsAndLanguages() {
         return UseCaseSlugs.ALL.stream()
                 .flatMap(slug -> Stream.of(Arguments.of(slug, "ko"), Arguments.of(slug, "en")));

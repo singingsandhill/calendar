@@ -244,45 +244,73 @@ class SeoServiceI18nTest {
         assertThat(seo.adsEnabled()).isFalse();
     }
 
-    // ===== 공개 SEO 페이지 — hreflang 활성 =====
+    // ===== 공개 SEO 페이지 — 양방향 코어 6페이지 vs KO 단독 색인 콘텐츠·도구 페이지 (ADR common/seo/0016) =====
 
     @Test
-    @DisplayName("모든 공개 페이지는 hreflangEnabled=true 이며 canonicalKo/En 이 항상 채워진다")
-    void publicPages_hreflangEnabled() {
-        LocaleContextHolder.setLocale(Locale.KOREAN);
+    @DisplayName("코어 6페이지(/, /guide, /about, /privacy, /terms, /faq)는 한/영 양쪽에서 index + hreflangEnabled=true 다")
+    void coreSixPages_bilingualIndexableWithHreflang() {
+        for (Locale locale : new Locale[] { Locale.KOREAN, Locale.ENGLISH }) {
+            LocaleContextHolder.setLocale(locale);
 
-        SeoMetadata[] publicPages = new SeoMetadata[] {
-            service.getHomeSeo(),
-            service.getGuideSeo(),
-            service.getInsightsTrendsSeo(true),
-            service.getPrivacySeo(),
-            service.getTermsSeo(),
-            service.getFaqSeo(),
-            service.getDateDiffSeo(),
-            service.getUseCasesIndexSeo(),
-            service.getGuidesIndexSeo(),
-            service.getUseCaseSeo("friend-meetup"),
-            service.getUseCaseSeo("team-meeting"),
-            service.getUseCaseSeo("travel-planning"),
-            service.getUseCaseSeo("study-group")
-        };
-        List<SeoMetadata> allPublicPages = new ArrayList<>(List.of(publicPages));
-        for (GuideSlug g : GuideSlugs.ALL) {
-            allPublicPages.add(service.getGuideArticleSeo(g.slug()));
+            List<SeoMetadata> corePages = List.of(
+                service.getHomeSeo(),
+                service.getGuideSeo(),
+                service.getAboutSeo(),
+                service.getPrivacySeo(),
+                service.getTermsSeo(),
+                service.getFaqSeo());
+
+            for (SeoMetadata seo : corePages) {
+                assertThat(seo.hreflangEnabled()).as("[%s] %s", locale, seo.canonical()).isTrue();
+                assertThat(seo.canonicalKo()).isNotNull().doesNotContain("lang=en");
+                assertThat(seo.canonicalEn()).isNotNull().endsWith("?lang=en");
+                assertThat(seo.robots()).as("[%s] %s", locale, seo.canonical()).isEqualTo("index, follow");
+            }
         }
+    }
 
-        for (SeoMetadata seo : allPublicPages) {
-            assertThat(seo.hreflangEnabled()).isTrue();
-            assertThat(seo.canonicalKo()).isNotNull().doesNotContain("lang=en");
-            assertThat(seo.canonicalEn()).isNotNull().endsWith("?lang=en");
-            assertThat(seo.robots()).isEqualTo("index, follow");
+    @Test
+    @DisplayName("콘텐츠·도구 페이지(/guides*, /use-cases*, /tools/date-diff, /insights/trends)는 KO 만 색인·EN 은 noindex 이며 양 로케일 모두 hreflangEnabled=false 다")
+    void koOnlyContentPages_noindexInEnglish_noHreflang() {
+        for (Locale locale : new Locale[] { Locale.KOREAN, Locale.ENGLISH }) {
+            LocaleContextHolder.setLocale(locale);
+            boolean isEn = Locale.ENGLISH.equals(locale);
+
+            List<SeoMetadata> koOnlyPages = new ArrayList<>(List.of(
+                service.getInsightsTrendsSeo(true),
+                service.getDateDiffSeo(),
+                service.getUseCasesIndexSeo(),
+                service.getGuidesIndexSeo()));
+            for (String slug : UseCaseSlugs.ALL) {
+                koOnlyPages.add(service.getUseCaseSeo(slug));
+            }
+            for (GuideSlug g : GuideSlugs.ALL) {
+                koOnlyPages.add(service.getGuideArticleSeo(g.slug()));
+            }
+
+            for (SeoMetadata seo : koOnlyPages) {
+                assertThat(seo.hreflangEnabled())
+                    .as("[%s] %s — noindex EN URL 을 가리키는 hreflang 금지", locale, seo.canonical())
+                    .isFalse();
+                assertThat(seo.robots())
+                    .as("[%s] %s robots", locale, seo.canonical())
+                    .isEqualTo(isEn ? "noindex, follow" : "index, follow");
+                if (isEn) {
+                    assertThat(seo.canonical()).endsWith("?lang=en");
+                    assertThat(seo.adsEnabled())
+                        .as("EN noindex 페이지 광고 비활성: %s", seo.canonical())
+                        .isFalse();
+                } else {
+                    assertThat(seo.canonical()).doesNotContain("lang=en");
+                }
+            }
         }
     }
 
     // ===== 광고 게재 정책 =====
 
     @Test
-    @DisplayName("광고 게재 정책 — 콘텐츠 페이지만 adsEnabled=true, 홈·about·privacy·terms 는 false 다 (ADR common/seo/0010)")
+    @DisplayName("광고 게재 정책 — KO 콘텐츠 페이지만 adsEnabled=true, 홈·about·privacy·terms·허브·EN noindex 는 false 다 (ADR common/seo/0010, 0016)")
     void adsPolicy_perPage() {
         LocaleContextHolder.setLocale(Locale.KOREAN);
 
@@ -306,9 +334,18 @@ class SeoServiceI18nTest {
             assertThat(service.getGuideArticleSeo(g.slug()).adsEnabled()).isTrue();
         }
 
-        // insights 는 데이터 유무 3중 가드
+        // insights 는 데이터 유무 + 로케일 가드
         assertThat(service.getInsightsTrendsSeo(true).adsEnabled()).isTrue();
         assertThat(service.getInsightsTrendsSeo(false).adsEnabled()).isFalse();
+
+        // EN 로케일: 코어 /guide·/faq 는 유지, KO-only 콘텐츠 페이지는 noindex 와 함께 광고 OFF
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+        assertThat(service.getGuideSeo().adsEnabled()).isTrue();
+        assertThat(service.getFaqSeo().adsEnabled()).isTrue();
+        assertThat(service.getDateDiffSeo().adsEnabled()).isFalse();
+        assertThat(service.getInsightsTrendsSeo(true).adsEnabled()).isFalse();
+        assertThat(service.getUseCaseSeo("friend-meetup").adsEnabled()).isFalse();
+        assertThat(service.getGuideArticleSeo("last-minute-cancellation-etiquette").adsEnabled()).isFalse();
     }
 
     // ===== 메타 디스크립션 길이 =====
@@ -518,7 +555,7 @@ class SeoServiceI18nTest {
     }
 
     @Test
-    @DisplayName("/faq FAQPage JSON-LD 는 화면의 faq.q1~q8/a1~a8 문구와 같다 (구조화 데이터 ↔ 가시 콘텐츠 일치)")
+    @DisplayName("/faq FAQPage JSON-LD 는 화면의 faq.q1~q14/a1~a14 문구와 같다 (구조화 데이터 ↔ 가시 콘텐츠 일치)")
     void faqSeo_jsonLdMatchesVisibleFaq() throws Exception {
         MessageSource messageSource = buildMessageSource();
         for (Locale locale : new Locale[] { Locale.KOREAN, Locale.ENGLISH }) {
@@ -532,7 +569,7 @@ class SeoServiceI18nTest {
             assertThat(faqPage).as("[%s] FAQPage 가 없다", locale).isNotNull();
 
             JsonNode questions = faqPage.path("mainEntity");
-            assertThat(questions.size()).as("[%s] 화면 FAQ 8문항 전부", locale).isEqualTo(8);
+            assertThat(questions.size()).as("[%s] 화면 FAQ 14문항 전부", locale).isEqualTo(14);
             for (int i = 0; i < questions.size(); i++) {
                 int n = i + 1;
                 assertThat(questions.get(i).path("name").asText()).as("[%s] q%d", locale, n)

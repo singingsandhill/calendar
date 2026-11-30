@@ -111,7 +111,11 @@ ADR 누락 사고 방지: PR 에서 `CLAUDE.md` 가 수정됐는데 `docs/adr/` 
 ./gradlew bootRun                            # Run application (http://localhost:8081)
 ./gradlew test                               # Run all tests
 ./gradlew test --tests "*ServiceTest"       # Run pattern-matched tests
+./gradlew replay -Dreplay.db=<scheduledb 사본>  # 코인 오프라인 리플레이 — 기본 test 제외(@Tag replay), 보고서 docs/data-analysis/coin-*-replay-<날짜>.md
 ```
+
+리플레이(ADR [trading/observability/0005](docs/adr/trading/observability/0005-offline-replay-harness.md))는 운영 DB **사본**을 읽기 전용으로 열고
+캔들은 빗썸 공개 API 를 `build/replay` 에 캐시한다. `-Dreplay.db` 없이 돌리면 리밸런싱 일봉 리플레이만 실행된다(출구·레짐 필터 평가는 DB 사본 필요).
 
 트레이딩·주식 봇 페이지 CSS: `static/css/trading-tw.css` 는 커밋된 Tailwind 빌드 산출물.
 `templates/trading/`, `templates/stock/` 또는 `static/js/trading-*.js` 의 유틸리티 클래스 변경 시 재생성:
@@ -148,9 +152,11 @@ export PATH=$JAVA_HOME/bin:$PATH
 
 - CI: `.github/workflows/ci.yml` — main·deploy 푸시·PR 빌드+테스트, **`deploy` 브랜치 푸시 시에만**
   GHCR(`ghcr.io/singingsandhill/calendar:<git-sha>`, `:latest`) 이미지 푸시
-  (릴리스는 `main → deploy` fast-forward 푸시, [ADR common/infrastructure/0003](docs/adr/common/infrastructure/0003-image-publish-on-deploy-branch.md)).
+  ([ADR common/infrastructure/0003](docs/adr/common/infrastructure/0003-image-publish-on-deploy-branch.md)).
+  릴리스는 `main → deploy` **PR 을 merge commit 으로 머지**(squash·rebase·직접 커밋 금지) — 배포 버튼의 `image_tag` 는
+  deploy 최신 머지 커밋 SHA ([ADR common/infrastructure/0004](docs/adr/common/infrastructure/0004-release-via-pr-merge.md)).
 - 서버 반영: `.github/workflows/deploy.yml` **workflow_dispatch 수동 버튼 전용** —
-  재시작 배포(1~3분 계획 중단, nginx 503 유지보수 페이지), 헬스/엣지 게이트 실패 시
+  재시작 배포(5~6분 계획 중단 — 실측 부팅 약 5분, nginx 503 유지보수 페이지), 헬스/엣지 게이트 실패 시
   직전 **다이제스트**로 자동 롤백. 평일 09:15~11:25 KST(주식 LIVE 창) 배포 거부 가드.
 - 런타임: 서버 `~/apps/calendar/` 의 docker compose (app + nginx). 배포 산출물은
   `Dockerfile`·`deploy/`. 절차·시크릿·불변식: [`docs/operations/deployment.md`](docs/operations/deployment.md),
@@ -158,6 +164,8 @@ export PATH=$JAVA_HOME/bin:$PATH
   결정 근거: [ADR common/infrastructure/](docs/adr/common/infrastructure/).
 - 배포는 봇 재시작을 뜻한다 — 코인 봇은 오픈 포지션 존재 시 **보호 전용 자동재개**
   (신규 매매는 대시보드 Start 1회로 재개, [ADR trading/modes/0003](docs/adr/trading/modes/0003-protection-only-recovery-on-restart.md)).
+  오픈 포지션이 없으면 `TRADING_BOT_AUTO_START`/`STOCK_BOT_AUTO_START=true`(기본 false)일 때만 자동 시작하고, 코인 서킷브레이커
+  연속손실은 당일 청산 이력으로 복원된다 ([ADR stock/modes/0005](docs/adr/stock/modes/0005-auto-start-on-boot.md)).
 
 ## Architecture
 
@@ -173,10 +181,10 @@ Hexagonal Architecture (Ports & Adapters). Each module has `domain/` (entities, 
   무시(`ignoreInvalidLocale=true` — 봇 스캔 500 방지),
   `cacheControlInterceptor`, `ownerPathInterceptor`) + `ShallowEtagHeaderFilter` +
   `contentLanguageFilter`(`Content-Language` 헤더) + `messageSource()` 빈.
-  캐시 정책: `/runners/admin` 은 no-cache, SEO 페이지는 `public, max-age`
-- `CookieThenAcceptLanguageLocaleResolver` — 로케일 해석: cookie `lang` → Accept-Language 헤더 → Korean(ko) 기본값; 쿠키 1년 유지, SameSite=Lax
+  캐시 정책: `/runners/admin` 은 no-cache, SEO 페이지는 `public, max-age` + `Vary: Cookie`
+- `CookieThenAcceptLanguageLocaleResolver` — 로케일 해석: HTML 페이지는 `?lang=` → cookie `lang` → Korean(`ko`) 기본값(`Accept-Language` 무시 — 영문 크롤러·심사자가 베어 한국어 canonical URL 에서 `noindex`/`?lang=en` 을 받지 않도록, [ADR common/i18n/0004](docs/adr/common/i18n/0004-cookie-only-locale-for-html-pages.md)); `/api/**` 만 cookie 부재 시 `Accept-Language` 폴백 유지(앱인토스 미니앱 검증 메시지 i18n). 쿠키 1년 유지, `SameSite=Lax`
 - `CorsConfig` — `/api/**` 한정 `CorsConfigurationSource` (무자격증명)
-- `AdsenseConfig` / `AdsenseProperties` — AdSense 슬롯 활성화 설정
+- `AdsenseConfig` / `AdsenseProperties` — AdSense 스크립트·슬롯 활성화 설정 (`adsense.client` 가 비어 있으면 `adsbygoogle.js` 미로드). 사이트 소유권 확인 메타(`<meta name="google-adsense-account">`)는 `seo.google-adsense-account` 로 별도 제어 ([ADR common/seo/0018](docs/adr/common/seo/0018-adsense-meta-runners-disallow-and-home-guide-links.md))
 - `IndexNowConfig` / `IndexNowProperties` — IndexNow 색인 제출 설정
 - `KakaoOAuth2ClientConfig` — 카카오 OAuth2 클라이언트 등록
 - `JpaConfig` — JPA 기본 설정
@@ -203,14 +211,18 @@ Hexagonal Architecture (Ports & Adapters). Each module has `domain/` (entities, 
 
 Korean (`ko`, 기본값) / English (`en`) 2개 언어 지원.
 
-- 로케일 해석 순서: cookie `lang` → Accept-Language 헤더 → Korean fallback
-- 전환: `?lang=en` 또는 `?lang=ko` URL에 추가 → 이후 쿠키에 저장
+- 로케일 해석 순서: HTML 페이지는 `?lang=` → cookie `lang` → Korean fallback (`Accept-Language` 무시, [ADR common/i18n/0004](docs/adr/common/i18n/0004-cookie-only-locale-for-html-pages.md)); `/api/**` 는 cookie `lang` → `Accept-Language` 헤더 → Korean fallback
+- 전환: `?lang=en` 또는 `?lang=ko` URL에 추가 → 이후 쿠키에 저장 (`lang`, 1년, `SameSite=Lax`)
 - 메시지 파일: `src/main/resources/messages.properties` (한국어, 기본), `messages_en.properties` (영어)
 - `MessageSource`: `ReloadableResourceBundleMessageSource`, UTF-8, 시스템 로케일 폴백 없음
 - `MessageFormat` 의 number 인자는 `{n,number,#}` 패턴으로 천단위 그룹화 차단 (예: year=2026 이 "2,026" 출력 방지). 회귀 테스트 `SeoServiceI18nTest.scheduleSeo_yearNotGrouped` 가드.
 - **작은따옴표 이스케이프:** `alwaysUseMessageFormat` 은 어디에서도 설정하지 않으므로 Spring 기본값
   `false` 가 적용된다(`WebConfig.messageSource()` 는 `setBasename`/`setDefaultEncoding`/
   `setFallbackToSystemLocale(false)` 만 호출) → 인자 없는 메시지는 MessageFormat 미적용. 따옴표 `''` 이스케이프는 인자 있는 메시지(`{0}` 포함, 예: `dashboard.title`)에서만 사용. 인자 없는 일반 콘텐츠(use-case·SEO·홈 본문 등)는 `'` 1개를 그대로 쓴다 — 인자 없는 메시지에 `''` 를 쓰면 화면에 `''` 가 노출됨.
+- **API 오류 문구:** datedate 요청 DTO 의 검증 문구는 `{validation.*}` 메시지 키 — Spring Boot 의 `MessageSourceMessageInterpolator` 가
+  요청 로케일(웹은 쿠키 `lang`, 미니앱은 `Accept-Language: ko|en`)로 해석해 `VALIDATION_ERROR` 응답 `message` 에 싣는다. 하드코딩 금지
+  (`ValidationMessageKeysTest`). 웹 `api.js` 의 코드별 문구는 `fragments/scripts.html` 이 `api.error.*` 를 `window.API_ERROR_MESSAGES` 로 주입.
+  `BusinessException` 문구는 `messageKey` 가 있을 때만 로케일화된다(예: `errors.participantLimitExceeded`).
 
 ## Exception Handling (Two-Layer)
 
@@ -244,19 +256,18 @@ Korean (`ko`, 기본값) / English (`en`) 2개 언어 지원.
 | # | Path Pattern | Access |
 |---|--------------|--------|
 | 1 | `/api/trading/**`, `/trading`, `/trading/**` | `ROLE_ADMIN` (봇 제어·실주문·제어 대시보드, [ADR 0003](docs/adr/common/security/0003-admin-only-trading-control-api.md)) |
-| 2 | `POST /api/stock/bot/**` | `ROLE_ADMIN` (주식 봇 제어, [ADR 0005](docs/adr/common/security/0005-admin-only-stock-bot-control-api.md)) — `GET .../status` 는 아래 `/api/**` 로 떨어져 공개 |
+| 2 | `/api/stock/**`, `/stock`, `/stock/**` | `ROLE_ADMIN` (주식 봇 대시보드·조회·제어 전면 관리자 전용, [ADR 0007](docs/adr/common/security/0007-admin-only-stock-dashboard-and-read-api.md) — 0005 후속 해소) |
 | 3 | `/recap/share/**` | permitAll (공유 링크 무인증 — 반드시 `/recap/**` 보다 먼저) |
 | 4 | `/login`, `/oauth2/**`, `/login/oauth2/**` | permitAll |
 | 5 | `/me`, `/recap`, `/recap/**`, `/api/me/**` | `ROLE_USER` (카카오 로그인, [ADR 0004](docs/adr/common/security/0004-kakao-oauth2-login.md)) |
 | 6 | `/`, `/start`, `/index.html`, `/privacy-policy`, `/about`, `/api/**`, static assets, `/h2-console/**` | permitAll |
 | 7 | `/runners`, `/runners/announce`, `/runners/runs(/**)`, `/runners/members(/**)`, `/runners/{css,js,images}/**`, **`/runners/admin/login`** | permitAll |
-| 8 | `/insights(/**)`, `/use-cases(/**)`, `/guides(/**)`, `/tools(/**)` | permitAll — `/guides/{slug}` 는 2-세그먼트라 13번 catch-all(`/*`·`/*/*/*`)에 안 걸려 명시 필수 |
+| 8 | `/insights(/**)`, `/use-cases(/**)`, `/guides(/**)`, `/tools(/**)` | permitAll — `/guides/{slug}` 는 2-세그먼트라 12번 catch-all(`/*`·`/*/*/*`)에 안 걸려 명시 필수 |
 | 9 | `/runners/admin`, `/runners/admin/**` | `ROLE_ADMIN` |
-| 10 | `/stock`, `/stock/**`, `/api/stock/**` | permitAll |
-| 11 | `/actuator/health`, `/actuator/health/deploy` | permitAll (배포 헬스 게이트 — nginx 가 외부 `/actuator` 를 404 로 가려 실질 노출은 localhost, [ADR 0006](docs/adr/common/security/0006-actuator-health-and-h2-console-lockdown.md)) |
-| 12 | `/actuator/**` | **denyAll** (13번 `/*/*/*` permitAll 이 3세그먼트 actuator 경로를 삼키므로 명시 deny 가 필수 — 이 행이 13번보다 먼저) |
-| 13 | `/*`, `/*/*/*` | permitAll (owner 페이지 등 동적 경로 — `/**` 전역 와일드카드는 **없다**) |
-| 14 | 그 외 | `authenticated()` |
+| 10 | `/actuator/health`, `/actuator/health/deploy` | permitAll (배포 헬스 게이트 — nginx 가 외부 `/actuator` 를 404 로 가려 실질 노출은 localhost, [ADR 0006](docs/adr/common/security/0006-actuator-health-and-h2-console-lockdown.md)) |
+| 11 | `/actuator/**` | **denyAll** (12번 `/*/*/*` permitAll 이 3세그먼트 actuator 경로를 삼키므로 명시 deny 가 필수 — 이 행이 12번보다 먼저) |
+| 12 | `/*`, `/*/*/*` | permitAll (owner 페이지 등 동적 경로 — `/**` 전역 와일드카드는 **없다**) |
+| 13 | 그 외 | `authenticated()` |
 
 > 순서상 두 가지가 핵심이다. ① 트레이딩·주식 ADMIN 규칙(1·2)은 포괄 `permitAll`(`/api/**`, `/*`)보다
 > **먼저** 와야 보호가 유지된다. ② `/runners/admin/login`(7)은 `/runners/admin/**` ADMIN(9)보다
@@ -266,20 +277,23 @@ Korean (`ko`, 기본값) / English (`en`) 2개 언어 지원.
 CSRF: `/h2-console/**`, `/api/**`, runner admin 변경 엔드포인트는 비활성화.  
 로그인/로그아웃 2계열: 폼 로그인 `/runners/admin/login`, `POST /runners/admin/logout` → `/runners` /
 카카오 `POST /logout` → `/` (`OrRequestMatcher` 로 두 경로를 받고 URI 접두사로 리다이렉트 분기).
-미인증 진입점도 분리 — 어드민 5경로(`/runners/admin/**`, `/trading`, `/trading/**`,
-`/api/trading/**`, `/api/stock/bot/**`)는 어드민 로그인, 나머지는 `AnyRequestMatcher` 로 카카오 `/login`.
+미인증 진입점도 분리 — 어드민 7경로(`/runners/admin/**`, `/trading`, `/trading/**`,
+`/api/trading/**`, `/stock`, `/stock/**`, `/api/stock/**`)는 어드민 로그인, 나머지는 `AnyRequestMatcher` 로 카카오 `/login`.
 
 CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하도록 허용 (`CorsConfig`, 무자격증명).
-결정 근거: [ADR 0002](docs/adr/common/security/0002-cors-for-apps-in-toss-miniapp.md). 트레이딩 API 는 `ROLE_ADMIN`(세션 인증) + 무자격증명 CORS 조합으로 교차출처 호출이 차단됨.
+결정 근거: [ADR 0002](docs/adr/common/security/0002-cors-for-apps-in-toss-miniapp.md). 트레이딩·주식 API 는 `ROLE_ADMIN`(세션 인증) + 무자격증명 CORS 조합으로 교차출처 호출이 차단됨.
 
 ## DateDate Module (추가 기능)
 
 - `InsightsService` + `InsightsController` → `/insights/trends.html` (집계 인기 통계 + 모임 데이터 리포트 — 요일별 가능 비율·월별 일정 수·리드타임, 렌더 시 집계, 표본 하한 미달 블록 숨김 — [ADR datedate/domain/0013](docs/adr/datedate/domain/0013-meetup-data-report.md))
-- `UseCaseController` → `/use-cases` 허브 인덱스(`index.html`, 광고 없음) + `/use-cases/{slug}` 상세(`detail.html` — 콘텐츠 마케팅 페이지: 친구 모임, 팀 회의, 여행 계획, 스터디 그룹, 동호회). 슬러그 단일 진실원 `UseCaseSlugs.ALL` (라우팅·사이트맵·푸터 자동 반영). 슬러그별 워크드 예시(`sample.*`)로 템플릿 차별화. 미지 슬러그는 HTTP 404 ([ADR datedate/domain/0008](docs/adr/datedate/domain/0008-unknown-content-slug-404.md)). `GET /tools` 는 `/tools/date-diff` 로 영구 리다이렉트.
-- `GuidesController` → `/guides` "모임 노하우" 에디토리얼 허브(`guides/index.html`, 광고 없음) + `/guides/{slug}` 기사 12편 — **기사별 전용 템플릿**(`guides/<slug>.html`), 검색의도형 장문(분량 하한 ko 3,800자/en 1,100단어 — `GuidesLocaleRenderingTest` 가드). 단일 진실원 `GuideSlugs.ALL`(record: slug·published·modified — 사이트맵 lastmod·Article JSON-LD·바이라인 3곳의 원천, **기사 수정 시 `modified` 필수 갱신**). 미지 슬러그 404. 키 네임스페이스 `guides.*`(기존 `/guide` 페이지의 `guide.*` 와 별개) ([ADR common/seo/0011](docs/adr/common/seo/0011-guides-editorial-hub.md)). `<title>`·og:title 은 `guides.article.<slug>.metaTitle` 우선(없으면 `title`) — 색인 페이지 제목 예산 ko 35자/en 60자, 브랜드 접미 포함 (`SerpTitleBudgetTest`, [ADR common/seo/0014](docs/adr/common/seo/0014-serp-title-budget-and-meta-title.md)).
+- `UseCaseController` → `/use-cases` 허브 인덱스(`index.html`, 광고 없음) + `/use-cases/{slug}` 상세(`detail.html` — 콘텐츠 마케팅 페이지: 친구 모임, 팀 회의, 여행 계획, 스터디 그룹, 동호회). 슬러그 단일 진실원 `UseCaseSlugs.ALL` (라우팅·사이트맵·푸터 자동 반영). 슬러그별 워크드 예시(`sample.*`)와 서버 렌더 읽기 전용 예시 달력(`UseCaseSampleCalendar` + `fragments/sample-calendar.html`, DB/쓰기 액션 없음)으로 차별화 ([ADR datedate/ux/0007](docs/adr/datedate/ux/0007-use-case-sample-calendar-and-tool-context-links.md)). 미지 슬러그는 HTTP 404 ([ADR datedate/domain/0008](docs/adr/datedate/domain/0008-unknown-content-slug-404.md)). `GET /tools` 는 `/tools/date-diff` 로 영구 리다이렉트.
+- `/tools/date-diff` 날짜·영업일 계산기 (`HomeController.dateDiff`) — 2025~2027년 대한민국 관공서 공휴일·대체공휴일 평일 46일 SSOT(`datedate/domain/tool/KoreanPublicHolidays`, `stock.trading.holidays` 와 분리) 주입으로 공휴일 제외 영업일, D-Day 배지, 30일·연말 프리셋 제공 ([ADR datedate/domain/0015](docs/adr/datedate/domain/0015-korean-public-holidays-date-diff-ssot.md))
+- `GuidesController` → `/guides` "모임 노하우" 에디토리얼 허브(`guides/index.html`, 광고 없음) + `/guides/{slug}` 정선 5편 — **기사별 전용 템플릿**(`guides/<slug>.html`) + DateDate WebP 제품 스크린샷 임베드, 검색의도형 장문(분량 하한 ko 3,800자/en 1,100단어 — `GuidesLocaleRenderingTest` 가드). 단일 진실원 `GuideSlugs.ALL`(record: slug·published·modified — 사이트맵 lastmod·Article JSON-LD·바이라인 3곳의 원천, **기사 수정 시 `modified` 필수 갱신**). 통합으로 제거된 옛 7편은 `GuideSlugs.REDIRECTS` 로 HTTP 301 영구 리다이렉트(`RedirectView`, `exposeModelAttributes=false`), 그 외 미지 슬러그는 404 ([ADR common/seo/0017](docs/adr/common/seo/0017-guides-consolidation-and-301-redirects.md)). 키 네임스페이스 `guides.*`(기존 `/guide` 페이지의 `guide.*` 와 별개) ([ADR common/seo/0011](docs/adr/common/seo/0011-guides-editorial-hub.md)). `<title>`·og:title 은 `guides.article.<slug>.metaTitle` 우선(없으면 `title`) — 색인 페이지 제목 예산 ko 35자/en 60자, 브랜드 접미 포함 (`SerpTitleBudgetTest`, [ADR common/seo/0014](docs/adr/common/seo/0014-serp-title-budget-and-meta-title.md)).
 - `/guide` 사용 가이드 6단계(5단계 = 시간 투표) — 단계별 예시 화면 스크린샷 `static/image/guide/{ko,en}/step{1..6}.webp`(UI 가 바뀌면 재촬영 — 절차는 `docs/guides/git-commit.md` Commit 199). 이미지 높이는 메시지 `guide.step{N}.imgHeight`(로케일별 실측), 폭 `guide.screenshot.width`=780. HowTo JSON-LD 단계는 화면과 같은 문구(`seo.guide.step1~6`).
-- `SeoService` — 페이지별 JSON-LD 스키마 포함 SEO 메타데이터 생성
-- `PopularityService` — 표수순(동점은 최근 등록 우선) 장소/메뉴 인기 순위 — 화면의 표수와 순서가 일치해야 한다 ([ADR 0012](docs/adr/datedate/domain/0012-popularity-order-votes-first.md)). 노출 기준: 최소 2표 + 비속어 블록리스트 — [ADR 0006](docs/adr/datedate/domain/0006-popularity-exposure-criteria.md)
+- 색 토큰(`style.css :root`): 텍스트에 쓰는 강조·위험색은 WCAG AA 대비를 흰 배경과 `#f5f5f5` 양쪽에서 통과해야 한다 — `--primary-color #1f6fa8`(4.94 on #f5f5f5), `--primary-dark #185a88`(hover, 기본색보다 진하게), `--danger-color #c0392b`, 달력 다른 달 날짜 `var(--text-light)`. 색을 바꾸면 대비를 재측정한다 ([ADR datedate/ux/0005](docs/adr/datedate/ux/0005-wcag-aa-color-tokens.md))
+- 일정 페이지 액션 위계: 채움(저장) > 테두리(링크 복사·추가) > 글자 링크(도움말·설명) > 글자 버튼(초기화, 대시보드 삭제는 빨간 글자). 고른 날짜가 저장값과 다르면 `calendar.js updateDirtyState()` 가 `.action-buttons.is-dirty` 를 켜 768px 이하에서 초기화·저장 줄이 화면 하단에 sticky 로 붙는다(같은 버튼·핸들러) ([ADR datedate/ux/0006](docs/adr/datedate/ux/0006-schedule-action-hierarchy-sticky-save.md)). 도구 화면(`schedule/view.html`, 비어 있지 않은 `owner/dashboard.html`, 비어 있지 않은 `recap/recap.html`) 하단에 컴팩트 맥락 링크(`.tool-context-links` / `.recap-explore`)로 가이드·계산기·인사이트를 연결한다 ([ADR datedate/ux/0007](docs/adr/datedate/ux/0007-use-case-sample-calendar-and-tool-context-links.md))
+- `SeoService` — 페이지별 JSON-LD 스키마 포함 SEO 메타데이터 생성. 코어 6페이지(`/`, `/guide`, `/about`, `/privacy`, `/terms`, `/faq`)만 한/영 양방향 색인(`hreflangEnabled=true`, `sitemap` 양방향), 콘텐츠·도구 페이지(`/guides*`, `/use-cases*`, `/tools/date-diff`, `/insights/trends`)는 한국어 단독 색인(영문 `?lang=en` 은 `noindex, follow` + `adsEnabled=false`, 양 로케일 `hreflangEnabled=false` 및 헤더 EN 토글 `rel="nofollow"`, [ADR common/seo/0016](docs/adr/common/seo/0016-ko-only-indexing-for-content-pages.md))
+- `PopularityService` — 표수순(동점은 최근 등록 우선) 장소/메뉴 인기 순위 — 화면의 표수와 순서가 일치해야 한다 ([ADR 0012](docs/adr/datedate/domain/0012-popularity-order-votes-first.md)). 노출 기준: 서로 다른 일정 2개 이상 + 합산 최소 2표 + 비속어 블록리스트 + 공개 순위 외부 URL 비노출(영문 뷰는 한글 UGC 인기 블록 숨김) — [ADR 0006](docs/adr/datedate/domain/0006-popularity-exposure-criteria.md), [ADR 0014](docs/adr/datedate/domain/0014-popularity-multi-schedule-and-ugc-hygiene.md)
 - 시간 투표: `TimeSlotService` + `TimeSlotApiController` (`POST /api/schedules/{id}/time-slots`,
   `POST /api/time-slots/{id}/votes`, `DELETE /api/time-slots/{id}/votes/{voterName}`) — 후보 =
   dayIndex(`Participant.selections` 와 같은 인덱스) + 30분 단위 시간대(00:00~24:00, 자정 넘김 없음).
@@ -311,8 +325,9 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
 |-----------|------|
 | `CandleScheduler` | 매분 :05초 트레이딩 루프; 5분마다 캔들 동기화; 자정 캔들 정리 |
 | `DailySummaryScheduler` | 5분마다 계좌 스냅샷; 00:01 일일 P&L 요약 |
+| `RegimeScheduler` | KST 00:05 일봉 레짐 갱신 ([ADR trading/risk/0007](docs/adr/trading/risk/0007-daily-regime-filter-and-rebalance-guards.md)) |
 
-`trading.bot.enabled=false`이면 트레이딩 루프·캔들 동기화·계좌 스냅샷·일일 요약이 스킵된다.
+`trading.bot.enabled=false`이면 트레이딩 루프·캔들 동기화·계좌 스냅샷·일일 요약·일봉 레짐 갱신이 스킵된다.
 단 **`CandleScheduler.cleanupOldCandles()`(자정 캔들 정리)는 가드가 없어 항상 실행**된다.
 보관 기간은 `trading.bot.candle-retention-days`(기본 **90일**) — 지표 재계산·파라미터 리플레이
 지평이며 삭제 구간은 복구 불가 ([ADR trading/infrastructure/0005](docs/adr/trading/infrastructure/0005-candle-retention-for-analysis.md)).
@@ -324,13 +339,30 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
 | `StockTradingScheduler` | 08:30 프리마켓; 09:20 갭 스크리닝; 09:20~11:20 5초마다 트레이딩 루프; 11:20 최종 청산; 11:40 일일 실적 리포트 |
 
 `stock.bot.enabled=false`이면 모든 잡 스킵 (5개 메서드 전부 `isEnabled()` 가드 — 트레이딩 모듈과 다름).
-공휴일은 `stock.trading.holidays` (yyyy-MM-dd 리스트) 에서 관리. 자동화 미구현 — 매년 갱신.
+공휴일은 `stock.trading.holidays` (yyyy-MM-dd 리스트) 에서 관리. 자동화 미구현 — 매년 갱신
+(현재 2026·2027 등록, 2028 분은 2027 년 말 추가. 형식·요일은 `StockHolidayCalendarTest` 가 검증).
 
 **Common**:
 
 | Scheduler | 주기 |
 |-----------|------|
 | `IndexNowScheduler` | 매일 03:30 KST IndexNow 제출 — `indexnow.enabled=true` 일 때만 빈 등록 |
+
+**DateDate 웨어하우스** (`datedate/infrastructure/warehouse/`, `warehouse.enabled=true` 일 때만 빈 등록 — 기본 false):
+
+| Scheduler | 주기 |
+|-----------|------|
+| `WarehouseScheduler` | 매일 04:40 KST 일정 집계 스냅샷 → BigQuery `datedate_mart.schedule_snapshot_YYYYMMDD`; 매주 월 12:40 KST `warehouse/mart-refresh.sql` 로 GA4 요약 마트 재생성 |
+
+BigQuery 프로젝트 `datedate-analytics` 는 결제 없는 **샌드박스** — 새 테이블은 59일 뒤 자동 삭제되고 예약 쿼리는 쓸 수 없어
+마트 갱신을 앱이 맡는다. 59일 넘게 갱신이 멈추면 마트가 사라진다
+([ADR common/analytics/0001](docs/adr/common/analytics/0001-ga4-bigquery-sandbox-pipeline.md)).
+스냅샷은 일정 단위 숫자만 — 이름·URL·설명 본문·owner 원문(→ SHA-256)은 내보내지 않는다. 인증은 서비스 계정 키
+(`WAREHOUSE_CREDENTIALS_FILE`)를 `java-jwt` 로 서명하는 JWT-bearer, 작업은 제출만 하고 기다리지 않는 fail-soft
+([ADR common/analytics/0002](docs/adr/common/analytics/0002-domain-snapshot-export-without-pii.md)).
+GTM 업무 이벤트 매핑은 `docs/data-analysis/gtm/business-events-import.json` 이 원천 — dataLayer 이벤트·매개변수를 추가하면
+이 파일과 트리거 정규식을 같이 고쳐 GTM 에 병합 가져오기한다
+([ADR common/analytics/0003](docs/adr/common/analytics/0003-gtm-business-event-mapping.md)).
 
 ## External Integrations
 
@@ -354,6 +386,13 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
   fixture 시세 소스 미구현.
   **기본값 PAPER** — LIVE 는 `STOCK_BOT_MODE=LIVE` 환경변수로만 활성화
   ([ADR stock/modes/0002](docs/adr/stock/modes/0002-paper-default-mode.md)).
+  단 **PAPER/BACKTEST 사이징은 실계좌 예수금이 아니라 `PaperCashLedger`**(거래일마다 `stock.bot.paper-cash`
+  1,000만원에서 시작, 당일 SIM- 체결을 DB 에서 재계산)이고, 시뮬레이션 체결가는 슬리피지 0.2% 를 KRX
+  호가단위로 반올림한다(매수 올림·매도 내림) ([ADR stock/modes/0004](docs/adr/stock/modes/0004-paper-cash-ledger.md)).
+- **운영 모드 컬럼:** 코인 `trading_trades/positions.mode`, 주식 `stock_trades/positions.mode` 는 처음 저장할 때 어댑터가 현재
+  봇 모드를 찍는다. 손익 집계는 코인 LIVE·주식 현재 봇 모드만 본다(NULL = 백필 전 레거시 → LIVE). 백필 SQL 은
+  [ADR trading/observability/0004](docs/adr/trading/observability/0004-mode-entry-source-excursion.md)·
+  [stock/observability/0003](docs/adr/stock/observability/0003-signal-restore-and-mode.md).
 - **주문 무재시도** — 주문 POST(`/order-cash`)는 비멱등이라 재시도 없이 1회만 전송
   (`executePostNoRetry`, [ADR stock/infrastructure/0005](docs/adr/stock/infrastructure/0005-non-idempotent-order-no-retry.md));
   조회(GET) 재시도는 유지.
@@ -379,7 +418,7 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
 
 | 디렉토리 | 내용 |
 |---------|------|
-| `fragments/` | `head.html` (SEO/meta), `header.html` (nav), `footer.html`, `scripts.html` (JS), `ad-slot.html` (AdSense 슬롯), `gtm-noscript.html` (GTM noscript 폴백), `login-banner.html` (카카오 로그인 배너), `create-schedule-modal.html` (공유 일정 생성 모달) |
+| `fragments/` | `head.html` (SEO/meta), `header.html` (nav), `footer.html`, `scripts.html` (JS), `ad-slot.html` (AdSense 슬롯), `gtm-noscript.html` (GTM noscript 폴백), `login-banner.html` (카카오 로그인 배너), `create-schedule-modal.html` (공유 일정 생성 모달), `sample-calendar.html` (활용 사례 읽기 전용 예시 달력) |
 | `schedule/` | `view.html` (참가자 일정 뷰), `create.html` |
 | `owner/` | `dashboard.html` — 오너 대시보드 |
 | `auth/` | `login.html` — 카카오 로그인 랜딩 |
@@ -392,11 +431,11 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
 | `trading/fragments/` | `header.html` |
 | `stock/` | `dashboard.html`, `history.html`, `settings.html` |
 | `stock/fragments/` | `header.html`, `formats.html` |
-| `tools/` | `date-diff.html` — 날짜 계산기 |
+| `tools/` | `date-diff.html` — 날짜·영업일(한국 공휴일·D-Day) 계산기 |
 | `error/` | `4xx.html`, `5xx.html` |
 | `insights/` | `trends.html` |
 | `use-cases/` | `index.html` (허브 인덱스), `detail.html` (슬러그 기반 콘텐츠 페이지) |
-| `guides/` | `index.html` (모임 노하우 허브), 기사별 전용 템플릿 12개 (`how-to-pick-a-date.html` 등 — 루트 `guide.html` 과 별개 네임스페이스) |
+| `guides/` | `index.html` (모임 노하우 허브), 기사별 전용 템플릿 5개 (`how-to-pick-a-date.html` 등 — 루트 `guide.html` 과 별개 네임스페이스) |
 | (루트) | `index.html`, `guide.html`, `privacy.html`, `terms.html`, `about.html`, `faq.html` |
 
 ## Database

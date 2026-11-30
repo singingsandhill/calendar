@@ -7,7 +7,11 @@ P0 (즉시) → P1 (단기, 1~2주) → P2 (중기, 1~2개월) → P3 (장기). 
 
 ## P0 — 즉시 적용 (코드 또는 콘솔 작업, 의존성 없음)
 
-### P0-1. GTM 트리거·태그 매핑 (이벤트 → GA4 송신 활성화)
+### P0-1. GTM 트리거·태그 매핑 (이벤트 → GA4 송신 활성화) — ✅ 2026-11-30
+
+> 완료: 컨테이너 버전 4. 아래 절차 대신 [`gtm/business-events-import.json`](gtm/business-events-import.json) 병합 가져오기로 반영했고(이벤트 13종·매개변수 21개),
+> 같은 게시에서 `{{Page URL}}` 이벤트 태그와 중복 Google 태그를 삭제했다 ([ADR common/analytics/0003](../adr/common/analytics/0003-gtm-business-event-mapping.md)).
+> 남은 일: 첫 `schedule_created` 수신 후 GA4 관리 > 이벤트에서 주요 이벤트로 지정.
 
 **왜**: dataLayer 푸시 11종(코드 13개 지점)이 이미 들어갔지만 GTM 측 매핑 없으면 GA4 로 송신 안 됨.
 
@@ -32,7 +36,9 @@ P0 (즉시) → P1 (단기, 1~2주) → P2 (중기, 1~2개월) → P3 (장기). 
 
 **검증**: GA4 → 보고서 → Realtime 에서 이벤트 카운트가 0 이상으로 증가.
 
-### P0-2. GA4 맞춤 측정기준 등록
+### P0-2. GA4 맞춤 측정기준 등록 — ✅ 2026-11-30 (축소 등록)
+
+> 완료: 측정기준 7 · 측정항목 3만 등록(01 §1). `owner_id` 원문·`year`/`month` 등은 BigQuery 원시로 충분해 등록하지 않았다. 아래 표는 원안.
 
 **왜**: 이벤트 파라미터(`owner_id`, `target`, `action` 등)가 GA4 UI 와 BQ 컬럼으로
 표시되려면 사전 등록 필요. 등록 후 **이후** 이벤트만 적용 (소급 X).
@@ -77,7 +83,13 @@ P0 (즉시) → P1 (단기, 1~2주) → P2 (중기, 1~2개월) → P3 (장기). 
 
 ## P1 — 단기 (1~2주)
 
-### P1-1. DB → BigQuery 미러링
+### P1-1. DB → BigQuery 미러링 — 🟡 코드 완료, 서비스 계정 키 대기
+
+> 경로 변경: GCS(결제 필요) 대신 앱이 일정 집계 스냅샷을 BigQuery 멀티파트 업로드로 직접 적재
+> (`datedate/infrastructure/warehouse/`, [ADR common/analytics/0002](../adr/common/analytics/0002-domain-snapshot-export-without-pii.md)).
+> 남은 일: 서비스 계정 생성·키 발급 → 서버 `./data/secrets/` 배치 → `.env` 에 `WAREHOUSE_ENABLED=true`, `WAREHOUSE_CREDENTIALS_FILE=/app/data/secrets/<키>.json` → 배포.
+> 같은 경로가 매주 `datedate_mart` 요약 마트도 다시 만든다 — 켜기 전까지는 59일 안에 `mart-refresh.sql` 을 콘솔에서 수동 실행.
+> 아래는 원안(GCS) 기록.
 
 **왜**: GA4 events 와 도메인 데이터 결합 분석이 막혀있음. [03 §D](03-analysis-playbook.md#d-bq--db-결합--미러링-활성-후) 의 모든 쿼리가 이 작업에 의존.
 

@@ -29,11 +29,41 @@
         </div>
     </section>
 
+    <!-- Occasion comparison matrix — adds substantive hub-level guidance beyond card links -->
+    <section class="use-case-compare animate-on-scroll" aria-labelledby="use-case-compare-heading">
+        <h2 id="use-case-compare-heading" th:text="#{usecase.index.table.title}">모임 유형별 일정 조율 가이드 비교</h2>
+        <p class="use-case-intro-body" th:text="#{usecase.index.table.lead}">모임 성격에 따라 적정 인원, 권장 리드타임, 함께 쓰면 좋은 기능이 다릅니다.</p>
+        <div class="guides-table-wrap">
+            <table class="guides-table use-case-compare-table">
+                <thead>
+                <tr>
+                    <th th:text="#{usecase.index.table.col1}">모임 유형</th>
+                    <th th:text="#{usecase.index.table.col2}">적정 인원</th>
+                    <th th:text="#{usecase.index.table.col3}">권장 조율 시점</th>
+                    <th th:text="#{usecase.index.table.col4}">핵심 활용 기능</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="slug : ${allSlugs}">
+                    <td>
+                        <a th:href="${@localeLinks.href('/use-cases/' + slug)}"
+                           th:text="#{'seo.useCase.' + ${slug} + '.navLabel'}">모임 유형</a>
+                    </td>
+                    <td th:text="#{'usecase.index.table.' + ${slug} + '.size'}">인원</td>
+                    <td th:text="#{'usecase.index.table.' + ${slug} + '.lead'}">시점</td>
+                    <td th:text="#{'usecase.index.table.' + ${slug} + '.feature'}">기능</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
     <section class="use-case-cta animate-on-scroll">
         <h2 th:text="#{usecase.cta.title}">Get started right now</h2>
         <p th:text="#{usecase.cta.description}">No sign-up, no installation, no cost.</p>
         <div class="use-case-cta-buttons">
             <a th:href="${@localeLinks.href('/#start-form')}" class="btn-spring" th:text="#{usecase.cta.start}">Create Schedule</a>
+            <a th:href="${@localeLinks.href('/guides')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="btn-text" th:text="#{index.guides.more}">모임 노하우 전체 보기 →</a>
             <a th:href="${@localeLinks.href('/guide')}" class="btn-text" th:text="#{usecase.cta.guide}">View User Guide →</a>
         </div>
     </section>

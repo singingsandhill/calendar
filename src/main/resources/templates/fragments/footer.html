@@ -26,8 +26,8 @@
                 <ul class="site-footer-links">
                     <li><a th:href="${@localeLinks.href('/')}" th:text="#{footer.home}">홈</a></li>
                     <li><a th:href="${@localeLinks.href('/#start-form')}" th:text="#{nav.create}">일정 만들기</a></li>
-                    <li><a th:href="${@localeLinks.href('/insights/trends')}" th:text="#{nav.insights}">인사이트</a></li>
-                    <li><a th:href="${@localeLinks.href('/tools/date-diff')}" th:text="#{nav.dateDiff}">날짜 계산기</a></li>
+                    <li><a th:href="${@localeLinks.href('/insights/trends')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" th:text="#{nav.insights}">인사이트</a></li>
+                    <li><a th:href="${@localeLinks.href('/tools/date-diff')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" th:text="#{nav.dateDiff}">날짜 계산기</a></li>
                 </ul>
             </div>
             <div class="site-footer-section">
@@ -45,6 +45,7 @@
                 <ul class="site-footer-links">
                     <li th:each="slug : ${useCaseSlugs}">
                         <a th:href="${@localeLinks.href('/use-cases/' + slug)}"
+                           th:rel="${#locale.language == 'en'} ? 'nofollow' : null"
                            th:text="#{'seo.useCase.' + ${slug} + '.navLabel'}">활용 사례</a>
                     </li>
                 </ul>
@@ -54,6 +55,7 @@
                 <ul class="site-footer-links site-footer-links--cols">
                     <li th:each="slug : ${guideSlugs}">
                         <a th:href="${@localeLinks.href('/guides/' + slug)}"
+                           th:rel="${#locale.language == 'en'} ? 'nofollow' : null"
                            th:text="#{'guides.article.' + ${slug} + '.navLabel'}">모임 노하우</a>
                     </li>
                 </ul>

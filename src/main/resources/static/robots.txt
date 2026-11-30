@@ -2,13 +2,7 @@
 
 User-agent: *
 
-# Block form/action endpoints (must precede Allow: /runners/runs/)
-Disallow: /runners/runs/new
-Disallow: /runners/runs/create
-
-# Allow public pages
-# /runners/* 는 default-allow 에 맡기고 색인 차단은 noindex 메타로 처리
-# (이전 Allow: /runners* 는 PP-Full/AS-Content 의 "사이트 테마와 무관한 페이지" 시그널 회피를 위해 제거).
+# Allow public pages (sitemap 수록 공개 경로의 미러)
 Allow: /$
 Allow: /insights/trends
 Allow: /guide
@@ -28,13 +22,13 @@ Disallow: /api/
 # Block OAuth login start — 전 페이지 헤더의 카카오 로그인 링크. 따라가면 kauth.kakao.com 302 + 세션 생성뿐
 Disallow: /oauth2/
 
-# Block admin and dev pages
+# Block admin, dev, and private/off-topic modules
+# - /runners: 별도 러닝 크루 전용 페이지(실명 포함, DateDate 일정 조율 테마와 무관 — ADR common/seo/0018)
+# - /trading, /stock: 비공개 트레이딩/주식 봇 대시보드 (ADR common/security/0007)
 Disallow: /h2-console/
-Disallow: /runners/admin/
-
-# Block trading modules (private)
-Disallow: /trading/
-Disallow: /stock/
+Disallow: /runners
+Disallow: /trading
+Disallow: /stock
 
 # Block user-generated schedule pages (/{ownerId}/20xx/mm)
 # Slash suffix ensures /runners/2026-recap style URLs are NOT blocked
@@ -52,7 +46,5 @@ Disallow: /*/2032/
 Disallow: /*/2033/
 Disallow: /*/2034/
 Disallow: /*/2035/
-
-Crawl-delay: 1
 
 Sitemap: https://datedate.site/sitemap.xml

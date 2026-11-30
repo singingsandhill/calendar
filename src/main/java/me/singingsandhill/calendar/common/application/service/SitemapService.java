@@ -23,9 +23,11 @@ import java.util.Optional;
 /**
  * sitemap.xml 동적 생성.
  *
- * <p>공개 SEO 페이지는 한/영 양방향 (bilingual=true) 으로 기록되어 각 언어별로 별도 {@code <url>} 블록이
- * 생성되고 xhtml:link rel=alternate 엔트리를 포함한다. UGC/스케줄 페이지는 sitemap 에 포함하지 않고
- * 컨트롤러 단위 noindex 메타로 색인을 차단한다.
+ * <p>코어 6페이지({@code /, /guide, /about, /privacy, /terms, /faq})는 한/영 양방향 (bilingual=true) 으로
+ * 기록되어 각 언어별로 별도 {@code <url>} 블록과 xhtml:link rel=alternate 엔트리를 포함한다.
+ * 그 외 콘텐츠·도구 페이지({@code /guides*, /use-cases*, /tools/date-diff, /insights/trends})는 한국어 단독
+ * 색인 정책(ADR common/seo/0016)에 따라 {@code bilingual=false} 로 한국어 URL 만 발행한다.
+ * UGC/스케줄 페이지는 sitemap 에 포함하지 않고 컨트롤러 단위 noindex 메타로 색인을 차단한다.
  *
  * <p>{@code /runners/*} 는 AdSense 의 *사이트 테마와 무관한 페이지* (AS-Content) 신호 회피를 위해
  * sitemap 에서 완전히 제외한다 — 컨트롤러는 여전히 직접 URL 접근에 응답하지만 noindex 메타로 색인되지 않음.
@@ -67,21 +69,23 @@ public class SitemapService {
 
     public List<SitemapEntry> getSitemapEntries() {
         List<SitemapEntry> entries = new ArrayList<>(List.of(
+                // 코어 6페이지: 한/영 양방향 색인 (ADR common/seo/0016)
                 new SitemapEntry(baseUrl + "/",                            buildTime, "monthly", "1.0", true),
                 new SitemapEntry(baseUrl + "/guide",                       buildTime, "monthly", "0.9", true),
                 new SitemapEntry(baseUrl + "/about",                       buildTime, "monthly", "0.6", true),
                 new SitemapEntry(baseUrl + "/privacy",                     buildTime, "yearly",  "0.4", true),
                 new SitemapEntry(baseUrl + "/terms",                       buildTime, "yearly",  "0.4", true),
                 new SitemapEntry(baseUrl + "/faq",                         buildTime, "monthly", "0.8", true),
-                new SitemapEntry(baseUrl + "/tools/date-diff",             buildTime, "monthly", "0.7", true),
-                new SitemapEntry(baseUrl + "/use-cases",                   buildTime, "monthly", "0.6", true),
-                new SitemapEntry(baseUrl + "/guides",                      buildTime, "monthly", "0.6", true)
+                // 콘텐츠·도구 허브: 한국어 단독 색인 (EN ?lang=en 은 noindex, follow)
+                new SitemapEntry(baseUrl + "/tools/date-diff",             buildTime, "monthly", "0.7", false),
+                new SitemapEntry(baseUrl + "/use-cases",                   buildTime, "monthly", "0.6", false),
+                new SitemapEntry(baseUrl + "/guides",                      buildTime, "monthly", "0.6", false)
         ));
 
-        // /insights/trends 는 실제 인기 데이터가 있을 때만 sitemap 에 포함.
+        // /insights/trends 는 실제 인기 데이터가 있을 때만 한국어 단독으로 sitemap 에 포함.
         // 데이터가 없으면 SeoService 가 noindex 메타를 내보내므로, sitemap 에 광고하면 모순.
         computeInsightsLastmodIfPresent().ifPresent(lastmod ->
-                entries.add(new SitemapEntry(baseUrl + "/insights/trends", lastmod, "weekly", "0.8", true))
+                entries.add(new SitemapEntry(baseUrl + "/insights/trends", lastmod, "weekly", "0.8", false))
         );
 
         for (String slug : UseCaseSlugs.ALL) {
@@ -90,19 +94,19 @@ public class SitemapService {
                     buildTime,
                     "monthly",
                     "0.7",
-                    true
+                    false
             ));
         }
 
         // guides 기사는 빌드 시각이 아니라 SSOT 의 수정일을 lastmod 로 쓴다 —
-        // 기사 단위의 정직한 갱신 신호 (ADR common/seo/0003).
+        // 기사 단위의 정직한 갱신 신호 (ADR common/seo/0003). 한국어 단독 색인 (ADR common/seo/0016).
         for (GuideSlug guide : GuideSlugs.ALL) {
             entries.add(new SitemapEntry(
                     baseUrl + "/guides/" + guide.slug(),
                     guide.modified().atStartOfDay(KST).toOffsetDateTime(),
                     "monthly",
                     "0.7",
-                    true
+                    false
             ));
         }
 

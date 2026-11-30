@@ -26,10 +26,12 @@ import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.Mont
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.MonthlyBlock;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.Share;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.WeekdayBlock;
+import me.singingsandhill.calendar.datedate.application.dto.PopularItemDto;
 import me.singingsandhill.calendar.datedate.application.dto.ServiceStatsDto;
 import me.singingsandhill.calendar.datedate.application.service.InsightsService;
+import me.singingsandhill.calendar.datedate.application.service.PopularityService;
 
-/** /insights/trends 모임 데이터 섹션 — 블록이 있으면 그리고 null 이면 숨긴다 (ADR datedate/domain/0013). */
+/** /insights/trends 모임 데이터 섹션 및 로케일별 인기 순위 가드 (ADR datedate/domain/0013, 0014). */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -41,6 +43,9 @@ class InsightsMeetupReportRenderingTest {
     @MockitoBean
     private InsightsService insightsService;
 
+    @MockitoBean
+    private PopularityService popularityService;
+
     private static final MeetupReportDto FULL = new MeetupReportDto(LocalDate.of(2026, 10, 14),
             new WeekdayBlock(18240, List.of(new Share("SUNDAY", 20), new Share("MONDAY", 0), new Share("TUESDAY", 0),
                     new Share("WEDNESDAY", 0), new Share("THURSDAY", 20), new Share("FRIDAY", 20), new Share("SATURDAY", 40))),
@@ -51,6 +56,8 @@ class InsightsMeetupReportRenderingTest {
     @BeforeEach
     void stats() {
         when(insightsService.getServiceStats()).thenReturn(new ServiceStatsDto(0, 0, 0, 0, 0, 0, 0, 0, 0));
+        when(popularityService.getPopularLocations(org.mockito.ArgumentMatchers.anyInt())).thenReturn(List.of());
+        when(popularityService.getPopularMenus(org.mockito.ArgumentMatchers.anyInt())).thenReturn(List.of());
     }
 
     @Test
@@ -70,6 +77,27 @@ class InsightsMeetupReportRenderingTest {
         String text = visibleText(render("en"));
         assertThat(text).contains("As of 2026-10-14").contains("Availability by day of week").contains("Saturday 40%")
                 .contains("Schedules per month").contains("in progress").contains("Median 9 days");
+    }
+
+    @Test
+    @DisplayName("en — 한글 UGC 인기 장소·메뉴 블록은 숨기고 모임 데이터 리포트만 보여준다 (ADR datedate/domain/0014)")
+    void englishHidesKoreanUgcPopularRankings() throws Exception {
+        when(insightsService.getMeetupReport(any())).thenReturn(FULL);
+        when(popularityService.getPopularLocations(org.mockito.ArgumentMatchers.anyInt())).thenReturn(List.of(
+                new PopularItemDto("강남", null, 17, java.time.LocalDateTime.of(2026, 10, 1, 12, 0))));
+        when(popularityService.getPopularMenus(org.mockito.ArgumentMatchers.anyInt())).thenReturn(List.of(
+                new PopularItemDto("곱창", null, 7, java.time.LocalDateTime.of(2026, 10, 1, 12, 0))));
+
+        String koText = visibleText(render("ko"));
+        assertThat(koText).contains("인기 순위").contains("강남").contains("곱창");
+
+        String enText = visibleText(render("en"));
+        assertThat(enText)
+                .contains("Availability by day of week")
+                .doesNotContain("강남")
+                .doesNotContain("곱창")
+                .doesNotContain("Popular Rankings")
+                .doesNotContain("Top 10 Locations");
     }
 
     @Test

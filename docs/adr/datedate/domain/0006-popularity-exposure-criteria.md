@@ -1,6 +1,6 @@
 # 0006. 인기 순위 노출 기준 — 최소 2표 + 비속어 블록리스트
 
-- Status: Accepted
+- Status: Accepted — 다중 일정 하한·외부 URL 비노출·영문 분리는 [ADR 0014](0014-popularity-multi-schedule-and-ugc-hygiene.md) 로 확장·강화 (2026-11-23)
 - Date: 2026-07-17
 
 ## Context

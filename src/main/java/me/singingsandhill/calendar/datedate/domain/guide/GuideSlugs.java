@@ -1,6 +1,8 @@
 package me.singingsandhill.calendar.datedate.domain.guide;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -11,35 +13,41 @@ import java.util.Optional;
  * ({@code templates/guides/<slug>.html})·메시지 키 블록({@code guides.article.<slug>.*})과
  * 같은 커밋에서만 추가한다 — 템플릿 없는 슬러그는 렌더링 시 500 이 된다.
  *
- * <p>published 는 실제 첫 공개(라이브 배포)일이다 — 4편 09-19 빌드, 8편 10-04 배포 (2026-10-14 정정, AdSense ②).
+ * <p>published 는 실제 첫 공개(라이브 배포)일이다 — 2편 09-19 빌드, 3편 10-04 배포.
+ * 2026-11-28 에 기존 12편을 정선 5편으로 통합 개편하고 나머지 7편은 {@link #REDIRECTS} 로
+ * 영구 301 리다이렉트한다 (ADR common/seo/0017).
  */
 public final class GuideSlugs {
 
+    private static final LocalDate REVAMP_DATE = LocalDate.of(2026, 11, 28);
+
     public static final List<GuideSlug> ALL = List.of(
             new GuideSlug("how-to-pick-a-date",
-                    java.time.LocalDate.of(2026, 9, 19), java.time.LocalDate.of(2026, 9, 19)),
+                    LocalDate.of(2026, 9, 19), REVAMP_DATE),
             new GuideSlug("scheduling-methods-compared",
-                    java.time.LocalDate.of(2026, 9, 19), java.time.LocalDate.of(2026, 9, 19)),
-            new GuideSlug("scheduling-etiquette",
-                    java.time.LocalDate.of(2026, 9, 19), java.time.LocalDate.of(2026, 9, 19)),
-            new GuideSlug("group-poll-best-practices",
-                    java.time.LocalDate.of(2026, 9, 19), java.time.LocalDate.of(2026, 9, 19)),
-            new GuideSlug("timezone-coordination",
-                    java.time.LocalDate.of(2026, 10, 4), java.time.LocalDate.of(2026, 10, 4)),
-            new GuideSlug("annual-dinner-scheduling",
-                    java.time.LocalDate.of(2026, 10, 4), java.time.LocalDate.of(2026, 10, 4)),
+                    LocalDate.of(2026, 9, 19), REVAMP_DATE),
             new GuideSlug("wedding-invitation-gathering",
-                    java.time.LocalDate.of(2026, 10, 4), java.time.LocalDate.of(2026, 10, 4)),
-            new GuideSlug("study-team-project-management",
-                    java.time.LocalDate.of(2026, 10, 4), java.time.LocalDate.of(2026, 10, 4)),
+                    LocalDate.of(2026, 10, 4), REVAMP_DATE),
             new GuideSlug("calendar-vs-poll-comparison",
-                    java.time.LocalDate.of(2026, 10, 4), java.time.LocalDate.of(2026, 10, 4)),
-            new GuideSlug("meeting-place-and-budget",
-                    java.time.LocalDate.of(2026, 10, 4), java.time.LocalDate.of(2026, 10, 4)),
-            new GuideSlug("weekend-vs-weekday-meetup",
-                    java.time.LocalDate.of(2026, 10, 4), java.time.LocalDate.of(2026, 10, 4)),
+                    LocalDate.of(2026, 10, 4), REVAMP_DATE),
             new GuideSlug("last-minute-cancellation-etiquette",
-                    java.time.LocalDate.of(2026, 10, 4), java.time.LocalDate.of(2026, 10, 4))
+                    LocalDate.of(2026, 10, 4), REVAMP_DATE)
+    );
+
+    /**
+     * 12편 → 5편 통합 시 제거된 옛 슬러그 7건의 영구(301) 리다이렉트 대상 (ADR common/seo/0017).
+     *
+     * <p>기존 외부 링크·검색엔진 색인 신호를 주제별 대표 문서로 승계한다.
+     * 여기에 없는 미지 슬러그는 여전히 HTTP 404 를 반환한다 (ADR datedate/domain/0008).
+     */
+    public static final Map<String, String> REDIRECTS = Map.ofEntries(
+            Map.entry("meeting-place-and-budget", "/guides/how-to-pick-a-date"),
+            Map.entry("annual-dinner-scheduling", "/guides/how-to-pick-a-date"),
+            Map.entry("group-poll-best-practices", "/guides/how-to-pick-a-date"),
+            Map.entry("timezone-coordination", "/guides/scheduling-methods-compared"),
+            Map.entry("weekend-vs-weekday-meetup", "/insights/trends"),
+            Map.entry("scheduling-etiquette", "/guides/last-minute-cancellation-etiquette"),
+            Map.entry("study-team-project-management", "/use-cases/study-group")
     );
 
     private GuideSlugs() {
@@ -51,6 +59,10 @@ public final class GuideSlugs {
 
     public static Optional<GuideSlug> find(String slug) {
         return ALL.stream().filter(g -> g.slug().equals(slug)).findFirst();
+    }
+
+    public static Optional<String> redirectTarget(String slug) {
+        return Optional.ofNullable(REDIRECTS.get(slug));
     }
 
     public static boolean contains(String slug) {

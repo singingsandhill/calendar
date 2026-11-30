@@ -29,6 +29,11 @@
           name="naver-site-verification"
           th:content="${@environment.getProperty('seo.naver-site-verification')}" />
 
+    <!-- Google AdSense Account Verification (ownership meta only; ad script is controlled separately via adsense.client) -->
+    <meta th:if="${@environment.getProperty('seo.google-adsense-account', '') != ''}"
+          name="google-adsense-account"
+          th:content="${@environment.getProperty('seo.google-adsense-account')}" />
+
     <!-- Robots -->
     <meta name="robots" th:content="${seo.robots()}">
 

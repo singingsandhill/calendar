@@ -60,4 +60,37 @@ class GuideSlugsTest {
             assertThat(UseCaseSlugs.ALL).doesNotContain(g.slug());
         }
     }
+
+    @Test
+    @DisplayName("정선 5편 유지 + 통합 7편 301 리다이렉트 맵은 중복 없이 유효한 대상 경로를 가리킨다 (ADR common/seo/0017)")
+    void consolidatedFiveArticlesAndSevenRedirectsAreCoherent() {
+        assertThat(GuideSlugs.slugs()).containsExactly(
+                "how-to-pick-a-date",
+                "scheduling-methods-compared",
+                "wedding-invitation-gathering",
+                "calendar-vs-poll-comparison",
+                "last-minute-cancellation-etiquette");
+
+        assertThat(GuideSlugs.REDIRECTS).hasSize(7);
+        assertThat(GuideSlugs.REDIRECTS.keySet()).doesNotContainAnyElementsOf(GuideSlugs.slugs());
+
+        for (var entry : GuideSlugs.REDIRECTS.entrySet()) {
+            String slug = entry.getKey();
+            String target = entry.getValue();
+            assertThat(slug).matches("[a-z]+(-[a-z]+)*");
+            assertThat(GuideSlugs.redirectTarget(slug)).contains(target);
+            assertThat(target).startsWith("/");
+
+            if (target.startsWith("/guides/")) {
+                assertThat(GuideSlugs.contains(target.substring("/guides/".length()))).isTrue();
+            } else if (target.startsWith("/use-cases/")) {
+                assertThat(UseCaseSlugs.ALL).contains(target.substring("/use-cases/".length()));
+            } else {
+                assertThat(target).isEqualTo("/insights/trends");
+            }
+        }
+
+        assertThat(GuideSlugs.redirectTarget("how-to-pick-a-date")).isEmpty();
+        assertThat(GuideSlugs.redirectTarget("does-not-exist")).isEmpty();
+    }
 }

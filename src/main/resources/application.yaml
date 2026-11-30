@@ -14,9 +14,11 @@ kakao:
 # SEO 외부 인증 토큰
 # - Google: Search Console 발급 토큰. 기본값은 datedate.site 운영 토큰; 다른 도메인 배포 시 GOOGLE_SITE_VERIFICATION 으로 오버라이드.
 # - Naver: searchadvisor.naver.com 발급 후 NAVER_SITE_VERIFICATION 으로 주입.
+# - AdSense: 사이트 소유권 확인 전용 메타 태그(google-adsense-account). adsbygoogle.js 로드는 아래 adsense.client 로 별도 제어.
 seo:
   google-site-verification: ${GOOGLE_SITE_VERIFICATION:YVK_KclWiLH24rqy7kAI9iNYSA5No9ljXbnSOvsQB4k}
   naver-site-verification: ${NAVER_SITE_VERIFICATION:}
+  google-adsense-account: ${GOOGLE_ADSENSE_ACCOUNT:ca-pub-7334667748813914}
 
 # Google AdSense
 # - client: 비어 있으면 adsbygoogle.js 스크립트 자체를 로드하지 않음.
@@ -35,6 +37,15 @@ indexnow:
   key-location: https://datedate.site/1dfcb4404e1d4f6fae3423fd163f97b8.txt
   host: datedate.site
   endpoint: https://api.indexnow.org/indexnow
+
+# GA4 BigQuery 샌드박스 웨어하우스 — 일정 집계 스냅샷 적재(매일) + GA4 요약 마트 갱신(매주) (ADR common/analytics/0001·0002)
+# 기본 비활성. 켜려면 WAREHOUSE_ENABLED=true + 서비스 계정 키 파일 경로(WAREHOUSE_CREDENTIALS_FILE).
+warehouse:
+  enabled: ${WAREHOUSE_ENABLED:false}
+  project-id: datedate-analytics
+  location: asia-northeast3
+  dataset: datedate_mart
+  credentials-file: ${WAREHOUSE_CREDENTIALS_FILE:}
 
 spring:
   config:
@@ -185,6 +196,8 @@ trading:
     # 운영 모드 (P0-1): LIVE / PAPER / BACKTEST. 기본값 PAPER — 실주문은 서버 환경변수
     # TRADING_BOT_MODE=LIVE 로만 명시적 opt-in (P1-8, ADR trading/modes/0002).
     mode: ${TRADING_BOT_MODE:PAPER}
+    # 재시작 후 자동 시작 (ADR stock/modes/0005) — 기본 false. 오픈 포지션이 있으면 보호 전용 복구가 우선한다.
+    auto-start: ${TRADING_BOT_AUTO_START:false}
     market: KRW-ADA
     max-positions: 2
     order-ratio: 0.25
@@ -194,6 +207,12 @@ trading:
     # 1분봉 × 1시장 = 1,440행/일 → 90일 ≈ 129,600행 (H2 파일 증가분 20MB 미만).
     # ADR trading/infrastructure/0005.
     candle-retention-days: 90
+    # 정체 포지션 시간청산 (ADR trading/risk/0003, strategy/0011). maxHold 를 넘긴 이익 포지션 처리 — BREAKEVEN_CLOSE(현행, 즉시 청산) /
+    # TIGHTEN_TRAIL(청산 대신 트레일링 즉시 활성화) / SIGNAL_GATED(최신 신호 점수 <= 0 일 때만 청산). 값은 리플레이(작업 6-A)로 정한다.
+    max-hold-minutes: 360
+    time-exit-mode: BREAKEVEN_CLOSE
+    # 손실 포지션 시간청산 — maxHold 경과 + 손익률 >= 이 값(음수 비율)이면 청산. 키 없음(기본) = 비활성.
+    # time-exit-loss-threshold: -0.005
   indicators:
     ma-short: 5
     ma-mid: 20
@@ -231,8 +250,24 @@ trading:
     circuit-breaker-enabled: true
     max-consecutive-losses: 3
     max-daily-loss-pct: -0.05
+    # 틱 하한 (ADR trading/strategy/0011) — 손절·트레일링이 호가 노이즈(N틱)보다 좁아지지 않게 하는 하한. 기본 ON, 0 = 끔.
+    # ADA 290원(1틱 = 0.34%): 손절 -1.5% → -1.72%, 트레일링 0.8%(2.4틱) → 고점 - 5원.
+    min-stop-ticks: 5
+    min-trailing-ticks: 5
+    # 손절 방식 — PERCENT(stop-loss) / ATR(-atr-multiplier x atr-bar-minutes 분 집계봉 ATR%, 계산 불가면 PERCENT). 틱 하한은 둘 다 적용.
+    stop-mode: PERCENT
+    atr-period: 14
+    atr-multiplier: 2.0
+    atr-bar-minutes: 15
   rebalancing:
-    enabled: true
+    # 기본 OFF (ADR trading/risk/0007) — 수익 원천은 신호 매수→신호 매도뿐이고, 6/5 포지션화 뒤 리밸런싱은 손절 루프가
+    # 됐다(10/11~10/20 진입 17건 -4,407원). 엔진은 비교 대상으로 남긴다. 재활성화는 2년 일봉 리플레이(작업 6-C)가
+    # "KRW 보유"·"단순 보유"를 위험조정 수익(총수익÷MDD)으로 모두 이길 때만.
+    enabled: false
+    # 목표 비중 레짐 — DAILY(일봉 레짐, trading.regime.*) / MINUTE_MA60(레거시: 현재가 vs 1분봉 MA60=60분 평균)
+    regime-source: DAILY
+    # 엔진이 켜져 있을 때 REBALANCE 포지션은 장중 SL/TP/트레일링/시간청산 대신 이 비상 손절만 받는다(수수료차감 손익률)
+    catastrophic-stop-pct: -0.15
     default-ratio: 0.50
     bull-ratio: 0.70
     bear-ratio: 0.30
@@ -242,6 +277,17 @@ trading:
     slippage-buffer: 0.005             # 0.5% 슬리피지 버퍼
     skip-when-data-insufficient: true  # MA60 데이터 부족 시 스킵
     min-sell-pnl-pct: 0.0             # [P1-4] -3%→0%: 리밸런싱 매도는 평균 손익 ≥ 0% 일 때만 (ADR-0003 정합, 적자 청산 방지)
+  # 일봉 레짐 (ADR trading/risk/0007) — 종가 vs SMA(ma-days), MA±hysteresis-pct 밴드를 벗어나야 전환, 전환 후 min-days 유지.
+  # 형성 중인 당일봉 제외, KST 00:05 이후 하루 1회 갱신. GET /api/trading/bot/status 의 regime.
+  regime:
+    ma-days: 20
+    hysteresis-pct: 0.02
+    min-days: 3
+    # 신호 매수 필터 — OFF / BLOCK_BEAR(BEAR 면 신호 매수 차단) / SCALE_BEAR(BEAR 면 비중 x bear-size-multiplier).
+    # 기본 OFF: 작업 6-B 리플레이에서 1/4~6/4 와 6/5 이후 두 구간 모두 나아질 때만 켠다. 진입에만 적용.
+    filter-mode: ${TRADING_REGIME_FILTER_MODE:OFF}
+    unknown-policy: BLOCK        # 필터가 켜져 있는데 레짐을 모르면 차단 (ALLOW 로 통과 가능)
+    bear-size-multiplier: 0.5
 
 # Stock Trading Bot Configuration (Gap & Pullback Strategy)
 stock:
@@ -261,6 +307,15 @@ stock:
     mode: ${STOCK_BOT_MODE:PAPER}
     max-positions: 5
     max-position-size: 5000000
+    # PAPER/BACKTEST 가상 예수금(원) — 거래일마다 이 금액에서 시작해 당일 SIM- 체결로 재계산 (ADR stock/modes/0004).
+    # PAPER 가 실계좌 예수금(0원)을 읽어 51거래일 0체결이던 문제의 수정. LIVE 는 무시.
+    paper-cash: ${STOCK_BOT_PAPER_CASH:10000000}
+    # 재시작 후 자동 시작 (ADR stock/modes/0005) — 기본 false. 오픈 포지션이 있으면 보호 전용 복구가 우선한다.
+    auto-start: ${STOCK_BOT_AUTO_START:false}
+  paper:
+    # PAPER 체결가를 요청가보다 이만큼(%) 불리하게 — 매수 올림·매도 내림 후 KRX 호가단위 반올림.
+    # risk.slippage-buffer(0.002) 와 같은 비용 가정 (ADR stock/algorithm/0008, stock/modes/0004).
+    slippage-percent: 0.2
   screening:
     min-gap-percent: 1.0
     max-gap-percent: 10.0
@@ -295,6 +350,11 @@ stock:
     entry-min-strength: 100
     entry-min-imbalance: 1.0
     soft-entry-validation: true
+    # 주문 단계 진입 실패(시세 불가·거래 불가·수량 0·예외) 후 같은 종목 재시도 간격과 최대 횟수 —
+    # 도달하면 ENTRY_FAILED 로 그날 재시도를 멈춘다. ORDER_UNCONFIRMED 는 스윕이 판정하므로 세지 않는다
+    # (ADR stock/infrastructure/0009).
+    open-retry-interval-seconds: 30
+    max-open-attempts: 3
   exit:
     tp1-percent: 5.0
     tp1-ratio: 0.5
@@ -400,6 +460,10 @@ stock:
       - "161390"
     # KIS 거래량순위(FHPST01710000) 상위 N 을 그날의 동적 유니버스로 사용. 0 이면 비활성(폴백만).
     rank-api-top: 30
+    # 스크리닝에서 뺄 상품 유형(STOCK/ETF/ETN, KIS 증권그룹 scty_grp_id_cd). 기본 빈 목록 — ETF·ETN 제외는 데이터가 반대
+    # 방향이라 보류(ETF·ETN n=16 +0.75% vs 개별주 n=123 -0.64%), PAPER 체결 100건 이상 쌓이면 일일 리포트 유형별 분해로 재평가
+    # (ADR stock/algorithm/0011). 유형을 모르는 종목은 빼지 않는다.
+    excluded-product-types: []
   trading:
     pre-market-start: "08:30"
     market-open: "09:00"
@@ -409,8 +473,47 @@ stock:
     trading-loop-start: "09:20"
     trading-end: "11:30"
     polling-interval-seconds: 5
-    # KRX 휴일 (yyyy-MM-dd). 비워두면 주말만 거래 휴일.
-    holidays: []
+    # KRX 휴일 (yyyy-MM-dd). 비워두면 주말만 거래 휴일. 평일 휴장일만 적는다(주말은 cron 이 차단).
+    # 출처: 관공서 공휴일·대체공휴일 = 우주항공청 월력요항(2026-06-29 발표, 천문연 데이터) +
+    #   거래소 고유 휴장 = 노동절(5/1)·연말 휴장(12/31)·선거일·제헌절(거래소 2026-05-20 공지).
+    # 연말 휴장(12/31)은 관례 — 매년 12월 거래소 공고로 재확인. 2028 년분은 2027 년 말에 추가.
+    # 오탈자는 isHoliday() 가 조용히 무시하므로 StockHolidayCalendarTest 가 형식·요일을 검증한다.
+    holidays:
+      # === 2026 ===
+      - "2026-01-01"  # 신정
+      - "2026-02-16"  # 설날 연휴
+      - "2026-02-17"  # 설날
+      - "2026-02-18"  # 설날 연휴
+      - "2026-03-02"  # 삼일절 대체공휴일
+      - "2026-05-01"  # 노동절
+      - "2026-05-05"  # 어린이날
+      - "2026-05-25"  # 부처님오신날 대체공휴일
+      - "2026-06-03"  # 전국동시지방선거
+      - "2026-07-17"  # 제헌절 (2026 공휴일 재지정)
+      - "2026-08-17"  # 광복절 대체공휴일
+      - "2026-09-24"  # 추석 연휴
+      - "2026-09-25"  # 추석
+      - "2026-10-05"  # 개천절 대체공휴일
+      - "2026-10-09"  # 한글날
+      - "2026-12-25"  # 성탄절
+      - "2026-12-31"  # 연말 휴장
+      # === 2027 ===
+      - "2027-01-01"  # 신정
+      - "2027-02-08"  # 설날 연휴
+      - "2027-02-09"  # 설날 대체공휴일
+      - "2027-03-01"  # 삼일절
+      - "2027-05-03"  # 노동절 대체공휴일
+      - "2027-05-05"  # 어린이날
+      - "2027-05-13"  # 부처님오신날
+      - "2027-07-19"  # 제헌절 대체공휴일
+      - "2027-08-16"  # 광복절 대체공휴일
+      - "2027-09-14"  # 추석 연휴
+      - "2027-09-15"  # 추석
+      - "2027-09-16"  # 추석 연휴
+      - "2027-10-04"  # 개천절 대체공휴일
+      - "2027-10-11"  # 한글날 대체공휴일
+      - "2027-12-27"  # 성탄절 대체공휴일
+      - "2027-12-31"  # 연말 휴장
 
 ---
 spring:

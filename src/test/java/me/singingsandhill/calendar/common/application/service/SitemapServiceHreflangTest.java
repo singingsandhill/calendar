@@ -54,14 +54,24 @@ class SitemapServiceHreflangTest {
     }
 
     @Test
-    @DisplayName("Use-case 및 도구 페이지도 양방향 엔트리를 갖는다")
-    void useCaseAndToolsBilingual() {
+    @DisplayName("콘텐츠·도구 페이지는 한국어 단독(KO-only)으로만 sitemap 에 포함되고 ?lang=en 및 xhtml:link 를 생략한다 (ADR common/seo/0016)")
+    void contentAndToolPagesAreKoOnly() {
         String xml = service.generateSitemapXml();
 
+        assertThat(xml).contains("<loc>" + BASE_URL + "/use-cases</loc>");
         assertThat(xml).contains("<loc>" + BASE_URL + "/use-cases/friend-meetup</loc>");
-        assertThat(xml).contains("<loc>" + BASE_URL + "/use-cases/friend-meetup?lang=en</loc>");
         assertThat(xml).contains("<loc>" + BASE_URL + "/tools/date-diff</loc>");
-        assertThat(xml).contains("<loc>" + BASE_URL + "/tools/date-diff?lang=en</loc>");
+        assertThat(xml).contains("<loc>" + BASE_URL + "/guides</loc>");
+        assertThat(xml).contains("<loc>" + BASE_URL + "/guides/last-minute-cancellation-etiquette</loc>");
+
+        assertThat(xml).doesNotContain("<loc>" + BASE_URL + "/use-cases?lang=en</loc>");
+        assertThat(xml).doesNotContain("<loc>" + BASE_URL + "/use-cases/friend-meetup?lang=en</loc>");
+        assertThat(xml).doesNotContain("<loc>" + BASE_URL + "/tools/date-diff?lang=en</loc>");
+        assertThat(xml).doesNotContain("<loc>" + BASE_URL + "/guides?lang=en</loc>");
+        assertThat(xml).doesNotContain("<loc>" + BASE_URL + "/guides/last-minute-cancellation-etiquette?lang=en</loc>");
+        assertThat(xml).doesNotContain("href=\"" + BASE_URL + "/guides/last-minute-cancellation-etiquette?lang=en\"");
+
+        // 코어 6페이지 중 /faq 는 양방향 유지
         assertThat(xml).contains("<loc>" + BASE_URL + "/faq</loc>");
         assertThat(xml).contains("<loc>" + BASE_URL + "/faq?lang=en</loc>");
     }
@@ -92,26 +102,18 @@ class SitemapServiceHreflangTest {
     }
 
     @Test
-    @DisplayName("인기 데이터 없을 때 — 공개 페이지 26개 × 2 url × 3 alt = 156개 (insights/trends 제외)")
+    @DisplayName("양방향 코어 6페이지 × 2 url × 3 alt = 36개 (콘텐츠·도구 페이지는 KO-only, ADR common/seo/0016)")
     void hreflangEntryCountReasonable() {
         String xml = service.generateSitemapXml();
         int count = xml.split("<xhtml:link", -1).length - 1;
-        // setUp 의 null 리포지토리로 인해 /insights/trends 는 제외.
-        // 공개 양방향 엔트리 26개:
-        //   home, guide, about, privacy, terms, faq, date-diff, use-cases 허브, guides 허브,
-        //   use-cases x 5 (friend, team, travel, study, club-activity),
-        //   guides x 12 (how-to-pick-a-date, scheduling-methods-compared,
-        //                scheduling-etiquette, group-poll-best-practices,
-        //                timezone-coordination, annual-dinner-scheduling,
-        //                wedding-invitation-gathering, study-team-project-management,
-        //                calendar-vs-poll-comparison, meeting-place-and-budget,
-        //                weekend-vs-weekday-meetup, last-minute-cancellation-etiquette)
-        // 각 엔트리는 ko/en 두 개 url, 각 url 은 3개 hreflang = 26 * 2 * 3 = 156
-        assertThat(count).isEqualTo(26 * 2 * 3);
+        // 양방향 엔트리 6개: home, guide, about, privacy, terms, faq
+        // 각 엔트리는 ko/en 두 개 url, 각 url 은 3개 hreflang = 6 * 2 * 3 = 36
+        // 나머지 13개(/tools/date-diff, /use-cases, /use-cases/* x5, /guides, /guides/* x5)는 KO 단독(hreflang 0)
+        assertThat(count).isEqualTo(6 * 2 * 3);
     }
 
     @Test
-    @DisplayName("guides 기사 lastmod 는 빌드 시각이 아니라 GuideSlugs.modified 다 (ADR common/seo/0003)")
+    @DisplayName("guides 기사 lastmod 는 GuideSlugs.modified(2026-11-28)이고 301 통합된 7편은 sitemap 에서 제외된다")
     void guideArticleLastmodComesFromSsot() {
         String xml = service.generateSitemapXml();
 
@@ -121,7 +123,16 @@ class SitemapServiceHreflangTest {
         // 기사 <url> 블록의 lastmod 는 SSOT 의 modified(KST 자정) — buildTime(테스트에선 now)과 달라야 한다
         int idx = xml.indexOf("<loc>" + BASE_URL + "/guides/how-to-pick-a-date</loc>");
         String block = xml.substring(idx, xml.indexOf("</url>", idx));
-        assertThat(block).contains("<lastmod>2026-09-19T00:00:00+09:00</lastmod>");
+        assertThat(block).contains("<lastmod>2026-11-28T00:00:00+09:00</lastmod>");
+        assertThat(block).doesNotContain("<xhtml:link");
+
+        // 301 통합된 7편은 sitemap 에 포함되지 않는다
+        for (String removed : java.util.List.of(
+                "meeting-place-and-budget", "annual-dinner-scheduling", "group-poll-best-practices",
+                "timezone-coordination", "weekend-vs-weekday-meetup",
+                "scheduling-etiquette", "study-team-project-management")) {
+            assertThat(xml).doesNotContain("/guides/" + removed);
+        }
     }
 
     @Test
@@ -134,7 +145,7 @@ class SitemapServiceHreflangTest {
     }
 
     @Test
-    @DisplayName("Location/Menu 활동이 존재하면 /insights/trends 가 sitemap 에 양방향으로 포함된다")
+    @DisplayName("Location/Menu 활동이 존재하면 /insights/trends 가 한국어 단독(KO-only)으로 sitemap 에 포함된다")
     void insightsTrendsIncludedWhenDataPresent() {
         LocationRepository locationRepo = mock(LocationRepository.class);
         MenuRepository menuRepo = mock(MenuRepository.class);
@@ -146,8 +157,8 @@ class SitemapServiceHreflangTest {
         String xml = withData.generateSitemapXml();
 
         assertThat(xml).contains("<loc>" + BASE_URL + "/insights/trends</loc>");
-        assertThat(xml).contains("<loc>" + BASE_URL + "/insights/trends?lang=en</loc>");
-        assertThat(xml).contains("<xhtml:link rel=\"alternate\" hreflang=\"ko\" href=\"" + BASE_URL + "/insights/trends\"/>");
+        assertThat(xml).doesNotContain("<loc>" + BASE_URL + "/insights/trends?lang=en</loc>");
+        assertThat(xml).doesNotContain("href=\"" + BASE_URL + "/insights/trends\"");
         // lastmod 은 활동 시각 기반이어야 함 (KST offset)
         assertThat(xml).contains("<lastmod>2026-01-15T10:30:00+09:00</lastmod>");
     }

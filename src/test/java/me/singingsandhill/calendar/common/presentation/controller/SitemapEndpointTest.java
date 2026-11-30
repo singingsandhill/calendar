@@ -114,11 +114,46 @@ class SitemapEndpointTest {
     }
 
     @Test
+    @DisplayName("robots.txt 가 /stock·/trading 루트(슬래시 없음)와 하위 경로를 모두 크롤 차단한다")
+    void robotsTxtBlocksBareAndSubpathTradingAndStock() throws Exception {
+        String robots = readRobotsTxt();
+        List<String> disallow = directives(robots, "Disallow:");
+        List<String> allow = directives(robots, "Allow:");
+
+        for (String path : List.of("/stock", "/stock/history", "/trading", "/trading/portfolio")) {
+            assertThat(isBlocked(path, disallow, allow))
+                    .as("robots.txt 가 %s 를 차단해야 한다", path)
+                    .isTrue();
+        }
+    }
+
+    @Test
+    @DisplayName("robots.txt 가 비관련 러닝 크루 영역(/runners 및 하위 경로)을 크롤 차단한다 (ADR common/seo/0018)")
+    void robotsTxtBlocksRunnersPaths() throws Exception {
+        String robots = readRobotsTxt();
+        List<String> disallow = directives(robots, "Disallow:");
+        List<String> allow = directives(robots, "Allow:");
+
+        for (String path : List.of("/runners", "/runners/runs", "/runners/runs/7",
+                "/runners/members", "/runners/announce", "/runners/admin/login")) {
+            assertThat(isBlocked(path, disallow, allow))
+                    .as("robots.txt 가 %s 를 차단해야 한다", path)
+                    .isTrue();
+        }
+    }
+
+    @Test
     @DisplayName("robots.txt 의 Sitemap: 줄이 app.base-url 과 일치한다")
     void robotsTxtSitemapLineMatchesBaseUrl() throws Exception {
         assertThat(readRobotsTxt())
                 .as("호스트/프로토콜이 어긋나면 GSC '리디렉션이 포함된 페이지' 재발 (ADR common/seo/0002)")
                 .contains("Sitemap: " + baseUrl + "/sitemap.xml");
+    }
+
+    @Test
+    @DisplayName("robots.txt 에 불필요한 Crawl-delay 지시어를 두지 않는다")
+    void robotsTxtOmitsCrawlDelay() throws Exception {
+        assertThat(readRobotsTxt()).doesNotContainIgnoringCase("Crawl-delay");
     }
 
     private List<String> fetchLocs() throws Exception {

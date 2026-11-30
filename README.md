@@ -123,7 +123,7 @@ sitemap 성숙도 모델(L0~L5), 트러블슈팅 8건, 안티패턴 10개로 정
 인프라를 함께 설계했습니다.
 
 - **스택**: GA4 + GTM + BigQuery export + Looker Studio, Search Console 연동.
-- **퍼널 이벤트 ~11종**을 코드에서 직접 push합니다:
+- **퍼널 이벤트 13종**을 코드에서 직접 push합니다:
   `schedule_created` → `schedule_viewed` → `participant_added` → `selections_saved` →
   `location_added`/`menu_added` → `vote_cast` → `link_shared` — 어느 단계에서
   이탈하는지 추적하기 위한 설계입니다.
@@ -131,7 +131,9 @@ sitemap 성숙도 모델(L0~L5), 트러블슈팅 8건, 안티패턴 10개로 정
   SHA-256 해시 헬퍼를 거치고, 트레이딩·주식 봇 페이지는 추적과 광고에서 의도적으로
   제외했습니다(비공개 운영 페이지).
 
-GTM 트리거 세부 매핑과 DB→BigQuery 미러링은 백로그에 있는 다음 단계입니다.
+BigQuery 는 결제 없는 샌드박스에서 운영합니다 — 원시 export 는 59일 롤링, 일 단위 요약 마트는 앱이 매주 다시 만들어
+장기 보관하고, 도메인 DB 는 이름 없이 일정 단위 숫자만 스냅샷으로 올립니다
+([ADR common/analytics/](docs/adr/common/analytics/)).
 
 ## 만들며 풀었던 문제들
 

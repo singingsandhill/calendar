@@ -3,8 +3,10 @@ package me.singingsandhill.calendar.datedate.application.service;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -28,11 +30,12 @@ public class PopularityService {
                     .thenComparing(AggregatedItem::latestCreatedAt, Comparator.reverseOrder());
 
     /**
-     * 노출 기준 — ADR datedate/domain/0006.
-     * 최소 2표: 여러 명이 동의한 항목만 노출 (1인 제안·셀프 투표 1회로는 진입 불가).
+     * 노출 기준 — ADR datedate/domain/0006, 0014.
+     * 최소 2개 독립 일정 + 최소 2표: 단일 모임의 사적 장소명·오타·소규모 상호 노출을 차단.
      * 블록리스트: 명백한 비속어 토큰만 — 자모 변형 우회는 막지 못하는 best-effort.
      */
     private static final int MIN_EXPOSURE_VOTES = 2;
+    private static final int MIN_DISTINCT_SCHEDULES = 2;
     private static final List<String> BLOCKED_TOKENS = List.of(
             "시발", "씨발", "ㅅㅂ", "ㅆㅂ", "병신", "지랄", "좆", "존나", "ㅈㄴ", "썅", "개새끼"
     );
@@ -68,78 +71,63 @@ public class PopularityService {
         Map<String, AggregatedItem> aggregated = new HashMap<>();
 
         for (Location location : locations) {
-            String key = location.getName().toLowerCase();
-            aggregated.compute(key, (k, existing) -> {
-                if (existing == null) {
-                    return new AggregatedItem(
-                            location.getName(),
-                            null,
-                            location.getVoteCount(),
-                            location.getCreatedAt()
-                    );
-                } else {
-                    return new AggregatedItem(
-                            existing.name,
-                            null,
-                            existing.totalVotes + location.getVoteCount(),
-                            existing.latestCreatedAt.isAfter(location.getCreatedAt())
-                                    ? existing.latestCreatedAt
-                                    : location.getCreatedAt()
-                    );
-                }
-            });
+            String trimmedName = location.getName().trim();
+            String key = trimmedName.toLowerCase();
+            aggregated.compute(key, (k, existing) -> merge(
+                    existing, trimmedName, location.getScheduleId(), location.getVoteCount(), location.getCreatedAt()));
         }
 
-        return aggregated.values().stream()
-                .filter(this::isExposable)
-                .sorted(BY_VOTES_THEN_RECENCY)
-                .limit(limit)
-                .map(item -> new PopularItemDto(item.name, item.url, item.totalVotes, item.latestCreatedAt))
-                .collect(Collectors.toList());
+        return toPopularItems(aggregated, limit);
     }
 
     private List<PopularItemDto> aggregateMenusByName(List<Menu> menus, int limit) {
         Map<String, AggregatedItem> aggregated = new HashMap<>();
 
         for (Menu menu : menus) {
-            String key = menu.getName().toLowerCase();
-            aggregated.compute(key, (k, existing) -> {
-                if (existing == null) {
-                    return new AggregatedItem(
-                            menu.getName(),
-                            menu.getUrl(),
-                            menu.getVoteCount(),
-                            menu.getCreatedAt()
-                    );
-                } else {
-                    return new AggregatedItem(
-                            existing.name,
-                            existing.url != null ? existing.url : menu.getUrl(),
-                            existing.totalVotes + menu.getVoteCount(),
-                            existing.latestCreatedAt.isAfter(menu.getCreatedAt())
-                                    ? existing.latestCreatedAt
-                                    : menu.getCreatedAt()
-                    );
-                }
-            });
+            String trimmedName = menu.getName().trim();
+            String key = trimmedName.toLowerCase();
+            aggregated.compute(key, (k, existing) -> merge(
+                    existing, trimmedName, menu.getScheduleId(), menu.getVoteCount(), menu.getCreatedAt()));
         }
 
+        return toPopularItems(aggregated, limit);
+    }
+
+    private AggregatedItem merge(AggregatedItem existing, String displayName,
+                                 Long scheduleId, int votes, LocalDateTime createdAt) {
+        if (existing == null) {
+            Set<Long> schedules = new HashSet<>();
+            if (scheduleId != null) {
+                schedules.add(scheduleId);
+            }
+            return new AggregatedItem(displayName, votes, createdAt, schedules);
+        }
+        Set<Long> schedules = new HashSet<>(existing.scheduleIds);
+        if (scheduleId != null) {
+            schedules.add(scheduleId);
+        }
+        LocalDateTime latest = existing.latestCreatedAt.isAfter(createdAt) ? existing.latestCreatedAt : createdAt;
+        return new AggregatedItem(existing.name, existing.totalVotes + votes, latest, schedules);
+    }
+
+    /** 공개 인기 순위에는 사용자 입력 외부 URL 을 싣지 않는다 (ADR datedate/domain/0014). */
+    private List<PopularItemDto> toPopularItems(Map<String, AggregatedItem> aggregated, int limit) {
         return aggregated.values().stream()
                 .filter(this::isExposable)
                 .sorted(BY_VOTES_THEN_RECENCY)
                 .limit(limit)
-                .map(item -> new PopularItemDto(item.name, item.url, item.totalVotes, item.latestCreatedAt))
+                .map(item -> new PopularItemDto(item.name, null, item.totalVotes, item.latestCreatedAt))
                 .collect(Collectors.toList());
     }
 
-    /** 집계 합산 후 판정 — 동명 1표+1표는 2표로 통과, 블록리스트는 표수와 무관하게 제외 */
+    /** 집계 합산 후 판정 — 서로 다른 일정 2곳 이상 + 합산 2표 이상, 블록리스트는 표수와 무관하게 제외 */
     private boolean isExposable(AggregatedItem item) {
-        if (item.totalVotes < MIN_EXPOSURE_VOTES) {
+        if (item.scheduleIds.size() < MIN_DISTINCT_SCHEDULES || item.totalVotes < MIN_EXPOSURE_VOTES) {
             return false;
         }
         String normalized = item.name.toLowerCase().replaceAll("\\s+", "");
         return BLOCKED_TOKENS.stream().noneMatch(normalized::contains);
     }
 
-    private record AggregatedItem(String name, String url, int totalVotes, LocalDateTime latestCreatedAt) {}
+    private record AggregatedItem(String name, int totalVotes, LocalDateTime latestCreatedAt, Set<Long> scheduleIds) {}
 }

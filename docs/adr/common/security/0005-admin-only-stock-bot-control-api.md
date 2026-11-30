@@ -2,11 +2,11 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | Accepted |
+| 상태 | Superseded by [common/security/0007](0007-admin-only-stock-dashboard-and-read-api.md) (2026-11-23 — 조회 API·대시보드 포함 전면 ADMIN 전환) |
 | 날짜 | 2026-07-24 |
 | 도메인 | common |
 | 관심사 | 보안 |
-| 관련 ADR | [common/security/0003](0003-admin-only-trading-control-api.md) (크립토 선례), [stock/modes/0002](../../stock/modes/0002-paper-default-mode.md) |
+| 관련 ADR | [common/security/0003](0003-admin-only-trading-control-api.md) (크립토 선례), [common/security/0007](0007-admin-only-stock-dashboard-and-read-api.md) (전면 ADMIN 대체), [stock/modes/0002](../../stock/modes/0002-paper-default-mode.md) |
 | 관련 이슈 | 주식 봇 로직 리뷰 (2026-07-24) §3-② — 적대적 검증에서 critical 상향 |
 
 ## Context — 무엇이 문제였나

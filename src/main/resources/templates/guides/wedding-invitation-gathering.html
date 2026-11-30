@@ -26,7 +26,7 @@
                 <time th:attr="datetime=${article.modified()}"
                       th:text="${#temporals.format(article.modified(), #messages.msg('guides.byline.dateFormat'))}">2026</time>
                 <span class="guides-byline-sep">·</span>
-                <span th:text="#{guides.byline.author}">DateDate 팀</span>
+                <a th:href="${@localeLinks.href('/about')}" class="guides-byline-author" th:text="#{guides.byline.author}">DateDate 팀</a>
             </p>
         </header>
 
@@ -46,7 +46,11 @@
             <h2 th:text="#{guides.article.wedding-invitation-gathering.s2.title}">s2 title</h2>
             <p th:text="#{guides.article.wedding-invitation-gathering.s2.p1}">p1</p>
             <p th:text="#{guides.article.wedding-invitation-gathering.s2.p2}">p2</p>
-            <p th:text="#{guides.article.wedding-invitation-gathering.s2.p3}">p3</p>
+            <p>
+                <span th:text="#{guides.article.wedding-invitation-gathering.s2.p3}">p3</span>
+                <a th:href="${@localeLinks.href('/tools/date-diff')}"
+                   th:text="#{guides.article.wedding-invitation-gathering.s2.dateDiffLink}">날짜 계산기</a>
+            </p>
         </section>
 
         <section class="animate-on-scroll">
@@ -54,6 +58,14 @@
             <p th:text="#{guides.article.wedding-invitation-gathering.s3.p1}">p1</p>
             <p th:text="#{guides.article.wedding-invitation-gathering.s3.p2}">p2</p>
             <p th:text="#{guides.article.wedding-invitation-gathering.s3.p3}">p3</p>
+            <figure class="guide-shot">
+                <img class="guide-shot-img"
+                     th:src="@{'/image/guide/' + ${#locale.language == 'en' ? 'en' : 'ko'} + '/step2.webp'}"
+                     th:alt="#{guide.step2.imgAlt}"
+                     th:width="#{guide.screenshot.width}" th:height="#{guide.step2.imgHeight}"
+                     loading="lazy" decoding="async">
+                <figcaption th:text="#{guides.article.wedding-invitation-gathering.shot1.caption}">예시 화면</figcaption>
+            </figure>
         </section>
 
         <section class="animate-on-scroll">

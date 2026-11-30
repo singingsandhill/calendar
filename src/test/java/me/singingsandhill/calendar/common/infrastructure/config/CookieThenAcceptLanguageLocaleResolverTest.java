@@ -28,12 +28,30 @@ class CookieThenAcceptLanguageLocaleResolverTest {
     @Test
     @DisplayName("No cookie and no Accept-Language → Korean fallback")
     void resolveLocale_defaultsToKorean() {
+        request.setRequestURI("/");
         assertThat(resolver.resolveLocale(request).getLanguage()).isEqualTo("ko");
     }
 
     @Test
-    @DisplayName("Accept-Language 'en-US' → English when no cookie")
-    void resolveLocale_usesAcceptLanguage_whenNoCookie() {
+    @DisplayName("HTML 페이지는 Accept-Language 'en-US' 여도 쿠키가 없으면 한국어(ko)를 유지한다 (ADR common/i18n/0004)")
+    void resolveLocale_ignoresAcceptLanguage_onHtmlPages() {
+        for (String uri : java.util.List.of(
+                "/", "/about", "/guides", "/guides/how-to-pick-a-date",
+                "/use-cases/friend-meetup", "/tools/date-diff", "/insights/trends")) {
+            MockHttpServletRequest req = new MockHttpServletRequest();
+            req.setRequestURI(uri);
+            req.addHeader("Accept-Language", "en-US,en;q=0.9");
+
+            assertThat(resolver.resolveLocale(req).getLanguage())
+                    .as("HTML path %s with Accept-Language: en-US should stay ko", uri)
+                    .isEqualTo("ko");
+        }
+    }
+
+    @Test
+    @DisplayName("/api/** 요청은 쿠키가 없을 때 Accept-Language 'en-US' 를 존중한다 (앱인토스 미니앱 검증 메시지 i18n)")
+    void resolveLocale_usesAcceptLanguage_onApiRequestWhenNoCookie() {
+        request.setRequestURI("/api/owners/test-user/schedules/2026/11");
         request.addHeader("Accept-Language", "en-US,en;q=0.9");
 
         assertThat(resolver.resolveLocale(request).getLanguage()).isEqualTo("en");
@@ -42,6 +60,7 @@ class CookieThenAcceptLanguageLocaleResolverTest {
     @Test
     @DisplayName("Cookie 'lang=en' beats Accept-Language 'ko'")
     void resolveLocale_cookieTakesPrecedenceOverAcceptLanguage() {
+        request.setRequestURI("/");
         request.setCookies(new Cookie("lang", "en"));
         request.addHeader("Accept-Language", "ko-KR,ko;q=0.9");
 
@@ -49,12 +68,19 @@ class CookieThenAcceptLanguageLocaleResolverTest {
     }
 
     @Test
-    @DisplayName("Unsupported cookie value → falls through to Accept-Language")
+    @DisplayName("Unsupported cookie value → HTML 은 ko 폴백, /api/** 는 Accept-Language 폴백")
     void resolveLocale_ignoresUnsupportedCookieValue() {
-        request.setCookies(new Cookie("lang", "fr"));
-        request.addHeader("Accept-Language", "en");
+        MockHttpServletRequest htmlReq = new MockHttpServletRequest();
+        htmlReq.setRequestURI("/guides/how-to-pick-a-date");
+        htmlReq.setCookies(new Cookie("lang", "fr"));
+        htmlReq.addHeader("Accept-Language", "en");
+        assertThat(resolver.resolveLocale(htmlReq).getLanguage()).isEqualTo("ko");
 
-        assertThat(resolver.resolveLocale(request).getLanguage()).isEqualTo("en");
+        MockHttpServletRequest apiReq = new MockHttpServletRequest();
+        apiReq.setRequestURI("/api/owners/test/schedules/2026/11");
+        apiReq.setCookies(new Cookie("lang", "fr"));
+        apiReq.addHeader("Accept-Language", "en");
+        assertThat(resolver.resolveLocale(apiReq).getLanguage()).isEqualTo("en");
     }
 
     @Test
