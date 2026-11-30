@@ -15,14 +15,14 @@
 
 | 도메인 \ 관심사 | 도메인 모델 | 인프라/외부 | UX·프론트 | SEO | i18n | 관측성 | 알고리즘 | 모드 | 보안·에러 | 합계 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **common**   | — | 4 | — | 17 | 3 | — | — | — | 8 | 32 |
+| **common**   | — | 4 | — | 18 | 4 | 3 | — | — | 8 | 37 |
 | **datedate** | 15 | — | 11 | — | — | — | — | — | — | 26 |
 | **runner**   | 2 | — | — | — | — | — | — | — | — | 2 |
 | **trading**  | — | 5 | — | — | — | 5 | 18 | 3 | — | 31 |
 | **stock**    | — | 9 (동시성 포함) | — | — | — | 3 | 11 | 5 | — | 28 |
-| **합계** | 17 | 18 | 11 | 17 | 3 | 8 | 29 | 8 | 8 | **119** |
+| **합계** | 17 | 18 | 11 | 18 | 4 | 11 | 29 | 8 | 8 | **124** |
 
-총 **119개 ADR**.
+총 **124개 ADR**.
 
 ---
 
@@ -150,16 +150,22 @@
 | 2026-11-27 | common/seo | [0017 /guides 12편→5편 301 통합·개편](common/seo/0017-guides-consolidation-and-301-redirects.md) | AdSense 저가치 콘텐츠 대응 — 일반론 7편을 대표 문서로 301 통합, 정선 5편을 DateDate 실측 데이터·WebP 스크린샷 기반으로 개편 |
 | 2026-11-27 | datedate/domain | [0015 날짜 계산기 2025~2027 한국 관공서 공휴일 SSOT · D-Day · SERP](datedate/domain/0015-korean-public-holidays-date-diff-ssot.md) | GSC 90일 `/tools/date-diff` 1,353노출 0클릭 — 평일 46일 공휴일 SSOT(`stock` KRX 휴장과 분리)·D-Day 배지·프리셋·SERP 제목 강화 |
 | 2026-11-27 | datedate/ux | [0007 활용 사례 읽기 전용 예시 달력 + 도구→콘텐츠 맥락 링크](datedate/ux/0007-use-case-sample-calendar-and-tool-context-links.md) | GA4 90일 도구 화면 82.9% 체류·활용 사례 텍스트 단일화 — 서버 렌더 읽기 전용 예시 달력(DB/쓰기 0건) 및 하단 맥락 링크 연결 |
+| 2026-11-30 | common/analytics | [0001 GA4 BigQuery export 샌드박스 유지 — 59일 만료 + 주간 요약 마트](common/analytics/0001-ga4-bigquery-sandbox-pipeline.md) | 무료 체험 종료 후 08-08 부터 GA4 적재 1,554건 `billingNotEnabled` 실패(샌드박스 60일 미만 만료 요구) — 무료 플랜 유지 조건에서 복구 |
+| 2026-11-30 | common/analytics | [0002 도메인 DB 집계 스냅샷만 REST 로 직접 적재](common/analytics/0002-domain-snapshot-export-without-pii.md) | GCS 경로는 결제 필요·원본 미러링은 이름·자유 텍스트 유출 — 일정 단위 숫자만, java-jwt 서명 토큰으로 새 의존성 없이 |
+| 2026-11-30 | common/analytics | [0003 GTM {{Page URL}} 이벤트 태그 삭제 + 업무 이벤트 13종 매핑](common/analytics/0003-gtm-business-event-mapping.md) | 이벤트 이름 2,265종(URL)·전체의 30% 쓰레기, 코드의 dataLayer 이벤트는 GA4 도착 0건 |
+| 2026-11-30 | common/i18n | [0004 HTML 페이지 `Accept-Language` 자동 전환 중단(`/api/**` 한정 유지)](common/i18n/0004-cookie-only-locale-for-html-pages.md) | AdSense 재심사 전 감사 — `Accept-Language: en-US` 로 베어 한국어 canonical URL 접속 시 `noindex`·`?lang=en` canonical 반환 결함 해소, `Vary: Cookie` 축소 (0001 부분 대체) |
+| 2026-11-30 | common/seo | [0018 AdSense 소유권 메타 분리 · `/runners` robots 차단 · 홈 `/guides`·`/use-cases` 연결](common/seo/0018-adsense-meta-runners-disallow-and-home-guide-links.md) | AdSense 재심사 전 감사 — `adsbygoogle.js` 미로드 유지하며 `google-adsense-account` 메타 추가, 비관련 `/runners` 크롤 차단(0005 정련), 홈 본문에서 정선 가이드·활용 사례 허브 연결 |
 
 ---
 
 ## 도메인별 폴더 구조
 
-- [common/seo/](common/seo/) — 17 ADRs
-- [common/i18n/](common/i18n/) — 3 ADRs
+- [common/seo/](common/seo/) — 18 ADRs
+- [common/i18n/](common/i18n/) — 4 ADRs
 - [common/error-handling/](common/error-handling/) — 1 ADR
 - [common/security/](common/security/) — 7 ADRs
 - [common/infrastructure/](common/infrastructure/) — 4 ADRs
+- [common/analytics/](common/analytics/) — 3 ADRs
 - [datedate/domain/](datedate/domain/) — 15 ADRs
 - [datedate/frontend/](datedate/frontend/) — 4 ADRs
 - [datedate/ux/](datedate/ux/) — 7 ADRs

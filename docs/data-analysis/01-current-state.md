@@ -1,6 +1,6 @@
 # 01. Current State — 활성 자산 인벤토리
 
-스냅샷 일자: 2026-08-09 (직전 2026-05). 모든 ID·경로·연결 상태를 한 곳에 정리.
+스냅샷 일자: 2026-11-30 (직전 2026-08-09). 진단·조치 근거는 [ADR common/analytics/](../adr/common/analytics/). 모든 ID·경로·연결 상태를 한 곳에 정리.
 
 ---
 
@@ -15,9 +15,13 @@
 | 데이터 스트림 URL | `https://www.datedate.site/` (※ 라벨, 실제 사이트는 non-www) |
 | 측정 ID | `G-9QTMK4CDDF` |
 | Enhanced Measurement | 기본값 (page_view, scroll, click, form_*, file_download 등) |
-| BigQuery export | ✅ 활성 |
+| BigQuery export | ✅ 매일 — 2026-08-08~11-29 결측 (§7) |
 | Search Console 연결 | ✅ 2026-01-16, 비-www URL 접두사 |
 | AdSense 연결 | ⏸ AdSense 미승인 |
+| 이벤트 데이터 보관 | 14개월 (2026-11-30 변경, 이전 2개월) |
+| 맞춤 측정기준 (이벤트) | Schedule ID·Vote Target·Vote Action·Share Method·Is Owner·Run Category·Owner ID Hash — `owner_id` 원문은 미등록 |
+| 맞춤 측정항목 | Days Count·Participant Count·Participant Count After |
+| 주요 이벤트 | 기본값 `purchase`·`qualify_lead`·`close_convert_lead` 만 있음 — `schedule_created` 는 첫 수신 후 관리 > 이벤트에서 별표 지정 필요 |
 
 > 주의: 스트림 URL 만 `www` 가 붙어있는 라벨 불일치. 데이터 수신엔 영향 없음.
 > sitemap / canonical / robots / `app.base-url` 은 모두 non-www (`https://datedate.site`).
@@ -32,6 +36,8 @@
 | Google Tag — 태그 ID (legacy) | `G-ERBDZ6V6VN` |
 | Google Tag — 태그 ID (new) | `GT-5MCR2RS2` |
 | Google Tag — 대상(destination) ID | `G-9QTMK4CDDF` |
+| 게시 버전 | 4 (2026-11-30) — 태그 `Google 태그`(All Pages) + `GA4 - Business Events`(트리거 `Custom - Business Events`). 원천 [`gtm/business-events-import.json`](gtm/business-events-import.json) |
+| 삭제한 태그 | `Google 애널리틱스 GA4 이벤트`(이벤트 이름 `{{Page URL}}` — URL 이름 이벤트가 전체의 ~30%), 중복 Google 태그 `GA4` |
 
 **적용 범위**:
 
@@ -101,13 +107,18 @@
 
 | 항목 | 값 |
 |---|---|
-| 활성화 | ✅ |
-| 프로젝트 ID | (사용자 확인) |
-| 데이터셋 | `analytics_NNNNNNNNN` (속성 ID 516824378 기준 자동 명명) |
-| 데이터셋 위치 | (사용자 선택값 — `asia-northeast3` 권장) |
-| 빈도 | (daily / streaming — 사용자 선택값) |
-| 첫 적재 시각 | (사용자 활성화 후 24~48시간 내) |
-| 비용 | 본 트래픽 규모에서 free tier 안 (10GB 스토리지 + 1TB 쿼리/월 무료) |
+| 프로젝트 | `datedate-analytics` (번호 939494228148) — **샌드박스**(결제 미연결, 2026-08 무료 체험 종료) |
+| GA4 데이터셋 | `analytics_516824378` — asia-northeast3, **기본 테이블·파티션 만료 59일** (2026-11-30 설정) |
+| 빈도 | 매일 (`events_*` + `pseudonymous_users_*`). 스트리밍은 결제 필요라 불가 |
+| 보유 원시 | 2026-05-09~08-07 91일치(만료 없음, 체험 기간 생성) + 2026-12-01 이후 59일 롤링 |
+| 결측 | **2026-08-08~11-29** — 샌드박스 만료 조건 위반으로 GA4 적재 1,554건 `billingNotEnabled` 실패. GA4 는 소급 적재하지 않는다 |
+| 요약 마트 | `datedate_mart` (만료 59일): `daily_events`(일×이벤트), `daily_sessions`(일×랜딩×최초 소스). 갱신 SQL [`src/main/resources/warehouse/mart-refresh.sql`](../../src/main/resources/warehouse/mart-refresh.sql) — 59일 안에 재실행해야 유지 |
+| 도메인 스냅샷 | `datedate_mart.schedule_snapshot_YYYYMMDD` — 앱 `WarehouseScheduler` (기본 비활성, 키 대기) |
+| 예약 쿼리 | 불가 — 샌드박스에서 "Billing is disabled for this project" |
+| 용량·비용 | 80.5MB / 182 테이블 (2026-11-30). 쿼리 1회 ~30MB — 무료 10GB 저장·1TB/월 쿼리 대비 무시 가능 |
+
+> 2026-11-30 이전 원시에는 `{{Page URL}}` 이벤트 태그가 만든 URL 이름 이벤트(이벤트 이름 2,265종)가 섞여 있다.
+> 원시를 직접 볼 때는 `NOT STARTS_WITH(event_name, 'http')` 로 거른다 (마트는 이미 제외).
 
 ## 8. Looker Studio
 
@@ -119,10 +130,10 @@
 
 ## 9. dataLayer 비즈니스 이벤트 (코드 적용 완료)
 
-`G-9QTMK4CDDF` 로 송신할 이벤트 **12종** 이 코드 **15개 지점** 에서 푸시된다. 아래 표는 14행이며,
+`G-9QTMK4CDDF` 로 송신할 이벤트 **13종** 이 코드 **16개 지점** 에서 푸시된다. 아래 표는 15행이며,
 `vote_cast` 의 `voting.js` 행 하나가 장소·메뉴 2개 지점을 겸한다 (`schedule_created` 는 2행,
 `vote_cast` 는 `voting.js`·`timeslots.js` 2행으로 분리 표기).
-**GTM 측 트리거·태그 매핑은 대기 중**.
+**GTM 매핑 완료 (2026-11-30, 컨테이너 버전 4)** — 트리거 정규식과 매개변수 21개는 [`gtm/business-events-import.json`](gtm/business-events-import.json). GTM 데이터 모델이 키를 유지해 뒤 이벤트에 앞 이벤트 매개변수가 남을 수 있으니 분석은 항상 `event_name` 으로 거른다.
 
 | 이벤트 이름 | 코드 위치 | 발화 시점 | 파라미터 |
 |---|---|---|---|
@@ -130,6 +141,7 @@
 | `schedule_created` | `templates/schedule/create.html` | `fetch().ok` 후 | `owner_id, year, month` |
 | `participant_added` | `static/js/schedule/participants.js` | `addParticipant()` 성공 후 | `schedule_id, participant_count_after` |
 | `selections_saved` | `static/js/schedule/calendar.js` | `updateSelections()` 성공 후 | `schedule_id, days_count` |
+| `description_saved` | `static/js/schedule/description.js` | 설명 저장 성공 후 | `schedule_id, description_length` |
 | `vote_cast` | `static/js/schedule/voting.js` (×2) | toggle 성공 후 | `target('location'\|'menu'), target_id, action('vote'\|'unvote')` |
 | `vote_cast` | `static/js/schedule/timeslots.js` | 시간 투표 toggle 성공 후 | `target('time'), target_id, action('vote'\|'unvote')` |
 | `run_created` | `templates/runners/admin/run-form.html` | form submit (생성 시만, `th:if="${run == null}"`) | `category` |
@@ -167,3 +179,5 @@
 | 2026-05 | troubleshooting/lighthouse-performance-audit.md B 항목 정정 (`G-ERBDZ6V6VN` 오진 → 실제는 GTM Tag ID, destination = `G-9QTMK4CDDF`) |
 | 2026-05-24 | datedate dataLayer 이벤트 5종 추가 (`link_shared`, `location_added`, `menu_added`, `schedule_viewed`, `owner_dashboard_viewed`) — GTM 매핑 (P0-1) 함께 갱신 필요 |
 | 2026-09-24 | 시간 투표 신설 — `time_slot_added` 추가, `vote_cast.target` 에 `'time'` 추가 — GTM 매핑 (P0-1) 함께 갱신 필요 |
+| 2026-08-08 | GCP 무료 체험 종료 → 샌드박스 전환, GA4 BigQuery 적재 중단 (11-29 까지 매일 실패) |
+| 2026-11-30 | 데이터셋 만료 59일로 적재 복구 · `datedate_mart` 생성 · GA4 보관 14개월 · 맞춤 정의 등록 · GTM 버전 4 (`{{Page URL}}` 태그 삭제 + 업무 이벤트 매핑) · `description_saved` 문서 반영 — ADR common/analytics/0001~0003 |

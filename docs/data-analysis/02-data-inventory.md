@@ -20,9 +20,9 @@
 | `form_submit` | 폼 제출 | `form_id` |
 | `file_download` | 다운로드 | `file_extension`, `file_name` |
 
-### 1.2 커스텀 이벤트 (코드 푸시, GTM 매핑 대기)
+### 1.2 커스텀 이벤트 (코드 푸시, 2026-11-30 GTM 매핑)
 
-`G-9QTMK4CDDF` 로 송신될 6종. 상세는 [01-current-state.md §9](01-current-state.md#9-datalayer-비즈니스-이벤트-코드-적용-완료).
+`G-9QTMK4CDDF` 로 송신되는 13종. 상세는 [01-current-state.md §9](01-current-state.md#9-datalayer-비즈니스-이벤트-코드-적용-완료).
 
 각 이벤트의 분석 의미:
 
@@ -114,9 +114,14 @@
 
 → `UNNEST(event_params)` 로 풀어서 SQL JOIN 가능.
 
-## 4. 도메인 DB → BigQuery 미러링 (미구현)
+## 4. 도메인 DB → BigQuery 미러링
 
-GA4 events 와 결합 분석하려면 도메인 DB 데이터가 BQ 안에 있어야 한다. 미구현 상태.
+> **2026-11-30 결정:** 원본 테이블 미러링 대신 **일정 단위 집계 스냅샷**(`datedate_mart.schedule_snapshot_YYYYMMDD`)만
+> 앱이 BigQuery REST 로 직접 적재한다 — 이름·URL·설명 본문·owner 원문 제외, GCS 불필요.
+> 컬럼은 `ScheduleSnapshotRow`, 근거는 [ADR common/analytics/0002](../adr/common/analytics/0002-domain-snapshot-export-without-pii.md).
+> 아래 옵션 표·목표 스키마는 결정 전 검토 기록이다.
+
+GA4 events 와 결합 분석하려면 도메인 DB 데이터가 BQ 안에 있어야 한다.
 
 옵션:
 

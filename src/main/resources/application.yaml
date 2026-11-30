@@ -14,9 +14,11 @@ kakao:
 # SEO 외부 인증 토큰
 # - Google: Search Console 발급 토큰. 기본값은 datedate.site 운영 토큰; 다른 도메인 배포 시 GOOGLE_SITE_VERIFICATION 으로 오버라이드.
 # - Naver: searchadvisor.naver.com 발급 후 NAVER_SITE_VERIFICATION 으로 주입.
+# - AdSense: 사이트 소유권 확인 전용 메타 태그(google-adsense-account). adsbygoogle.js 로드는 아래 adsense.client 로 별도 제어.
 seo:
   google-site-verification: ${GOOGLE_SITE_VERIFICATION:YVK_KclWiLH24rqy7kAI9iNYSA5No9ljXbnSOvsQB4k}
   naver-site-verification: ${NAVER_SITE_VERIFICATION:}
+  google-adsense-account: ${GOOGLE_ADSENSE_ACCOUNT:ca-pub-7334667748813914}
 
 # Google AdSense
 # - client: 비어 있으면 adsbygoogle.js 스크립트 자체를 로드하지 않음.
@@ -35,6 +37,15 @@ indexnow:
   key-location: https://datedate.site/1dfcb4404e1d4f6fae3423fd163f97b8.txt
   host: datedate.site
   endpoint: https://api.indexnow.org/indexnow
+
+# GA4 BigQuery 샌드박스 웨어하우스 — 일정 집계 스냅샷 적재(매일) + GA4 요약 마트 갱신(매주) (ADR common/analytics/0001·0002)
+# 기본 비활성. 켜려면 WAREHOUSE_ENABLED=true + 서비스 계정 키 파일 경로(WAREHOUSE_CREDENTIALS_FILE).
+warehouse:
+  enabled: ${WAREHOUSE_ENABLED:false}
+  project-id: datedate-analytics
+  location: asia-northeast3
+  dataset: datedate_mart
+  credentials-file: ${WAREHOUSE_CREDENTIALS_FILE:}
 
 spring:
   config:

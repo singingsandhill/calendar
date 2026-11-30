@@ -181,10 +181,10 @@ Hexagonal Architecture (Ports & Adapters). Each module has `domain/` (entities, 
   무시(`ignoreInvalidLocale=true` — 봇 스캔 500 방지),
   `cacheControlInterceptor`, `ownerPathInterceptor`) + `ShallowEtagHeaderFilter` +
   `contentLanguageFilter`(`Content-Language` 헤더) + `messageSource()` 빈.
-  캐시 정책: `/runners/admin` 은 no-cache, SEO 페이지는 `public, max-age`
-- `CookieThenAcceptLanguageLocaleResolver` — 로케일 해석: cookie `lang` → Accept-Language 헤더 → Korean(ko) 기본값; 쿠키 1년 유지, SameSite=Lax
+  캐시 정책: `/runners/admin` 은 no-cache, SEO 페이지는 `public, max-age` + `Vary: Cookie`
+- `CookieThenAcceptLanguageLocaleResolver` — 로케일 해석: HTML 페이지는 `?lang=` → cookie `lang` → Korean(`ko`) 기본값(`Accept-Language` 무시 — 영문 크롤러·심사자가 베어 한국어 canonical URL 에서 `noindex`/`?lang=en` 을 받지 않도록, [ADR common/i18n/0004](docs/adr/common/i18n/0004-cookie-only-locale-for-html-pages.md)); `/api/**` 만 cookie 부재 시 `Accept-Language` 폴백 유지(앱인토스 미니앱 검증 메시지 i18n). 쿠키 1년 유지, `SameSite=Lax`
 - `CorsConfig` — `/api/**` 한정 `CorsConfigurationSource` (무자격증명)
-- `AdsenseConfig` / `AdsenseProperties` — AdSense 슬롯 활성화 설정
+- `AdsenseConfig` / `AdsenseProperties` — AdSense 스크립트·슬롯 활성화 설정 (`adsense.client` 가 비어 있으면 `adsbygoogle.js` 미로드). 사이트 소유권 확인 메타(`<meta name="google-adsense-account">`)는 `seo.google-adsense-account` 로 별도 제어 ([ADR common/seo/0018](docs/adr/common/seo/0018-adsense-meta-runners-disallow-and-home-guide-links.md))
 - `IndexNowConfig` / `IndexNowProperties` — IndexNow 색인 제출 설정
 - `KakaoOAuth2ClientConfig` — 카카오 OAuth2 클라이언트 등록
 - `JpaConfig` — JPA 기본 설정
@@ -211,8 +211,8 @@ Hexagonal Architecture (Ports & Adapters). Each module has `domain/` (entities, 
 
 Korean (`ko`, 기본값) / English (`en`) 2개 언어 지원.
 
-- 로케일 해석 순서: cookie `lang` → Accept-Language 헤더 → Korean fallback
-- 전환: `?lang=en` 또는 `?lang=ko` URL에 추가 → 이후 쿠키에 저장
+- 로케일 해석 순서: HTML 페이지는 `?lang=` → cookie `lang` → Korean fallback (`Accept-Language` 무시, [ADR common/i18n/0004](docs/adr/common/i18n/0004-cookie-only-locale-for-html-pages.md)); `/api/**` 는 cookie `lang` → `Accept-Language` 헤더 → Korean fallback
+- 전환: `?lang=en` 또는 `?lang=ko` URL에 추가 → 이후 쿠키에 저장 (`lang`, 1년, `SameSite=Lax`)
 - 메시지 파일: `src/main/resources/messages.properties` (한국어, 기본), `messages_en.properties` (영어)
 - `MessageSource`: `ReloadableResourceBundleMessageSource`, UTF-8, 시스템 로케일 폴백 없음
 - `MessageFormat` 의 number 인자는 `{n,number,#}` 패턴으로 천단위 그룹화 차단 (예: year=2026 이 "2,026" 출력 방지). 회귀 테스트 `SeoServiceI18nTest.scheduleSeo_yearNotGrouped` 가드.
@@ -347,6 +347,22 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
 | Scheduler | 주기 |
 |-----------|------|
 | `IndexNowScheduler` | 매일 03:30 KST IndexNow 제출 — `indexnow.enabled=true` 일 때만 빈 등록 |
+
+**DateDate 웨어하우스** (`datedate/infrastructure/warehouse/`, `warehouse.enabled=true` 일 때만 빈 등록 — 기본 false):
+
+| Scheduler | 주기 |
+|-----------|------|
+| `WarehouseScheduler` | 매일 04:40 KST 일정 집계 스냅샷 → BigQuery `datedate_mart.schedule_snapshot_YYYYMMDD`; 매주 월 12:40 KST `warehouse/mart-refresh.sql` 로 GA4 요약 마트 재생성 |
+
+BigQuery 프로젝트 `datedate-analytics` 는 결제 없는 **샌드박스** — 새 테이블은 59일 뒤 자동 삭제되고 예약 쿼리는 쓸 수 없어
+마트 갱신을 앱이 맡는다. 59일 넘게 갱신이 멈추면 마트가 사라진다
+([ADR common/analytics/0001](docs/adr/common/analytics/0001-ga4-bigquery-sandbox-pipeline.md)).
+스냅샷은 일정 단위 숫자만 — 이름·URL·설명 본문·owner 원문(→ SHA-256)은 내보내지 않는다. 인증은 서비스 계정 키
+(`WAREHOUSE_CREDENTIALS_FILE`)를 `java-jwt` 로 서명하는 JWT-bearer, 작업은 제출만 하고 기다리지 않는 fail-soft
+([ADR common/analytics/0002](docs/adr/common/analytics/0002-domain-snapshot-export-without-pii.md)).
+GTM 업무 이벤트 매핑은 `docs/data-analysis/gtm/business-events-import.json` 이 원천 — dataLayer 이벤트·매개변수를 추가하면
+이 파일과 트리거 정규식을 같이 고쳐 GTM 에 병합 가져오기한다
+([ADR common/analytics/0003](docs/adr/common/analytics/0003-gtm-business-event-mapping.md)).
 
 ## External Integrations
 
