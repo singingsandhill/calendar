@@ -984,3 +984,67 @@ git commit -m "feat(datedate): 날짜 계산기 한국 공휴일·D-Day 강화, 
 
 
 
+
+# =====================================================================
+# 데이터 분석 파이프라인 복구 — GA4 BigQuery 샌드박스 · GTM 업무 이벤트 · 도메인 스냅샷 (2026-11-30)
+# =====================================================================
+# 배경: GA4 → BigQuery export 가 2026-08-07 테이블을 끝으로 멈춰 있었다. JOBS_BY_PROJECT 에 08-08~11-30 GA4 LOAD 1,554건이
+#   전부 billingNotEnabled("sandbox mode 에서는 데이터셋 기본 만료 60일 미만 필요"). 무료 체험 종료로 샌드박스가 됐는데 데이터셋이
+#   "만료 없음" 이었다. 같은 날 GTM 에서 이벤트 이름 {{Page URL}} 태그(이벤트 이름 2,265종, 전체의 ~30%)와 업무 이벤트 미매핑(0건)도 확인.
+# 콘솔 작업(코드 밖, 이미 반영됨): ALTER SCHEMA analytics_516824378 만료 59일 · datedate_mart(daily_events·daily_sessions) 생성 ·
+#   GA4 이벤트 보관 14개월 · 맞춤 측정기준 7/측정항목 3 · GTM 버전 4 게시(gtm/business-events-import.json 병합, 태그 2개 삭제).
+# 검증: 이 세션 환경은 Maven Central·services.gradle.org 에 닿지 않아(403) 컴파일·테스트를 돌리지 못했다.
+#   커밋 전 로컬에서 반드시: ./gradlew test --tests "*.warehouse.*" (4 클래스 16 테스트 기대) → ./gradlew test 전체.
+# 주의: CLAUDE.md · src/main/resources/application.yaml 에는 진행 중인 i18n/AdSense 변경(ADR common/i18n/0004, common/seo/0018)도
+#   함께 들어 있다. 이 커밋은 그 작업 커밋 뒤에 두거나 두 파일을 git add -p 로 웨어하우스 hunk 만 고른다.
+#   docs/data-analysis/sql/ 은 이동 후 남은 빈 디렉터리(삭제 권한 없음) — git 에 잡히지 않으니 무시하거나 로컬에서 지운다.
+
+# Commit 230 — ✅ DONE() feat(analytics): GA4 BigQuery 샌드박스 파이프라인 — 요약 마트 주간 재생성·일정 집계 스냅샷 적재(기본 비활성)·GTM 업무 이벤트 매핑 원천 (ADR common/analytics/0001~0003)
+git add src/main/java/me/singingsandhill/calendar/datedate/infrastructure/warehouse src/test/java/me/singingsandhill/calendar/datedate/infrastructure/warehouse src/main/resources/warehouse/mart-refresh.sql src/main/resources/application.yaml docs/adr/common/analytics docs/adr/README.md CLAUDE.md README.md docs/data-analysis/README.md docs/data-analysis/01-current-state.md docs/data-analysis/02-data-inventory.md docs/data-analysis/04-todo.md docs/data-analysis/gtm/business-events-import.json
+git commit -m "feat(analytics): GA4 BigQuery 샌드박스 파이프라인 — 요약 마트 주간 재생성·일정 집계 스냅샷 적재(기본 비활성)·GTM 업무 이벤트 매핑 원천 (ADR common/analytics/0001~0003)" -m "증상: GA4 BigQuery export 가 2026-08-07 이후 멈춤 — 08-08~11-30 GA4 LOAD 1,554건 billingNotEnabled(샌드박스는 데이터셋 기본 만료 60일 미만 필요). GTM 의 GA4 이벤트 태그가 이벤트 이름 {{Page URL}} 로 모든 페이지에서 실행돼 이벤트 이름 2,265종·전체 이벤트의 ~30% 가 URL 이름이었고, 코드의 dataLayer 업무 이벤트 13종은 트리거가 없어 GA4 도착 0건. 콘솔 조치(코드 밖): 데이터셋 만료 59일, datedate_mart 생성(daily_events·daily_sessions), GA4 보관 14개월, 맞춤 측정기준 7·측정항목 3(owner_id 원문 미등록), GTM 버전 4 게시. 코드: (1) src/main/resources/warehouse/mart-refresh.sql — CREATE OR REPLACE(새 집계 ∪ 원시가 사라진 날짜의 기존 마트)로 59일 만료 시계를 리셋하는 단일 원천. 샌드박스는 예약 쿼리 생성이 Billing is disabled 로 거부돼 앱이 매주 월 12:40 KST 제출(ADR 0001). (2) datedate/infrastructure/warehouse — 매일 04:40 KST 일정 1행 집계 스냅샷(참여자 수·날짜 저장 수·장소/메뉴/시간 후보와 표 수, owner 는 브라우저 DDAnalytics.sha256Hex 와 같은 SHA-256, 이름·URL·설명 본문 미선택)을 datedate_mart.schedule_snapshot_YYYYMMDD 로 멀티파트 업로드 적재. GCS(결제 필요)·SDK 없이 서비스 계정 키를 기존 java-jwt RS256 으로 서명한 JWT-bearer 토큰 + RestClient. 제출만 하고 완료를 기다리지 않음(공용 4스레드 스케줄러 보호), fail-soft WARN, warehouse.enabled 기본 false, 키 파일은 첫 토큰 요청 때 로드해 부팅 무영향(ADR 0002). (3) docs/data-analysis/gtm/business-events-import.json — GTM 트리거(정규식 13종)·GA4 태그({{Event}} + DLV 21개) 가져오기 원천(ADR 0003). 테스트: GoogleAccessTokenProviderTest(MockWebServer — RS256 서명 검증·iss/aud/scope·만료 60초 전 캐시·키 경로 없음), BigQueryRestClientTest(jobs.insert 형식·errorResult·멀티파트 WRITE_TRUNCATE), ScheduleSnapshotReaderTest(SpringBootTest — 일정별 카운트·빈 일정·SHA-256 표준 벡터·PII 필드 부재 가드), WarehouseExportServiceTest(KST 날짜 테이블·NDJSON=스키마 키·DATETIME 초 유지·빈 일정 스킵·fail-soft·mart-refresh.sql 제출). 검증 한계: 작성 환경에서 Maven Central 이 막혀 컴파일·테스트 미실행 — 커밋 전 로컬 ./gradlew test 필수. 운영 활성화: 서비스 계정(BigQuery 데이터 편집자·작업 사용자) 키를 서버 ./data/secrets/ 에 두고 .env 에 WAREHOUSE_ENABLED=true, WAREHOUSE_CREDENTIALS_FILE=/app/data/secrets/<키>.json. 문서: ADR common/analytics/0001~0003 신설, docs/adr/README.md(119->122, 관측성 열 common 3), CLAUDE.md 백그라운드 스케줄러, README 데이터 운영 문단, docs/data-analysis README·01·02·04 현행화(description_saved 누락 보정 포함)."
+
+# =====================================================================
+# AdSense Phase 3.5 + 배포 전 마감 패치 — HTML Accept-Language 차단 · 소유권 메타 분리 · /runners robots 차단 · 홈/허브/FAQ/약관/바이라인 정합 (2026-11-30)
+# =====================================================================
+# 배경: Phase 1~3(Commit 225~229) 완료 후 5차 AdSense 재심사 배포 전 2차례 전수 점검에서 확인된
+#   1) Accept-Language: en-US 브라우저/심사 크롤러가 베어 한국어 canonical URL(/guides/*, /use-cases/*, /tools/date-diff 등) 방문 시
+#      Phase 2-A 정책과 맞물려 noindex, follow + ?lang=en canonical 을 받는 치명 결함(ADR common/i18n/0004).
+#   2) adsense.client 비활성(adsbygoogle.js OFF) 상태에서 HTML 소유권 메타(google-adsense-account) 부재,
+#      /runners 실명 페이지 robots 크롤 허용 및 불필요한 Crawl-delay: 1, 홈 <main> -> /guides·/use-cases 허브 링크 부재,
+#      영문 코어 6페이지에서 noindex 영문 콘텐츠로 나가는 내부 링크 nofollow 미표기,
+#      /faq 8문항(865자·홈 중복)·/use-cases 허브(148자) 얇은 구성, /privacy lang 쿠키·/terms 이메일/카카오 조항 누락,
+#      가이드 바이라인·Article author.url /about 미연결 및 2,877 수치 기준일 미표기(ADR common/seo/0018).
+# 주의: 공용 파일(src/main/resources/application.yaml, CLAUDE.md, docs/adr/README.md)은 Commit 230(fb85160)에 이미 포함됨.
+# 검증: Phase 3.5 RED 16건 -> 대상 9클래스 88테스트 GREEN; 마감 패치 RED 10건 -> 대상 11클래스 128테스트 GREEN ->
+#   전체 스위트(./gradlew cleanTest compileJava test --no-daemon) 186클래스 1,182테스트 중 기존/본 작업 182클래스 1,166테스트 0실패
+#   (Commit 230 fb85160 의 ScheduleSnapshotReaderTest:79 1건만 별도 실패 — 범위 외라 미수정).
+
+# Commit 231 — fix(seo,i18n): HTML Accept-Language 차단(/api/** 유지), AdSense 소유권 메타 분리, /runners robots 차단, 홈·허브·FAQ·약관·바이라인 마감 패치 (ADR common/i18n/0004, common/seo/0018)
+git add src/main/java/me/singingsandhill/calendar/common/infrastructure/config/CookieThenAcceptLanguageLocaleResolver.java src/main/java/me/singingsandhill/calendar/common/infrastructure/config/WebConfig.java src/main/java/me/singingsandhill/calendar/common/presentation/controller/StaticResourceController.java src/main/java/me/singingsandhill/calendar/datedate/application/service/SeoService.java src/main/resources/templates/fragments/head.html src/main/resources/templates/fragments/header.html src/main/resources/templates/fragments/footer.html src/main/resources/static/robots.txt src/main/resources/templates/index.html src/main/resources/static/css/style.css src/main/resources/templates/privacy.html src/main/resources/templates/terms.html src/main/resources/templates/faq.html src/main/resources/templates/guide.html src/main/resources/templates/use-cases/index.html src/main/resources/templates/guides/how-to-pick-a-date.html src/main/resources/templates/guides/scheduling-methods-compared.html src/main/resources/templates/guides/wedding-invitation-gathering.html src/main/resources/templates/guides/calendar-vs-poll-comparison.html src/main/resources/templates/guides/last-minute-cancellation-etiquette.html src/main/resources/templates/runners/fragments/footer.html src/main/resources/messages.properties src/main/resources/messages_en.properties src/test/java/me/singingsandhill/calendar/common/infrastructure/config/CookieThenAcceptLanguageLocaleResolverTest.java src/test/java/me/singingsandhill/calendar/common/infrastructure/config/PublicSeoCacheHeadersTest.java src/test/java/me/singingsandhill/calendar/common/presentation/HeadSeoSmokeTest.java src/test/java/me/singingsandhill/calendar/common/presentation/controller/SitemapEndpointTest.java src/test/java/me/singingsandhill/calendar/datedate/application/service/SeoServiceI18nTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/GuidesLocaleRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/HomeControllerTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/PolicyPagesLocaleRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/UseCaseLocaleRenderingTest.java docs/adr/common/i18n/0004-cookie-only-locale-for-html-pages.md docs/adr/common/i18n/0001-cookie-then-accept-language-resolver.md docs/adr/common/seo/0018-adsense-meta-runners-disallow-and-home-guide-links.md docs/adr/common/seo/0005-robots-disallow-narrowing.md src/main/java/me/singingsandhill/calendar/common/CLAUDE.md
+git commit -m "fix(seo,i18n): HTML Accept-Language 차단(/api/** 유지), AdSense 소유권 메타 분리, /runners robots 차단, 홈·허브·FAQ·약관·바이라인 마감 패치 (ADR common/i18n/0004, common/seo/0018)" -m "근거(5차 AdSense 재심사 배포 전 감사): 1) CookieThenAcceptLanguageLocaleResolver 가 HTML 요청에도 Accept-Language 를 적용해 en-US 브라우저/심사 크롤러가 베어 한국어 canonical URL(/guides/*, /use-cases/*, /tools/date-diff 등) 방문 시 Phase 2-A 와 충돌하며 noindex, follow + ?lang=en canonical 을 반환하던 치명 결함. 2) adsense.client 비활성(adsbygoogle.js 미로드) 중 HTML 소유권 메타(google-adsense-account) 부재. 3) /runners 실명 페이지 크롤 허용 및 불필요한 Crawl-delay: 1. 4) 홈 <main> 에 /guides 카드와 /use-cases 허브 링크 부재, 영문 코어 6페이지에서 noindex 영문 콘텐츠로 향하는 링크 nofollow 누락. 5) /faq 8문항(865자·홈 중복), /use-cases 허브 148자 얇은 구성, /privacy lang 쿠키 및 /terms 이메일·카카오 로그인/리캡 조항 누락, 가이드 바이라인·author.url /about 미연결 및 2,877 수치 기준일 미표기. 구현: 1) CookieThenAcceptLanguageLocaleResolver 에서 Accept-Language 폴백을 /api/** 한정으로 좁히고 WebConfig·StaticResourceController Vary 헤더를 Cookie 로 축소. 2) fragments/head.html 에 seo.google-adsense-account 조건부 메타 태그 출력(adsense.client 빈 값 유지, adsbygoogle.js 미로드). 3) static/robots.txt 에 Disallow: /runners 추가 및 Crawl-delay: 1 제거. 4) index.html 시나리오 하단 /use-cases 허브 링크(.section-more) + 정선 가이드 5편 섹션(.home-guides-section) 추가, header/footer/index 에서 en 로케일일 때 KO 단독 경로(/guides*, /use-cases*, /tools/date-diff, /insights/trends)에 rel=nofollow 적용. 5) faq.html 및 SeoService.getFaqSeo() 를 실사용 심화 14문항(시간 투표·설명·카카오 로그인·연간 리캡·ICS·대규모/비공개)으로 확장·JSON-LD 동기화, use-cases/index.html 에 5유형 비교표(.use-case-compare-table)와 /guides 링크 추가. 6) privacy.html 에 lang 쿠키 고지(item4), terms.html 에 운영자 이메일(cheongyakplanet@gmail.com)·카카오 로그인/리캡 조항(item4) 추가 및 2026-11-30 동기화, 2025 구식 예시 ID 를 2026 으로 갱신. 7) 가이드 5편 바이라인 저자(.guides-byline-author)와 SeoService Article author.url 을 /about 으로 연결하고 2,877 수치 인용에 2026년 11월 기준 시점 명시. 검증: Phase 3.5 RED 16건 + 마감 패치 RED 10건 선확인 -> 대상 11클래스 128테스트 GREEN -> 전체 스위트 186클래스 1,182테스트 중 기존/본 작업 182클래스 1,166테스트 0실패(별도 Commit 230 fb85160 의 ScheduleSnapshotReaderTest:79 1건만 실패). 문서: ADR common/i18n/0004·common/seo/0018 신설, 0001·0005 상태 갱신, common/CLAUDE.md 동기화."
+
+# =====================================================================
+# Commit 230 후속 — ScheduleSnapshotReaderTest:79 실패 수정 (2026-11-30)
+# =====================================================================
+# 배경: Commit 230(fb85160, 미푸시)의 ScheduleSnapshotReaderTest.countsChildrenPerSchedule 가 :79 locationVoteCount 기대 2 / 실제 3 으로 실패.
+#   그대로 푸시하면 CI(ci.yml 전체 빌드+테스트)가 실패해 deploy 브랜치 이미지가 만들어지지 않는다 — 배포 차단 요인.
+# 원인: 테스트가 같은 영속성 컨텍스트에서 flush 없이 장소 투표 2건을 연속 실행. LocationRepositoryAdapter.save 의 표 재구성
+#   (getVotes().clear() + 새 LocationVoteJpaEntity 재추가)이 아직 flush 안 된 첫 표를 한 번 더 저장한다.
+#   임시 진단 테스트(커밋 안 함)로 location_votes 행 실측: 요청별 컨텍스트 [min, ji] 2행 / 사이에 flush 만 [min, ji] 2행 /
+#   같은 컨텍스트 무flush [min, min, ji] 3행.
+#   운영 경로는 LocationApiController 가 요청당 vote 1회 + LocationService.vote @Transactional + open-in-view false 라
+#   투표마다 컨텍스트가 분리된다 — 운영 미발생. 테스트가 스스로 밝힌 전제(운영처럼 요청마다 컨텍스트를 새로 연다,
+#   TimeSlotPersistenceIntegrationTest 방식)를 두 투표 사이에서만 어긴 것.
+# 수정: 두 장소 투표 사이에 newRequest()(flush + clear) 1줄 + 이유 주석. 프로덕션 코드 무변경.
+# 미수정(보고만): Location·Menu·TimeSlot 어댑터가 같은 clear+재추가 패턴 — 한 트랜잭션에서 같은 후보에 표 2건을 넣는
+#   코드가 생기면 중복 행이 생긴다. 현재 그런 호출처는 없다.
+# 검증: RED — :79 기대 2 / 실제 3 (다른 세션의 전체 스위트 186클래스에서도 이 1건만 실패) ->
+#   GREEN — warehouse 4클래스 16테스트 0실패(build/test-results 결과 파일 4개 확인) ->
+#   전체 스위트(gradlew cleanTest test, 작업 트리 = 230 커밋 + 231·232 미커밋 상태) 186클래스 1,182테스트 0실패.
+# 주의: 배치의 마지막 커밋이라 docs/guides/git-commit.md 소유권을 Commit 231 에서 옮겨 왔다(231 의 git add 에서 제거). 231 다음에 실행한다.
+
+# Commit 232 — fix(analytics): ScheduleSnapshotReaderTest 장소 연속 투표를 요청별 영속성 컨텍스트로 분리 — CI 실패 해소 — 마지막 커밋(git-commit.md 포함)
+git add src/test/java/me/singingsandhill/calendar/datedate/infrastructure/warehouse/ScheduleSnapshotReaderTest.java docs/guides/git-commit.md
+git commit -m "fix(analytics): ScheduleSnapshotReaderTest 장소 연속 투표를 요청별 영속성 컨텍스트로 분리 — CI 실패 해소" -m "증상: Commit 230(fb85160) 의 ScheduleSnapshotReaderTest.countsChildrenPerSchedule 가 :79 locationVoteCount 기대 2 / 실제 3 으로 실패해 CI 빌드가 막힌다. 원인: 테스트가 같은 영속성 컨텍스트에서 flush 없이 장소 투표 2건을 연속 실행했다 — LocationRepositoryAdapter.save 의 표 재구성(clear + 재추가)이 아직 flush 안 된 첫 표를 한 번 더 저장한다. 임시 진단 테스트 실측: 요청별 컨텍스트 2행, 사이에 flush 만 2행, 같은 컨텍스트 무flush 3행(첫 표 중복). 운영은 요청당 vote 1회 + @Transactional + open-in-view false 라 투표마다 컨텍스트가 분리돼 발생하지 않는다. 수정: 두 투표 사이에 newRequest()(flush + clear) 1줄과 이유 주석 — 테스트가 밝힌 요청별 컨텍스트 전제와 일치. 프로덕션 코드 무변경. 같은 clear+재추가 패턴이 Location·Menu·TimeSlot 어댑터에 있으나 한 트랜잭션 2표 호출처가 없어 손대지 않았다. 검증: RED :79 -> GREEN warehouse 4클래스 16테스트 0실패 -> 전체 스위트(cleanTest test) 186클래스 1,182테스트 0실패. ADR 없음 — 테스트 수정."
+
+

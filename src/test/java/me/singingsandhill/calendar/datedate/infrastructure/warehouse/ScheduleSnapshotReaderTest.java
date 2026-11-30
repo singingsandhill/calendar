@@ -56,6 +56,9 @@ class ScheduleSnapshotReaderTest {
         newRequest();
         Location location = locationService.addLocation(s.getId(), "강남역");
         locationService.vote(location.getId(), "민수");
+        // 투표는 요청 1건 = 트랜잭션 1건. flush 없이 같은 컨텍스트에서 연속 투표하면 어댑터의
+        // 표 재구성(clear + 재추가)이 첫 표를 한 번 더 저장해 운영에 없는 행이 생긴다.
+        newRequest();
         locationService.vote(location.getId(), "지연");
         Menu menu = menuService.addMenu(s.getId(), "삼겹살", null);
         menuService.vote(menu.getId(), "민수");
