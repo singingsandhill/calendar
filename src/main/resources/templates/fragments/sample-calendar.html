@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="sample-calendar(sample)"
+     th:with="isEn=${#locale.language == 'en'}"
+     class="sample-calendar-wrap">
+    <div class="sample-calendar-head">
+        <span class="sample-calendar-badge" th:text="#{sample.calendar.badge}">예시 화면 (읽기 전용)</span>
+        <strong class="sample-calendar-month" th:text="${sample.monthLabel(isEn)}">2026년 10월</strong>
+        <span class="sample-calendar-best" th:text="${sample.bestSummary(isEn)}">최다 겹침</span>
+    </div>
+
+    <div class="participant-legend">
+        <span class="legend-item" th:each="p : ${sample.participants()}">
+            <span class="color-dot" th:style="'background-color: ' + ${p.colorHex()}"></span>
+            <span th:text="${p.name(isEn)}">참여자</span>
+        </span>
+    </div>
+
+    <div class="calendar sample-calendar-readonly" role="group" th:aria-label="${sample.monthLabel(isEn)}">
+        <div class="calendar-header">
+            <div class="weekday" th:text="#{weekday.sun}">일</div>
+            <div class="weekday" th:text="#{weekday.mon}">월</div>
+            <div class="weekday" th:text="#{weekday.tue}">화</div>
+            <div class="weekday" th:text="#{weekday.wed}">수</div>
+            <div class="weekday" th:text="#{weekday.thu}">목</div>
+            <div class="weekday" th:text="#{weekday.fri}">금</div>
+            <div class="weekday" th:text="#{weekday.sat}">토</div>
+        </div>
+        <div class="calendar-body">
+            <th:block th:each="cell : ${sample.cells()}">
+                <div th:if="${cell.empty()}" class="calendar-day empty" aria-hidden="true"></div>
+                <div th:unless="${cell.empty()}"
+                     th:class="${cell.heatClass().isEmpty() ? 'calendar-day' : 'calendar-day ' + cell.heatClass()}"
+                     th:style="${cell.soloColor() != null ? '--solo-color: ' + cell.soloColor() : null}"
+                     th:attr="tabindex=${cell.count() > 0 ? '0' : null},aria-label=${cell.count() > 0 ? cell.day() + ': ' + cell.names(isEn) : null}">
+                    <span class="day-number" th:text="${cell.day()}">1</span>
+                    <div class="participant-dots" th:if="${cell.count() >= 1}" aria-hidden="true">
+                        <span class="participant-dot"
+                              th:each="p : ${cell.available()}"
+                              th:style="'background-color: ' + ${p.colorHex()}"></span>
+                    </div>
+                    <span class="cell-count-badge"
+                          th:if="${cell.count() >= 2}"
+                          aria-hidden="true"
+                          th:text="${cell.count()}">2</span>
+                    <span class="cell-tooltip"
+                          th:if="${cell.count() >= 1}"
+                          role="tooltip"
+                          th:text="${cell.names(isEn)}">참여자</span>
+                </div>
+            </th:block>
+        </div>
+    </div>
+
+    <p class="sample-calendar-caption" th:text="#{sample.calendar.caption}">
+        실제 DateDate 일정 화면과 같은 방식으로 겹치는 날짜가 진하게 표시됩니다.
+    </p>
+</div>
+</body>
+</html>

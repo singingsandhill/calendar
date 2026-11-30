@@ -203,6 +203,14 @@
             <p th:if="${schedule.menus().isEmpty()}" class="empty-locations" th:text="#{schedule.menu.empty}">아직 제안된 메뉴가 없습니다.</p>
         </div>
     </div>
+
+    <aside class="tool-context-links" th:aria-label="#{tool.context.schedule.title}">
+        <span class="tool-context-label" th:text="#{tool.context.schedule.title}">일정 조율에 도움이 되는 도구</span>
+        <div class="tool-context-items">
+            <a th:href="${@localeLinks.href('/guides/how-to-pick-a-date')}" th:text="#{tool.context.schedule.guide}">모임 날짜 정하기 가이드 →</a>
+            <a th:href="${@localeLinks.href('/tools/date-diff')}" th:text="#{tool.context.schedule.dateDiff}">영업일·D-Day 날짜 계산기 →</a>
+        </div>
+    </aside>
 </main>
 
 <!-- Add Participant Modal -->

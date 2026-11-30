@@ -105,14 +105,17 @@ class RecapControllerTest {
     }
 
     @Test
-    @DisplayName("로그인 사용자는 연도 recap 페이지를 본다")
+    @DisplayName("로그인 사용자는 연도 recap 페이지를 보고 하단 탐색 링크가 노출된다")
     void rendersRecapForKakaoUser() throws Exception {
         when(recapService.buildRecap(42L, 2026)).thenReturn(sampleRecap());
         when(seoService.getRecapSeo(2026)).thenReturn(SeoMetadata.builder().title("리캡").build());
 
         mockMvc.perform(get("/recap/2026").with(kakaoUser()))
                 .andExpect(status().isOk())
-                .andExpect(view().name("recap/recap"));
+                .andExpect(view().name("recap/recap"))
+                .andExpect(content().string(containsString("class=\"recap-card recap-explore\"")))
+                .andExpect(content().string(containsString("href=\"/insights/trends\"")))
+                .andExpect(content().string(containsString("href=\"/guides\"")));
     }
 
     @Test
@@ -126,7 +129,9 @@ class RecapControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("class=\"recap-share-url form-group\"")))
                 .andExpect(content().string(containsString("id=\"copyShareUrl\" class=\"btn btn-outline\"")))
-                .andExpect(content().string(containsString("var copiedMessage = \"Link copied\";")));
+                .andExpect(content().string(containsString("var copiedMessage = \"Link copied\";")))
+                .andExpect(content().string(containsString("href=\"/insights/trends?lang=en\"")))
+                .andExpect(content().string(containsString("href=\"/guides?lang=en\"")));
     }
 
     @Test

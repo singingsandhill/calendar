@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 import me.singingsandhill.calendar.datedate.application.exception.UseCaseNotFoundException;
 import me.singingsandhill.calendar.datedate.application.service.SeoService;
+import me.singingsandhill.calendar.datedate.domain.usecase.UseCaseSampleCalendar;
 import me.singingsandhill.calendar.datedate.domain.usecase.UseCaseSlugs;
 
 @Controller
@@ -38,6 +39,7 @@ public class UseCaseController {
         model.addAttribute("seo", seoService.getUseCaseSeo(slug));
         model.addAttribute("currentSlug", slug);
         model.addAttribute("allSlugs", UseCaseSlugs.ALL);
+        model.addAttribute("sampleCalendar", UseCaseSampleCalendar.forSlug(slug));
         return "use-cases/detail";
     }
 }

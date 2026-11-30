@@ -20,6 +20,7 @@ import me.singingsandhill.calendar.datedate.application.service.OwnerService;
 import me.singingsandhill.calendar.datedate.application.service.PopularityService;
 import me.singingsandhill.calendar.datedate.application.service.SeoService;
 import me.singingsandhill.calendar.datedate.domain.owner.ReservedOwnerIds;
+import me.singingsandhill.calendar.datedate.domain.tool.KoreanPublicHolidays;
 import me.singingsandhill.calendar.datedate.presentation.support.AuthenticatedUsers;
 
 @Controller
@@ -89,6 +90,7 @@ public class HomeController {
     @GetMapping("/tools/date-diff")
     public String dateDiff(Model model) {
         model.addAttribute("seo", seoService.getDateDiffSeo());
+        model.addAttribute("koreanHolidays", KoreanPublicHolidays.isoDates());
         return "tools/date-diff";
     }
 

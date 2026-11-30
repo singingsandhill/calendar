@@ -60,6 +60,14 @@
                 <button type="button" id="copyShareUrl" class="btn btn-outline" th:text="#{recap.share.copy}">링크 복사</button>
             </div>
         </section>
+
+        <section class="recap-card recap-explore">
+            <h2 th:text="#{tool.context.recap.title}">전체 모임 데이터도 궁금하다면</h2>
+            <div class="recap-explore-links">
+                <a th:href="${@localeLinks.href('/insights/trends')}" class="btn btn-outline btn-sm" th:text="#{tool.context.recap.insights}">모임 데이터 리포트 보기</a>
+                <a th:href="${@localeLinks.href('/guides')}" class="btn btn-text btn-sm" th:text="#{tool.context.recap.guides}">모임 노하우 가이드 →</a>
+            </div>
+        </section>
     </th:block>
 </main>
 
@@ -76,6 +84,8 @@
     /* 입력칸은 공통 .form-group input 스타일, 버튼은 다른 화면의 링크 복사와 같은 .btn-outline */
     .recap-share-url { margin-top: 1rem; }
     .recap-share-url input { margin: 0.5rem 0; }
+    .recap-explore { padding: 1.75rem 1.5rem; }
+    .recap-explore-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
 </style>
 
 <script th:inline="javascript">

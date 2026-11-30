@@ -69,6 +69,14 @@
             <a th:href="${@localeLinks.href('/guide')}" th:text="#{dashboard.empty.guide}">사용 가이드 보기 →</a>
         </p>
     </div>
+
+    <aside class="tool-context-links" th:if="${!schedules.isEmpty()}" th:aria-label="#{tool.context.dashboard.title}">
+        <span class="tool-context-label" th:text="#{tool.context.dashboard.title}">모임 준비에 참고해 보세요</span>
+        <div class="tool-context-items">
+            <a th:href="${@localeLinks.href('/guides/how-to-pick-a-date')}" th:text="#{tool.context.dashboard.guide}">모임 날짜 정하기 가이드 →</a>
+            <a th:href="${@localeLinks.href('/insights/trends')}" th:text="#{tool.context.dashboard.insights}">DateDate 모임 데이터·인기 트렌드 →</a>
+        </div>
+    </aside>
 </main>
 
 <!-- Create Schedule Modal -->
