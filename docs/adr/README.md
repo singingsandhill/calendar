@@ -15,14 +15,14 @@
 
 | 도메인 \ 관심사 | 도메인 모델 | 인프라/외부 | UX·프론트 | SEO | i18n | 관측성 | 알고리즘 | 모드 | 보안·에러 | 합계 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **common**   | — | 4 | — | 18 | 4 | 3 | — | — | 8 | 37 |
+| **common**   | — | 5 | — | 18 | 4 | 3 | — | — | 9 | 39 |
 | **datedate** | 15 | — | 11 | — | — | — | — | — | — | 26 |
 | **runner**   | 2 | — | — | — | — | — | — | — | — | 2 |
 | **trading**  | — | 5 | — | — | — | 5 | 18 | 3 | — | 31 |
 | **stock**    | — | 9 (동시성 포함) | — | — | — | 3 | 11 | 5 | — | 28 |
-| **합계** | 17 | 18 | 11 | 18 | 4 | 11 | 29 | 8 | 8 | **124** |
+| **합계** | 17 | 19 | 11 | 18 | 4 | 11 | 29 | 8 | 9 | **126** |
 
-총 **124개 ADR**.
+총 **126개 ADR**.
 
 ---
 
@@ -155,6 +155,8 @@
 | 2026-11-30 | common/analytics | [0003 GTM {{Page URL}} 이벤트 태그 삭제 + 업무 이벤트 13종 매핑](common/analytics/0003-gtm-business-event-mapping.md) | 이벤트 이름 2,265종(URL)·전체의 30% 쓰레기, 코드의 dataLayer 이벤트는 GA4 도착 0건 |
 | 2026-11-30 | common/i18n | [0004 HTML 페이지 `Accept-Language` 자동 전환 중단(`/api/**` 한정 유지)](common/i18n/0004-cookie-only-locale-for-html-pages.md) | AdSense 재심사 전 감사 — `Accept-Language: en-US` 로 베어 한국어 canonical URL 접속 시 `noindex`·`?lang=en` canonical 반환 결함 해소, `Vary: Cookie` 축소 (0001 부분 대체) |
 | 2026-11-30 | common/seo | [0018 AdSense 소유권 메타 분리 · `/runners` robots 차단 · 홈 `/guides`·`/use-cases` 연결](common/seo/0018-adsense-meta-runners-disallow-and-home-guide-links.md) | AdSense 재심사 전 감사 — `adsbygoogle.js` 미로드 유지하며 `google-adsense-account` 메타 추가, 비관련 `/runners` 크롤 차단(0005 정련), 홈 본문에서 정선 가이드·활용 사례 허브 연결 |
+| 2026-12-02 | common/security | [0008 미지 공개 경로(GET/HEAD) 404 응답 및 비읽기 요청 fail-closed 유지](common/security/0008-public-get-404-for-unknown-paths.md) | 전수 원점 감사 — 미지 2·4+세그먼트 GET 경로가 `/login` 302 로 새던 문제 해소, `/me/**` 명시 및 비읽기 메서드 `authenticated()` 유지 |
+| 2026-12-02 | common/infrastructure | [0005 운영 기본값 Thymeleaf 캐시 ON · Hibernate SQL/디버그 로그 OFF 전환](common/infrastructure/0005-production-safe-thymeleaf-cache-and-sql-logging.md) | 전수 원점 감사 — 운영 `application.yaml` 의 개발용 `thymeleaf.cache=false`·`show-sql=true`·`DEBUG` 로 인한 TTFB·I/O 저하 해소(환경변수 오버라이드) |
 
 ---
 
@@ -163,8 +165,8 @@
 - [common/seo/](common/seo/) — 18 ADRs
 - [common/i18n/](common/i18n/) — 4 ADRs
 - [common/error-handling/](common/error-handling/) — 1 ADR
-- [common/security/](common/security/) — 7 ADRs
-- [common/infrastructure/](common/infrastructure/) — 4 ADRs
+- [common/security/](common/security/) — 8 ADRs
+- [common/infrastructure/](common/infrastructure/) — 5 ADRs
 - [common/analytics/](common/analytics/) — 3 ADRs
 - [datedate/domain/](datedate/domain/) — 15 ADRs
 - [datedate/frontend/](datedate/frontend/) — 4 ADRs

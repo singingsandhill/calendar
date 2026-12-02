@@ -43,6 +43,9 @@ class DateDiffPageRenderingTest {
         // 관련 콘텐츠 내부 링크 확장
         assertThat(html).contains("href=\"/guides/how-to-pick-a-date\"");
         assertThat(html).contains("href=\"/guides/wedding-invitation-gathering\"");
+        // [start, end) 반열린 구간을 엑셀 NETWORKDAYS(양끝 포함)와 동일하다고 오기하지 않는다
+        assertThat(html).doesNotContain("NETWORKDAYS</code> 함수와 동일한 셈법")
+                .contains("NETWORKDAYS");
     }
 
     @Test
@@ -57,5 +60,7 @@ class DateDiffPageRenderingTest {
         assertThat(html).contains("2026-09-24");
         assertThat(html).doesNotContain("does not have a holiday calendar");
         assertThat(html).contains("href=\"/guides/how-to-pick-a-date?lang=en\"");
+        assertThat(html).doesNotContain("same convention as Excel")
+                .contains("NETWORKDAYS");
     }
 }

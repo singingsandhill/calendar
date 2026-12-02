@@ -46,7 +46,7 @@ public class SecurityConfig {
                 // /recap/share/** permitAll 은 /recap/** hasRole 보다 먼저 — 공유 링크는 무인증 공개.
                 .requestMatchers("/recap/share/**").permitAll()
                 .requestMatchers("/login", "/oauth2/**", "/login/oauth2/**").permitAll()
-                .requestMatchers("/me", "/recap", "/recap/**", "/api/me/**").hasRole("USER")
+                .requestMatchers("/me", "/me/**", "/recap", "/recap/**", "/api/me/**").hasRole("USER")
 
                 // 기존 앱 경로 - 모두 허용
                 .requestMatchers("/", "/start", "/index.html", "/privacy-policy", "/about").permitAll()
@@ -82,9 +82,11 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health", "/actuator/health/deploy").permitAll()
                 .requestMatchers("/actuator/**").denyAll()
 
-                // 기존 동적 경로 (owner 페이지 등)
-                .requestMatchers("/*").permitAll()
-                .requestMatchers("/*/*/*").permitAll()
+                // 공개 읽기(GET/HEAD)는 미지 경로(2·4+세그먼트 등)도 /login 302 대신 Spring MVC 404 를 반환하도록 허용 (ADR common/security/0008).
+                // 모든 보호 네임스페이스(/trading**, /stock**, /runners/admin**, /me**, /recap**, /api/me**, /actuator**)는
+                // 위 규칙에서 먼저 차단되며, 비읽기 메서드(POST/PUT/PATCH/DELETE)는 아래 anyRequest().authenticated() 로 fail-closed 유지.
+                .requestMatchers(HttpMethod.GET, "/**").permitAll()
+                .requestMatchers(HttpMethod.HEAD, "/**").permitAll()
 
                 .anyRequest().authenticated()
             )

@@ -117,6 +117,10 @@ class ScheduleDescriptionRenderingTest {
 
         assertThat(section(html)).contains("Edit");
         assertThat(html).doesNotContain("??schedule.description");
+        assertThat(html)
+                .as("EN 일정 페이지 온보딩 배너는 하드코딩 한글 aria-label 이 아니라 영문 Usage guide 를 사용한다")
+                .doesNotContain("aria-label=\"사용 안내\"")
+                .contains("aria-label=\"Usage guide\"");
     }
 
     @Test

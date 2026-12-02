@@ -124,4 +124,30 @@ class DatedateAuthSecurityTest {
                         .with(oauth2Login().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("미인증 /me/** 하위 경로 접근도 /login 으로 리다이렉트된다")
+    void unauthenticatedMeSubpathRedirectsToUserLogin() throws Exception {
+        mockMvc.perform(get("/me/settings"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/**/login"));
+    }
+
+    @Test
+    @DisplayName("미지 2세그먼트·4세그먼트 이상 공개 GET 경로는 /login 302 대신 HTTP 404 를 반환한다 (ADR common/security/0008)")
+    void unknownPublicGetPathsReturn404InsteadOfLoginRedirect() throws Exception {
+        for (String path : java.util.List.of("/blog/post", "/.well-known/security.txt", "/en/guide", "/a/b/c/d")) {
+            mockMvc.perform(get(path))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
+    @DisplayName("미지 경로의 비읽기 메서드(POST)는 여전히 인증을 요구한다 (fail-closed 유지)")
+    void unknownMutatingPathRemainsFailClosed() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/unknown/two-seg")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/**/login"));
+    }
 }

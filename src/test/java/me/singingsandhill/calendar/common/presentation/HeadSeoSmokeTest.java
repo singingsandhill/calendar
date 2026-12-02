@@ -150,23 +150,30 @@ class HeadSeoSmokeTest {
     }
 
     @org.junit.jupiter.api.Test
-    @org.junit.jupiter.api.DisplayName("영문 코어 페이지에서 KO 단독 콘텐츠(?lang=en, noindex) 링크는 rel=nofollow 를 붙이고 한국어 페이지는 붙이지 않는다")
+    @org.junit.jupiter.api.DisplayName("영문 코어 6페이지 전체에서 KO 단독 콘텐츠(?lang=en, noindex) 링크는 모두 rel=nofollow 를 붙이고 한국어 페이지는 붙이지 않는다")
     void englishCorePagesMarkKoOnlyContentLinksNofollow() throws Exception {
-        String enHome = mockMvc.perform(get("/").param("lang", "en"))
-                .andReturn().getResponse().getContentAsString();
-        for (String target : java.util.List.of(
-                "/guides?lang=en",
-                "/insights/trends?lang=en",
-                "/tools/date-diff?lang=en",
-                "/use-cases?lang=en",
-                "/use-cases/friend-meetup?lang=en",
-                "/guides/how-to-pick-a-date?lang=en")) {
-            java.util.regex.Matcher m = java.util.regex.Pattern
-                    .compile("<a\\s+[^>]*href=\"" + java.util.regex.Pattern.quote(target) + "\"[^>]*>")
-                    .matcher(enHome);
-            assertThat(m.find()).as("EN home should contain link to %s", target).isTrue();
-            assertThat(m.group()).as("EN link to noindex %s should carry rel=nofollow", target)
-                    .contains("rel=\"nofollow\"");
+        java.util.List<String> koOnlyPrefixes = java.util.List.of(
+                "/guides", "/use-cases", "/tools/date-diff", "/insights/trends");
+        java.util.regex.Pattern anchorPattern = java.util.regex.Pattern.compile("<a\\s+[^>]*href=\"([^\"]+)\"[^>]*>");
+
+        for (String corePath : java.util.List.of("/", "/guide", "/about", "/faq", "/privacy", "/terms")) {
+            String enHtml = mockMvc.perform(get(corePath).param("lang", "en"))
+                    .andReturn().getResponse().getContentAsString();
+            java.util.regex.Matcher m = anchorPattern.matcher(enHtml);
+            int checked = 0;
+            while (m.find()) {
+                String href = m.group(1);
+                String pathOnly = href.split("[?#]")[0];
+                boolean isKoOnly = koOnlyPrefixes.stream()
+                        .anyMatch(pref -> pathOnly.equals(pref) || pathOnly.startsWith(pref + "/"));
+                if (isKoOnly) {
+                    assertThat(m.group(0))
+                            .as("EN %s link to noindex %s must carry rel=nofollow", corePath, href)
+                            .contains("rel=\"nofollow\"");
+                    checked++;
+                }
+            }
+            assertThat(checked).as("EN %s should have checked KO-only links", corePath).isGreaterThan(0);
         }
 
         String koHome = mockMvc.perform(get("/"))
@@ -179,5 +186,23 @@ class HeadSeoSmokeTest {
             assertThat(m.group()).as("KO canonical link to %s must not carry rel=nofollow", target)
                     .doesNotContain("nofollow");
         }
+    }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("EN /insights/trends 부제는 숨겨진 인기 장소·메뉴를 약속하지 않으며, ad-slot 은 하드코딩 한글 aria-label 이 없다")
+    void englishInsightsSubtitleAndAdSlotLocalization() throws Exception {
+        String enTrends = mockMvc.perform(get("/insights/trends").param("lang", "en"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(enTrends)
+                .doesNotContain("most popular venues and menus")
+                .contains("usage statistics");
+
+        String adSlotTemplate = new String(
+                new org.springframework.core.io.ClassPathResource("templates/fragments/ad-slot.html")
+                        .getInputStream().readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(adSlotTemplate)
+                .doesNotContain("aria-label=\"광고\"")
+                .contains("aria-label=#{ad.aria.label}");
     }
 }

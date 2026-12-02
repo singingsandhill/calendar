@@ -69,14 +69,16 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    # 운영 기본값 OFF (ADR common/infrastructure/0005) — 로컬 개발은 .env 에 JPA_SHOW_SQL=true.
+    show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
-        format_sql: true
+        format_sql: ${JPA_FORMAT_SQL:false}
     open-in-view: false
 
   thymeleaf:
-    cache: false
+    # 운영 기본값 ON (ADR common/infrastructure/0005) — 매 요청 템플릿 재파싱 방지. 로컬은 THYMELEAF_CACHE=false.
+    cache: ${THYMELEAF_CACHE:true}
     prefix: classpath:/templates/
     suffix: .html
 
@@ -180,8 +182,10 @@ runner:
 
 logging:
   level:
-    me.singingsandhill.calendar: DEBUG
-    org.hibernate.SQL: DEBUG
+    # 운영 기본값 INFO/WARN (ADR common/infrastructure/0005) — stock.trade(INFO)·trading(DEBUG) 전용 로거는 logback-spring.xml 유지.
+    me.singingsandhill.calendar: ${APP_LOG_LEVEL:INFO}
+    org.hibernate.SQL: ${SQL_LOG_LEVEL:WARN}
+    org.hibernate.orm.jdbc.bind: ${SQL_BIND_LOG_LEVEL:WARN}
   # NOTE: logback-spring.xml 가 파일 회전(KST 기준)과 거래 이벤트 분리(stock-events.log)를 담당.
   # logging.file.name 은 더 이상 사용하지 않는다 (이전: logs/stock-trading.log).
 
