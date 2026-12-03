@@ -60,9 +60,9 @@
             <p th:text="#{guides.article.wedding-invitation-gathering.s3.p3}">p3</p>
             <figure class="guide-shot">
                 <img class="guide-shot-img"
-                     th:src="@{'/image/guide/' + ${#locale.language == 'en' ? 'en' : 'ko'} + '/step2.webp'}"
-                     th:alt="#{guide.step2.imgAlt}"
-                     th:width="#{guide.screenshot.width}" th:height="#{guide.step2.imgHeight}"
+                     th:src="@{'/image/guide/' + ${#locale.language == 'en' ? 'en' : 'ko'} + '/step2-description.webp'}"
+                     th:alt="#{guides.article.wedding-invitation-gathering.shot1.imgAlt}"
+                     th:width="#{guide.screenshot.width}" th:height="#{guides.article.wedding-invitation-gathering.shot1.imgHeight}"
                      loading="lazy" decoding="async">
                 <figcaption th:text="#{guides.article.wedding-invitation-gathering.shot1.caption}">예시 화면</figcaption>
             </figure>

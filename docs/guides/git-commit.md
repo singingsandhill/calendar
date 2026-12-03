@@ -1075,9 +1075,48 @@ git commit -m "fix(analytics): ScheduleSnapshotReaderTest 장소 연속 투표�
 # 검증: RED 14건 선확인 -> 대상 14클래스 152테스트 GREEN -> 전체 스위트(./gradlew cleanTest test --no-daemon) 187클래스 1,191테스트 failures 0 errors 0 skipped 0.
 # 문서: ADR common/security/0008, common/infrastructure/0005 신설, docs/adr/README.md(124->126), CLAUDE.md, common/CLAUDE.md 동기화.
 
-# Commit 233 — fix(seo,security,config): AdSense 개인정보 필수 고지·사실 오류·EN 위생 정정 + 미지 GET 404 + 운영 캐시/SQL 로그 기본값 전환 (ADR common/security/0008, common/infrastructure/0005)
+# Commit 233 — ✅ DONE() fix(seo,security,config): AdSense 개인정보 필수 고지·사실 오류·EN 위생 정정 + 미지 GET 404 + 운영 캐시/SQL 로그 기본값 전환 (ADR common/security/0008, common/infrastructure/0005)
 git add .env.example CLAUDE.md docs/adr/README.md docs/adr/common/infrastructure/0005-production-safe-thymeleaf-cache-and-sql-logging.md docs/adr/common/security/0008-public-get-404-for-unknown-paths.md docs/guides/git-commit.md src/main/java/me/singingsandhill/calendar/common/CLAUDE.md src/main/java/me/singingsandhill/calendar/common/infrastructure/config/SecurityConfig.java src/main/java/me/singingsandhill/calendar/datedate/application/service/SeoService.java src/main/resources/application.yaml src/main/resources/messages.properties src/main/resources/messages_en.properties src/main/resources/templates/about.html src/main/resources/templates/fragments/ad-slot.html src/main/resources/templates/fragments/footer.html src/main/resources/templates/guide.html src/main/resources/templates/privacy.html src/main/resources/templates/schedule/view.html src/main/resources/templates/terms.html src/test/java/me/singingsandhill/calendar/common/infrastructure/config/ProductionConfigDefaultsTest.java src/test/java/me/singingsandhill/calendar/common/presentation/HeadSeoSmokeTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/DatedateAuthSecurityTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/DateDiffPageRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/GuidesLocaleRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/PolicyPagesLocaleRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/ScheduleDescriptionRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/UseCaseLocaleRenderingTest.java
 git commit -m "fix(seo,security,config): AdSense 개인정보 필수 고지·사실 오류·EN 위생 정정 + 미지 GET 404 + 운영 캐시/SQL 로그 기본값 전환 (ADR common/security/0008, common/infrastructure/0005)" -m "근거(2026-12-02 원점 전수 재검토): 1) /privacy 4조 Google AdSense 필수 고지(제3자 공급업체·다른 웹사이트·파트너·aboutads.info 거부) 및 localStorage(dd_owned_schedules, datedate.onboarding.dismissed)·CSRF 세션 쿠키 고지 보완. 2) 전역 피드백 Google Forms 링크에서 ?usp=publish-editor 제거. 3) /tools/date-diff 엑셀 NETWORKDAYS 오기 및 가이드·활용 사례·FAQ·사용가이드의 실제 앱 동작 모순 6건 정정. 4) 색인 대상 /guide?lang=en 내 noindex EN 링크 4건 rel=nofollow 누락 및 ad-slot·schedule/view 하드코딩 한글 aria-label 누출 수정. 5) SecurityConfig 미지 2·4+세그먼트 GET 경로 /login 302 리다이렉트를 HTTP 404 로 전환(/me/** 명시·비읽기 메서드 fail-closed 유지, ADR common/security/0008). 6) application.yaml 운영 기본값을 thymeleaf.cache=true·show-sql=false·format_sql=false·INFO/WARN 로그로 전환(환경변수 오버라이드, adsense.client 빈 값 유지, ADR common/infrastructure/0005). 7) 가이드 스냅샷 수치 기준일 통일 및 EN /insights/trends 부제·메타 정합화. 검증: RED 14건 -> 대상 14클래스 152테스트 GREEN -> 전체 스위트(cleanTest test) 187클래스 1,191테스트 0실패. 문서: ADR 2건 신설(총 126개), README·CLAUDE.md 동기화."
 
+# =====================================================================
+# 가이드 스크린샷 — step4 인원 배지 겹침 재촬영 + 청첩장 기사 캡션-이미지 정합 (2026-12-02)
+# =====================================================================
+# 배경(외부 감사 피드백 '시각적 파손 High' 2건, 이미지 육안 확인으로 둘 다 사실):
+#   1) ko·en step4.webp 에서 인원 배지(3·5·4)가 달력 날짜 7·14·21 숫자를 가렸다. 노출 4곳: /guide,
+#      /guides/how-to-pick-a-date, /guides/calendar-vs-poll-comparison, /guides/last-minute-cancellation-etiquette.
+#      원인: 스크린샷은 f2cc625(10-16, Commit 199) 촬영, 배지를 셀 모서리 바깥으로 빼는 수정은 3975600(10-25)
+#      — 서비스 UI 는 이미 고쳐졌고 이미지만 옛 화면.
+#   2) wedding-invitation-gathering.html 3절 figure 가 /guide 2단계 이미지(step2.webp — 빈 '일정이 아직 생성되지
+#      않았어요' 화면)를 재사용해, 캡션 shot1.caption(그룹별 일정·설명란 500자에 지역·안내)과 내용이 달랐다.
+# 수정:
+#   - static/image/guide/{ko,en}/step4.webp 재촬영(780x1280 — guide.step4.imgHeight 1280 그대로라 4곳 템플릿 무변경).
+#   - static/image/guide/{ko,en}/step2-description.webp 신설: 설명이 채워진 그룹 일정 상단(.schedule-header + #scheduleDescription),
+#     예시 페이지 ID univ-friends(기사 본문 예시와 같음) / en college-crew, 780x800 / 780x903. 파일명은
+#     GuidesLocaleRenderingTest 의 /image/guide/ko/step 접두 단언을 그대로 통과하도록 2단계(일정 생성·설명 500자) 파생명으로 둠.
+#   - wedding-invitation-gathering.html: src -> step2-description.webp, alt·height 를 기사 전용 키로.
+#   - messages*.properties: guides.article.wedding-invitation-gathering.shot1.imgAlt / .imgHeight(ko 800, en 903) 추가.
+#     캡션은 새 이미지와 맞아 유지. (이 4줄은 작업 트리 공존으로 Commit 233 8f62379 에 이미 커밋됨 — 아래 주의)
+# 재촬영 절차(Commit 199 와 같은 조건 — 390x844 모바일, DPR 2, 요소 영역 + 세로 8px 여백, 폭 390 고정 = 780px, WebP q80):
+#   이번엔 클라우드 작업 공간에서 Maven Central·Gradle 배포가 막혀 gradlew 를 못 써서, build/libs 의 fat jar(8월 빌드)
+#   BOOT-INF/lib 를 클래스패스로 HEAD 소스를 javac 컴파일 -> test 프로필(H2 메모리)로 앱 기동 -> 하네스 전용 ApplicationRunner 가
+#   Commit 199 프로브와 같은 시드(college-friends·team-dinner 2026-11, 5명, 14일 5명·21일 4명 겹침) + 청첩장 그룹 일정 2개를 넣고
+#   -> 헤드리스 Chrome CDP 캡처. 그 사이 추가된 의존성은 actuator 뿐이고 main 코드가 import 하지 않아 컴파일 무영향.
+#   jsdelivr·Google Fonts 는 npm 동일 폰트(pretendard@1.3.9, @fontsource/noto-serif-kr)로 대체, en 세리프 Georgia 는 메트릭 호환
+#   Gelasio 로 대체. 같은 방식으로 다시 찍은 step3 가 기존 이미지와 폰트·레이아웃 일치(색만 10-25 토큰 변경분 차이)함을 확인.
+#   주의: step4 영역은 이제 .participant-section + .calendar-container 합집합 — 달력이 참여자 섹션 밖으로 분리돼 있다.
+# 검증: 하네스 앱에서 /guide, 청첩장 기사 ko·en, step4 사용 기사 3곳 렌더 -> 새 이미지 200 image/webp, img width 780·height·alt 확인,
+#   청첩장 기사 figure 캡처로 캡션-이미지 일치 육안 확인. 본 세션은 ./gradlew test 를 돌리지 못했다(위 네트워크 제약).
+#   참고: Commit 233 세션의 전체 스위트(build/test-results 22:55 KST, 본 변경 반영 이후 시각)에서 GuidesLocaleRenderingTest 29건·
+#   GuidePageRenderingTest 5건 failures 0 — 본 변경이 작업 트리에 있던 상태의 결과다.
+# 주의(흡수): messages.properties·messages_en.properties 의 imgAlt·imgHeight 2키씩은 Commit 233(8f62379)이 파일째 커밋해 이미 HEAD 에 있다
+#   — 234 의 git add 에서 제외. 그래서 현재 HEAD 에는 아직 아무 템플릿도 참조하지 않는 키 4줄이 있고, 234 가 그 참조를 채운다(무해).
+#   234 는 단독 커밋 가능.
+# ADR 없음 — 스크린샷 교체와 이미지 참조 변경은 결정 변경이 아니다. CLAUDE.md 무변경(/guide step{1..6} 규칙 그대로).
+# 범위 밖(보고만): GuideSlugs 의 wedding-invitation-gathering 등 modified 는 갱신하지 않았다(본문 텍스트 무변경, 이미지만 교체) —
+#   이미지 교체도 기사 수정으로 볼지는 판단 필요. step1·2·3·5·6 도 10-25 색 토큰 변경(#3498db -> #1f6fa8) 이전 화면이라 버튼 색이
+#   현재와 조금 다르다(파손은 아님). build/_xfer/ 에 전송용 임시 아카이브가 남아 있다(build/ 는 gitignore, clean 시 삭제).
 
-
+# Commit 234 — fix(guides): step4 스크린샷 인원 배지 겹침 재촬영 + 청첩장 기사 이미지를 설명란 화면으로 교체(캡션 정합) — 마지막 커밋(git-commit.md 포함)
+git add src/main/resources/static/image/guide/ko/step4.webp src/main/resources/static/image/guide/en/step4.webp src/main/resources/static/image/guide/ko/step2-description.webp src/main/resources/static/image/guide/en/step2-description.webp src/main/resources/templates/guides/wedding-invitation-gathering.html docs/guides/git-commit.md
+git commit -m "fix(guides): step4 스크린샷 인원 배지 겹침 재촬영 + 청첩장 기사 이미지를 설명란 화면으로 교체(캡션 정합)" -m "증상: ko·en step4.webp 에서 인원 배지(3·5·4)가 달력 날짜 7·14·21 숫자를 가려 깨져 보였다(/guide 와 가이드 기사 3곳 노출). 원인: 스크린샷은 f2cc625(10-16) 촬영이고 배지를 셀 모서리 바깥으로 빼는 수정은 3975600(10-25) 이라 이미지만 옛 UI 로 남았다. 또 /guides/wedding-invitation-gathering 3절 figure 가 /guide 2단계 이미지(빈 일정 생성 전 화면)를 재사용해 캡션(그룹별 일정·설명란 500자에 지역·안내)과 내용이 달랐다. 수정: step4.webp ko·en 을 현재 UI 로 재촬영(780x1280, guide.step4.imgHeight 그대로라 템플릿 4곳 무변경). 설명이 채워진 그룹 일정 상단(.schedule-header + #scheduleDescription, 예시 ID univ-friends / college-crew)을 step2-description.webp ko·en(780x800 / 780x903)으로 새로 찍어 청첩장 기사가 쓰게 하고, alt·height 는 기사 전용 키 guides.article.wedding-invitation-gathering.shot1.imgAlt/imgHeight(키 추가분은 8f62379 에 먼저 커밋됨). 캡션은 새 이미지와 맞아 유지. 촬영 조건은 Commit 199 와 같다(390x844, DPR 2, 폭 780, WebP q80, 같은 예시 시드). gradlew 를 쓸 수 없는 환경이라 build/libs fat jar 의 라이브러리로 HEAD 소스를 컴파일해 test 프로필로 띄운 앱을 헤드리스 Chrome CDP 로 찍었고, 웹폰트는 npm 동일 폰트로 대체했다(재촬영 step3 가 기존 이미지와 폰트·레이아웃 일치). 검증: 하네스 앱에서 /guide·청첩장 기사 ko/en·step4 사용 기사 3곳의 새 이미지 200 image/webp, img width·height·alt 확인, 캡션-이미지 일치 육안 확인. 본 작업에서 ./gradlew test 는 미실행 — 같은 작업 트리에서 돈 Commit 233 의 전체 스위트에서 GuidesLocaleRenderingTest 29건·GuidePageRenderingTest 5건 0실패. ADR 없음, CLAUDE.md 무변경."
