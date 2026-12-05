@@ -10,6 +10,7 @@ COMPOSE=(docker compose --project-directory "$APP_DIR" -f "$APP_DIR/compose.yaml
 IMAGE="ghcr.io/singingsandhill/calendar"
 HEALTH_URL="http://127.0.0.1:8081/actuator/health/deploy"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-900}"   # 실측(2026-10-17): 컨테이너 첫 기동 303s, 구 직접실행 184~259s·부하 시 810s. 크래시는 즉시 실패하므로 느린 부팅의 상한
+EDGE_TIMEOUT="${EDGE_TIMEOUT:-180}"       # 실측(2026-12-01): health UP 직후 첫 GET / 가 25s+(워밍업), 이후 3~5s — 회당 30s 로 기한 안 재시도
 DOMAIN="datedate.site"
 
 log() { echo "[deploy $(date -u +%H:%M:%SZ)] $*"; }
@@ -77,17 +78,26 @@ health_gate() {  # 상태 기반: 컨테이너 사망은 즉시 실패, 아니�
   log "health gate: timeout ${HEALTH_TIMEOUT}s"; return 1
 }
 
-edge_gate() {  # nginx 경유 검증 — 앱만 살아있고 사이트가 죽은 상태(DNS 캐싱류)를 성공으로 오보하지 않게
-  local code
-  code=$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 10 \
-         --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" || echo 000)
-  if [[ "$code" != "200" ]]; then log "edge gate: GET / via nginx returned $code"; return 1; fi
-  # X-Forwarded-Proto 계약 (카카오 KOE006): 보호 경로 리다이렉트가 https 로 나가는지
-  local loc
-  loc=$(curl -ksS -o /dev/null -w '%{redirect_url}' --max-time 10 \
-        --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/trading" || echo "")
-  if [[ "$loc" != https://* ]]; then log "edge gate: /trading redirect is '$loc' (X-Forwarded-Proto broken?)"; return 1; fi
-  return 0
+edge_gate() {  # nginx 경유 검증 — 앱만 살아있고 사이트가 죽은 상태(DNS 캐싱류)를 성공으로 오보하지 않게.
+  # 단발 10s 였을 때 health UP 직후 워밍업 중인 첫 GET / 가 시간 초과 → 정상 이미지를 롤백, 구 이미지도 같은 이유로
+  # 실패해 exit 4 (2026-12-01). 기한(EDGE_TIMEOUT) 안에서 두 검사를 함께 재시도한다.
+  local deadline=$(( $(date +%s) + EDGE_TIMEOUT ))
+  local code="" loc=""
+  while (( $(date +%s) < deadline )); do
+    code=$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 30 \
+           --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" || true)
+    if [[ "$code" == "200" ]]; then
+      # X-Forwarded-Proto 계약 (카카오 KOE006): 보호 경로 리다이렉트가 https 로 나가는지
+      loc=$(curl -ksS -o /dev/null -w '%{redirect_url}' --max-time 30 \
+            --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/trading" || true)
+      if [[ "$loc" == https://* ]]; then return 0; fi
+      log "edge gate: /trading redirect is '$loc' (X-Forwarded-Proto broken?) — retrying"
+    else
+      log "edge gate: GET / via nginx returned ${code:-none} — retrying"
+    fi
+    sleep 5
+  done
+  log "edge gate: timeout ${EDGE_TIMEOUT}s (last GET / ${code:-none}, /trading '${loc}')"; return 1
 }
 
 start_app() {  # $1 = image ref
