@@ -1019,7 +1019,7 @@ git commit -m "feat(analytics): GA4 BigQuery 샌드박스 파이프라인 — �
 #   전체 스위트(./gradlew cleanTest compileJava test --no-daemon) 186클래스 1,182테스트 중 기존/본 작업 182클래스 1,166테스트 0실패
 #   (Commit 230 fb85160 의 ScheduleSnapshotReaderTest:79 1건만 별도 실패 — 범위 외라 미수정).
 
-# Commit 231 — fix(seo,i18n): HTML Accept-Language 차단(/api/** 유지), AdSense 소유권 메타 분리, /runners robots 차단, 홈·허브·FAQ·약관·바이라인 마감 패치 (ADR common/i18n/0004, common/seo/0018)
+# Commit 231 — ✅ DONE() fix(seo,i18n): HTML Accept-Language 차단(/api/** 유지), AdSense 소유권 메타 분리, /runners robots 차단, 홈·허브·FAQ·약관·바이라인 마감 패치 (ADR common/i18n/0004, common/seo/0018)
 git add src/main/java/me/singingsandhill/calendar/common/infrastructure/config/CookieThenAcceptLanguageLocaleResolver.java src/main/java/me/singingsandhill/calendar/common/infrastructure/config/WebConfig.java src/main/java/me/singingsandhill/calendar/common/presentation/controller/StaticResourceController.java src/main/java/me/singingsandhill/calendar/datedate/application/service/SeoService.java src/main/resources/templates/fragments/head.html src/main/resources/templates/fragments/header.html src/main/resources/templates/fragments/footer.html src/main/resources/static/robots.txt src/main/resources/templates/index.html src/main/resources/static/css/style.css src/main/resources/templates/privacy.html src/main/resources/templates/terms.html src/main/resources/templates/faq.html src/main/resources/templates/guide.html src/main/resources/templates/use-cases/index.html src/main/resources/templates/guides/how-to-pick-a-date.html src/main/resources/templates/guides/scheduling-methods-compared.html src/main/resources/templates/guides/wedding-invitation-gathering.html src/main/resources/templates/guides/calendar-vs-poll-comparison.html src/main/resources/templates/guides/last-minute-cancellation-etiquette.html src/main/resources/templates/runners/fragments/footer.html src/main/resources/messages.properties src/main/resources/messages_en.properties src/test/java/me/singingsandhill/calendar/common/infrastructure/config/CookieThenAcceptLanguageLocaleResolverTest.java src/test/java/me/singingsandhill/calendar/common/infrastructure/config/PublicSeoCacheHeadersTest.java src/test/java/me/singingsandhill/calendar/common/presentation/HeadSeoSmokeTest.java src/test/java/me/singingsandhill/calendar/common/presentation/controller/SitemapEndpointTest.java src/test/java/me/singingsandhill/calendar/datedate/application/service/SeoServiceI18nTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/GuidesLocaleRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/HomeControllerTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/PolicyPagesLocaleRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/UseCaseLocaleRenderingTest.java docs/adr/common/i18n/0004-cookie-only-locale-for-html-pages.md docs/adr/common/i18n/0001-cookie-then-accept-language-resolver.md docs/adr/common/seo/0018-adsense-meta-runners-disallow-and-home-guide-links.md docs/adr/common/seo/0005-robots-disallow-narrowing.md src/main/java/me/singingsandhill/calendar/common/CLAUDE.md
 git commit -m "fix(seo,i18n): HTML Accept-Language 차단(/api/** 유지), AdSense 소유권 메타 분리, /runners robots 차단, 홈·허브·FAQ·약관·바이라인 마감 패치 (ADR common/i18n/0004, common/seo/0018)" -m "근거(5차 AdSense 재심사 배포 전 감사): 1) CookieThenAcceptLanguageLocaleResolver 가 HTML 요청에도 Accept-Language 를 적용해 en-US 브라우저/심사 크롤러가 베어 한국어 canonical URL(/guides/*, /use-cases/*, /tools/date-diff 등) 방문 시 Phase 2-A 와 충돌하며 noindex, follow + ?lang=en canonical 을 반환하던 치명 결함. 2) adsense.client 비활성(adsbygoogle.js 미로드) 중 HTML 소유권 메타(google-adsense-account) 부재. 3) /runners 실명 페이지 크롤 허용 및 불필요한 Crawl-delay: 1. 4) 홈 <main> 에 /guides 카드와 /use-cases 허브 링크 부재, 영문 코어 6페이지에서 noindex 영문 콘텐츠로 향하는 링크 nofollow 누락. 5) /faq 8문항(865자·홈 중복), /use-cases 허브 148자 얇은 구성, /privacy lang 쿠키 및 /terms 이메일·카카오 로그인/리캡 조항 누락, 가이드 바이라인·author.url /about 미연결 및 2,877 수치 기준일 미표기. 구현: 1) CookieThenAcceptLanguageLocaleResolver 에서 Accept-Language 폴백을 /api/** 한정으로 좁히고 WebConfig·StaticResourceController Vary 헤더를 Cookie 로 축소. 2) fragments/head.html 에 seo.google-adsense-account 조건부 메타 태그 출력(adsense.client 빈 값 유지, adsbygoogle.js 미로드). 3) static/robots.txt 에 Disallow: /runners 추가 및 Crawl-delay: 1 제거. 4) index.html 시나리오 하단 /use-cases 허브 링크(.section-more) + 정선 가이드 5편 섹션(.home-guides-section) 추가, header/footer/index 에서 en 로케일일 때 KO 단독 경로(/guides*, /use-cases*, /tools/date-diff, /insights/trends)에 rel=nofollow 적용. 5) faq.html 및 SeoService.getFaqSeo() 를 실사용 심화 14문항(시간 투표·설명·카카오 로그인·연간 리캡·ICS·대규모/비공개)으로 확장·JSON-LD 동기화, use-cases/index.html 에 5유형 비교표(.use-case-compare-table)와 /guides 링크 추가. 6) privacy.html 에 lang 쿠키 고지(item4), terms.html 에 운영자 이메일(cheongyakplanet@gmail.com)·카카오 로그인/리캡 조항(item4) 추가 및 2026-11-30 동기화, 2025 구식 예시 ID 를 2026 으로 갱신. 7) 가이드 5편 바이라인 저자(.guides-byline-author)와 SeoService Article author.url 을 /about 으로 연결하고 2,877 수치 인용에 2026년 11월 기준 시점 명시. 검증: Phase 3.5 RED 16건 + 마감 패치 RED 10건 선확인 -> 대상 11클래스 128테스트 GREEN -> 전체 스위트 186클래스 1,182테스트 중 기존/본 작업 182클래스 1,166테스트 0실패(별도 Commit 230 fb85160 의 ScheduleSnapshotReaderTest:79 1건만 실패). 문서: ADR common/i18n/0004·common/seo/0018 신설, 0001·0005 상태 갱신, common/CLAUDE.md 동기화."
 
@@ -1043,8 +1043,80 @@ git commit -m "fix(seo,i18n): HTML Accept-Language 차단(/api/** 유지), AdSen
 #   전체 스위트(gradlew cleanTest test, 작업 트리 = 230 커밋 + 231·232 미커밋 상태) 186클래스 1,182테스트 0실패.
 # 주의: 배치의 마지막 커밋이라 docs/guides/git-commit.md 소유권을 Commit 231 에서 옮겨 왔다(231 의 git add 에서 제거). 231 다음에 실행한다.
 
-# Commit 232 — fix(analytics): ScheduleSnapshotReaderTest 장소 연속 투표를 요청별 영속성 컨텍스트로 분리 — CI 실패 해소 — 마지막 커밋(git-commit.md 포함)
+# Commit 232 — ✅ DONE() fix(analytics): ScheduleSnapshotReaderTest 장소 연속 투표를 요청별 영속성 컨텍스트로 분리 — CI 실패 해소 — 마지막 커밋(git-commit.md 포함)
 git add src/test/java/me/singingsandhill/calendar/datedate/infrastructure/warehouse/ScheduleSnapshotReaderTest.java docs/guides/git-commit.md
 git commit -m "fix(analytics): ScheduleSnapshotReaderTest 장소 연속 투표를 요청별 영속성 컨텍스트로 분리 — CI 실패 해소" -m "증상: Commit 230(fb85160) 의 ScheduleSnapshotReaderTest.countsChildrenPerSchedule 가 :79 locationVoteCount 기대 2 / 실제 3 으로 실패해 CI 빌드가 막힌다. 원인: 테스트가 같은 영속성 컨텍스트에서 flush 없이 장소 투표 2건을 연속 실행했다 — LocationRepositoryAdapter.save 의 표 재구성(clear + 재추가)이 아직 flush 안 된 첫 표를 한 번 더 저장한다. 임시 진단 테스트 실측: 요청별 컨텍스트 2행, 사이에 flush 만 2행, 같은 컨텍스트 무flush 3행(첫 표 중복). 운영은 요청당 vote 1회 + @Transactional + open-in-view false 라 투표마다 컨텍스트가 분리돼 발생하지 않는다. 수정: 두 투표 사이에 newRequest()(flush + clear) 1줄과 이유 주석 — 테스트가 밝힌 요청별 컨텍스트 전제와 일치. 프로덕션 코드 무변경. 같은 clear+재추가 패턴이 Location·Menu·TimeSlot 어댑터에 있으나 한 트랜잭션 2표 호출처가 없어 손대지 않았다. 검증: RED :79 -> GREEN warehouse 4클래스 16테스트 0실패 -> 전체 스위트(cleanTest test) 186클래스 1,182테스트 0실패. ADR 없음 — 테스트 수정."
 
+# =====================================================================
+# AdSense 전수 원점 재검토 최종 마감 패치 (Tier 1 #1·#4·#5 + Tier 2 #1·#2·#3) (2026-12-02)
+# =====================================================================
+# 근거(2026-12-02 라이브 https://datedate.site 및 전체 코드 원점 전수 감사):
+#   1) Tier 1 #1: privacy.html 4조에 Google AdSense 필수 고지 3요소(Google 포함 제3자 공급업체의 다른 웹사이트 기반 쿠키 광고,
+#      Google 및 파트너의 광고 쿠키 사용, www.aboutads.info 거부 링크) 누락 + localStorage(dd_owned_schedules, datedate.onboarding.dismissed)
+#      미고지 + 비로그인 홈(/) CSRF 용 JSESSIONID 발행 미명시.
+#   2) Tier 1 #2(코드 측): 전역 피드백 Google Forms 링크에 에디터 파라미터(?usp=publish-editor) 잔존(단 익명 HTTP 401 은 폼 게시/수집 설정 별도 재확인 필요).
+#   3) Tier 1 #4: /tools/date-diff 가 반열린 구간 [start, end) 을 양끝 포함인 엑셀 NETWORKDAYS 와 동일하다고 오기;
+#      가이드·활용 사례·FAQ·사용가이드의 7주 토글/멤버 고정/대시보드 미응답자/참여자 삭제/저장 전 한정 수정/한 줄씩 추가 등 실제 앱 동작과의 모순 6건.
+#   4) Tier 1 #5: 색인 대상 /guide?lang=en 의 활용 사례 카드 4곳에 noindex EN 경로 대상 rel="nofollow" 누락;
+#      ad-slot.html("광고")·schedule/view.html("사용 안내") 하드코딩 한글 aria-label 이 EN 페이지에 누출.
+#   5) Tier 2 #1: SecurityConfig 가 /*·/*/*/* 만 permitAll 해 미지 2·4+세그먼트 GET 경로(/blog/post 등)가 404 대신 /login 302 반환.
+#   6) Tier 2 #2: 운영 application.yaml 기본값이 spring.thymeleaf.cache=false, jpa.show-sql=true, format_sql=true, DEBUG 로깅이라
+#      e2-micro 컨테이너 TTFB(590~1,110ms) 및 CPU/로그 부하 유발.
+#   7) Tier 2 #3: 가이드 스냅샷 수치(52,843·1,135·544·176) 기준일 누락 및 EN "2,877 live schedules" 모순;
+#      EN /insights/trends 부제·메타가 숨겨진 인기 장소·메뉴를 약속.
+# 구현:
+#   - privacy.html·messages*.properties: AdSense 필수 고지 3요소 + optout.aboutads.info(www.aboutads.info) + localStorage(item5) + CSRF JSESSIONID(item3) + 2026-12-02 갱신.
+#   - footer.html·about.html·privacy.html·terms.html·SeoService.java: Google Forms URL 에서 ?usp=publish-editor 제거.
+#   - messages*.properties: date-diff NETWORKDAYS 정정, 가이드·활용 사례·FAQ·사용가이드 사실 오류 6건 정정, 스냅샷 수치 기준일(2026년 11월 / November 2026) 통일, EN /insights/trends 부제·메타 정합화.
+#   - guide.html: 4개 활용 사례 카드에 th:rel="${#locale.language == 'en'} ? 'nofollow' : null" 적용; ad-slot.html·schedule/view.html aria-label 메시지 키(ad.aria.label, schedule.onboarding.aria) 분리.
+#   - SecurityConfig.java: /me/** hasRole("USER") 보강, 공개 GET/HEAD /** permitAll 로 미지 경로 404 반환 + 비읽기 메서드 anyRequest().authenticated() fail-closed 유지 (ADR common/security/0008).
+#   - application.yaml·.env.example: thymeleaf.cache=true, jpa.show-sql=false, format_sql=false, APP_LOG_LEVEL=INFO, SQL_LOG_LEVEL=WARN, SQL_BIND_LOG_LEVEL=WARN 운영 기본값 전환(환경변수 오버라이드, adsense.client 빈 값 유지, ADR common/infrastructure/0005).
+# 주의: 작업 트리에 별도 세션의 스크린샷 작업(step4.webp, step2-description.webp, wedding-invitation-gathering.html)이 messages*.properties 의 imgHeight/imgAlt 키와 공존하며 deploy/deploy.sh 수정도 별도 변경이다 — 커밋 시 git add 대상을 확인하거나 스크린샷 커밋과 합쳐 처리한다.
+# 검증: RED 14건 선확인 -> 대상 14클래스 152테스트 GREEN -> 전체 스위트(./gradlew cleanTest test --no-daemon) 187클래스 1,191테스트 failures 0 errors 0 skipped 0.
+# 문서: ADR common/security/0008, common/infrastructure/0005 신설, docs/adr/README.md(124->126), CLAUDE.md, common/CLAUDE.md 동기화.
 
+# Commit 233 — ✅ DONE() fix(seo,security,config): AdSense 개인정보 필수 고지·사실 오류·EN 위생 정정 + 미지 GET 404 + 운영 캐시/SQL 로그 기본값 전환 (ADR common/security/0008, common/infrastructure/0005)
+git add .env.example CLAUDE.md docs/adr/README.md docs/adr/common/infrastructure/0005-production-safe-thymeleaf-cache-and-sql-logging.md docs/adr/common/security/0008-public-get-404-for-unknown-paths.md docs/guides/git-commit.md src/main/java/me/singingsandhill/calendar/common/CLAUDE.md src/main/java/me/singingsandhill/calendar/common/infrastructure/config/SecurityConfig.java src/main/java/me/singingsandhill/calendar/datedate/application/service/SeoService.java src/main/resources/application.yaml src/main/resources/messages.properties src/main/resources/messages_en.properties src/main/resources/templates/about.html src/main/resources/templates/fragments/ad-slot.html src/main/resources/templates/fragments/footer.html src/main/resources/templates/guide.html src/main/resources/templates/privacy.html src/main/resources/templates/schedule/view.html src/main/resources/templates/terms.html src/test/java/me/singingsandhill/calendar/common/infrastructure/config/ProductionConfigDefaultsTest.java src/test/java/me/singingsandhill/calendar/common/presentation/HeadSeoSmokeTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/DatedateAuthSecurityTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/DateDiffPageRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/GuidesLocaleRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/PolicyPagesLocaleRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/ScheduleDescriptionRenderingTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/UseCaseLocaleRenderingTest.java
+git commit -m "fix(seo,security,config): AdSense 개인정보 필수 고지·사실 오류·EN 위생 정정 + 미지 GET 404 + 운영 캐시/SQL 로그 기본값 전환 (ADR common/security/0008, common/infrastructure/0005)" -m "근거(2026-12-02 원점 전수 재검토): 1) /privacy 4조 Google AdSense 필수 고지(제3자 공급업체·다른 웹사이트·파트너·aboutads.info 거부) 및 localStorage(dd_owned_schedules, datedate.onboarding.dismissed)·CSRF 세션 쿠키 고지 보완. 2) 전역 피드백 Google Forms 링크에서 ?usp=publish-editor 제거. 3) /tools/date-diff 엑셀 NETWORKDAYS 오기 및 가이드·활용 사례·FAQ·사용가이드의 실제 앱 동작 모순 6건 정정. 4) 색인 대상 /guide?lang=en 내 noindex EN 링크 4건 rel=nofollow 누락 및 ad-slot·schedule/view 하드코딩 한글 aria-label 누출 수정. 5) SecurityConfig 미지 2·4+세그먼트 GET 경로 /login 302 리다이렉트를 HTTP 404 로 전환(/me/** 명시·비읽기 메서드 fail-closed 유지, ADR common/security/0008). 6) application.yaml 운영 기본값을 thymeleaf.cache=true·show-sql=false·format_sql=false·INFO/WARN 로그로 전환(환경변수 오버라이드, adsense.client 빈 값 유지, ADR common/infrastructure/0005). 7) 가이드 스냅샷 수치 기준일 통일 및 EN /insights/trends 부제·메타 정합화. 검증: RED 14건 -> 대상 14클래스 152테스트 GREEN -> 전체 스위트(cleanTest test) 187클래스 1,191테스트 0실패. 문서: ADR 2건 신설(총 126개), README·CLAUDE.md 동기화."
+
+# =====================================================================
+# 가이드 스크린샷 — step4 인원 배지 겹침 재촬영 + 청첩장 기사 캡션-이미지 정합 (2026-12-02)
+# =====================================================================
+# 배경(외부 감사 피드백 '시각적 파손 High' 2건, 이미지 육안 확인으로 둘 다 사실):
+#   1) ko·en step4.webp 에서 인원 배지(3·5·4)가 달력 날짜 7·14·21 숫자를 가렸다. 노출 4곳: /guide,
+#      /guides/how-to-pick-a-date, /guides/calendar-vs-poll-comparison, /guides/last-minute-cancellation-etiquette.
+#      원인: 스크린샷은 f2cc625(10-16, Commit 199) 촬영, 배지를 셀 모서리 바깥으로 빼는 수정은 3975600(10-25)
+#      — 서비스 UI 는 이미 고쳐졌고 이미지만 옛 화면.
+#   2) wedding-invitation-gathering.html 3절 figure 가 /guide 2단계 이미지(step2.webp — 빈 '일정이 아직 생성되지
+#      않았어요' 화면)를 재사용해, 캡션 shot1.caption(그룹별 일정·설명란 500자에 지역·안내)과 내용이 달랐다.
+# 수정:
+#   - static/image/guide/{ko,en}/step4.webp 재촬영(780x1280 — guide.step4.imgHeight 1280 그대로라 4곳 템플릿 무변경).
+#   - static/image/guide/{ko,en}/step2-description.webp 신설: 설명이 채워진 그룹 일정 상단(.schedule-header + #scheduleDescription),
+#     예시 페이지 ID univ-friends(기사 본문 예시와 같음) / en college-crew, 780x800 / 780x903. 파일명은
+#     GuidesLocaleRenderingTest 의 /image/guide/ko/step 접두 단언을 그대로 통과하도록 2단계(일정 생성·설명 500자) 파생명으로 둠.
+#   - wedding-invitation-gathering.html: src -> step2-description.webp, alt·height 를 기사 전용 키로.
+#   - messages*.properties: guides.article.wedding-invitation-gathering.shot1.imgAlt / .imgHeight(ko 800, en 903) 추가.
+#     캡션은 새 이미지와 맞아 유지. (이 4줄은 작업 트리 공존으로 Commit 233 8f62379 에 이미 커밋됨 — 아래 주의)
+# 재촬영 절차(Commit 199 와 같은 조건 — 390x844 모바일, DPR 2, 요소 영역 + 세로 8px 여백, 폭 390 고정 = 780px, WebP q80):
+#   이번엔 클라우드 작업 공간에서 Maven Central·Gradle 배포가 막혀 gradlew 를 못 써서, build/libs 의 fat jar(8월 빌드)
+#   BOOT-INF/lib 를 클래스패스로 HEAD 소스를 javac 컴파일 -> test 프로필(H2 메모리)로 앱 기동 -> 하네스 전용 ApplicationRunner 가
+#   Commit 199 프로브와 같은 시드(college-friends·team-dinner 2026-11, 5명, 14일 5명·21일 4명 겹침) + 청첩장 그룹 일정 2개를 넣고
+#   -> 헤드리스 Chrome CDP 캡처. 그 사이 추가된 의존성은 actuator 뿐이고 main 코드가 import 하지 않아 컴파일 무영향.
+#   jsdelivr·Google Fonts 는 npm 동일 폰트(pretendard@1.3.9, @fontsource/noto-serif-kr)로 대체, en 세리프 Georgia 는 메트릭 호환
+#   Gelasio 로 대체. 같은 방식으로 다시 찍은 step3 가 기존 이미지와 폰트·레이아웃 일치(색만 10-25 토큰 변경분 차이)함을 확인.
+#   주의: step4 영역은 이제 .participant-section + .calendar-container 합집합 — 달력이 참여자 섹션 밖으로 분리돼 있다.
+# 검증: 하네스 앱에서 /guide, 청첩장 기사 ko·en, step4 사용 기사 3곳 렌더 -> 새 이미지 200 image/webp, img width 780·height·alt 확인,
+#   청첩장 기사 figure 캡처로 캡션-이미지 일치 육안 확인. 본 세션은 ./gradlew test 를 돌리지 못했다(위 네트워크 제약).
+#   참고: Commit 233 세션의 전체 스위트(build/test-results 22:55 KST, 본 변경 반영 이후 시각)에서 GuidesLocaleRenderingTest 29건·
+#   GuidePageRenderingTest 5건 failures 0 — 본 변경이 작업 트리에 있던 상태의 결과다.
+# 주의(흡수): messages.properties·messages_en.properties 의 imgAlt·imgHeight 2키씩은 Commit 233(8f62379)이 파일째 커밋해 이미 HEAD 에 있다
+#   — 234 의 git add 에서 제외. 그래서 현재 HEAD 에는 아직 아무 템플릿도 참조하지 않는 키 4줄이 있고, 234 가 그 참조를 채운다(무해).
+#   234 는 단독 커밋 가능.
+# ADR 없음 — 스크린샷 교체와 이미지 참조 변경은 결정 변경이 아니다. CLAUDE.md 무변경(/guide step{1..6} 규칙 그대로).
+# 범위 밖(보고만): GuideSlugs 의 wedding-invitation-gathering 등 modified 는 갱신하지 않았다(본문 텍스트 무변경, 이미지만 교체) —
+#   이미지 교체도 기사 수정으로 볼지는 판단 필요. step1·2·3·5·6 도 10-25 색 토큰 변경(#3498db -> #1f6fa8) 이전 화면이라 버튼 색이
+#   현재와 조금 다르다(파손은 아님). build/_xfer/ 에 전송용 임시 아카이브가 남아 있다(build/ 는 gitignore, clean 시 삭제).
+
+# Commit 234 — ✅ DONE() fix(guides): step4 스크린샷 인원 배지 겹침 재촬영 + 청첩장 기사 이미지를 설명란 화면으로 교체(캡션 정합) — 마지막 커밋(git-commit.md 포함)
+git add src/main/resources/static/image/guide/ko/step4.webp src/main/resources/static/image/guide/en/step4.webp src/main/resources/static/image/guide/ko/step2-description.webp src/main/resources/static/image/guide/en/step2-description.webp src/main/resources/templates/guides/wedding-invitation-gathering.html docs/guides/git-commit.md
+git commit -m "fix(guides): step4 스크린샷 인원 배지 겹침 재촬영 + 청첩장 기사 이미지를 설명란 화면으로 교체(캡션 정합)" -m "증상: ko·en step4.webp 에서 인원 배지(3·5·4)가 달력 날짜 7·14·21 숫자를 가려 깨져 보였다(/guide 와 가이드 기사 3곳 노출). 원인: 스크린샷은 f2cc625(10-16) 촬영이고 배지를 셀 모서리 바깥으로 빼는 수정은 3975600(10-25) 이라 이미지만 옛 UI 로 남았다. 또 /guides/wedding-invitation-gathering 3절 figure 가 /guide 2단계 이미지(빈 일정 생성 전 화면)를 재사용해 캡션(그룹별 일정·설명란 500자에 지역·안내)과 내용이 달랐다. 수정: step4.webp ko·en 을 현재 UI 로 재촬영(780x1280, guide.step4.imgHeight 그대로라 템플릿 4곳 무변경). 설명이 채워진 그룹 일정 상단(.schedule-header + #scheduleDescription, 예시 ID univ-friends / college-crew)을 step2-description.webp ko·en(780x800 / 780x903)으로 새로 찍어 청첩장 기사가 쓰게 하고, alt·height 는 기사 전용 키 guides.article.wedding-invitation-gathering.shot1.imgAlt/imgHeight(키 추가분은 8f62379 에 먼저 커밋됨). 캡션은 새 이미지와 맞아 유지. 촬영 조건은 Commit 199 와 같다(390x844, DPR 2, 폭 780, WebP q80, 같은 예시 시드). gradlew 를 쓸 수 없는 환경이라 build/libs fat jar 의 라이브러리로 HEAD 소스를 컴파일해 test 프로필로 띄운 앱을 헤드리스 Chrome CDP 로 찍었고, 웹폰트는 npm 동일 폰트로 대체했다(재촬영 step3 가 기존 이미지와 폰트·레이아웃 일치). 검증: 하네스 앱에서 /guide·청첩장 기사 ko/en·step4 사용 기사 3곳의 새 이미지 200 image/webp, img width·height·alt 확인, 캡션-이미지 일치 육안 확인. 본 작업에서 ./gradlew test 는 미실행 — 같은 작업 트리에서 돈 Commit 233 의 전체 스위트에서 GuidesLocaleRenderingTest 29건·GuidePageRenderingTest 5건 0실패. ADR 없음, CLAUDE.md 무변경."

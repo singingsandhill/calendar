@@ -141,6 +141,42 @@ class UseCaseLocaleRenderingTest {
         }
     }
 
+    @Test
+    @DisplayName("활용 사례 5편 문구가 실제 앱 동작(월별 새 명단·대시보드 인원수·참여자 삭제 불가·모달 1명 추가)과 모순되지 않는다")
+    void useCasesMatchActualAppBehavior() throws Exception {
+        String koTeam = extractBody(mockMvc.perform(get("/use-cases/team-meeting"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(koTeam).doesNotContain("멤버 명단 입력이 사라지고").doesNotContain("한 페이지에 멤버를 고정");
+
+        String enTeam = extractBody(mockMvc.perform(get("/use-cases/team-meeting").param("lang", "en"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(enTeam).doesNotContain("participant list is locked").doesNotContain("lock the page");
+
+        String koFriend = extractBody(mockMvc.perform(get("/use-cases/friend-meetup"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(koFriend).doesNotContain("대시보드에서 누가 미응답인지").doesNotContain("한 줄씩 추가");
+
+        String enFriend = extractBody(mockMvc.perform(get("/use-cases/friend-meetup").param("lang", "en"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(enFriend).doesNotContain("The dashboard shows you who hasn't responded");
+
+        String koStudy = extractBody(mockMvc.perform(get("/use-cases/study-group"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(koStudy).doesNotContain("멤버 자체를 페이지에서 삭제하면");
+
+        String enStudy = extractBody(mockMvc.perform(get("/use-cases/study-group").param("lang", "en"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(enStudy).doesNotContain("Removing the member from the page");
+
+        String koClub = extractBody(mockMvc.perform(get("/use-cases/club-activity"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(koClub).doesNotContain("한 줄씩 추가");
+
+        String enClub = extractBody(mockMvc.perform(get("/use-cases/club-activity").param("lang", "en"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(enClub).doesNotContain("line by line");
+    }
+
     /** 가시 breadcrumb {@code <nav class="breadcrumb">} 블록. 없으면 빈 문자열. */
     private static String breadcrumbNav(String html) {
         Matcher m = Pattern

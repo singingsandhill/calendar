@@ -259,15 +259,15 @@ Korean (`ko`, 기본값) / English (`en`) 2개 언어 지원.
 | 2 | `/api/stock/**`, `/stock`, `/stock/**` | `ROLE_ADMIN` (주식 봇 대시보드·조회·제어 전면 관리자 전용, [ADR 0007](docs/adr/common/security/0007-admin-only-stock-dashboard-and-read-api.md) — 0005 후속 해소) |
 | 3 | `/recap/share/**` | permitAll (공유 링크 무인증 — 반드시 `/recap/**` 보다 먼저) |
 | 4 | `/login`, `/oauth2/**`, `/login/oauth2/**` | permitAll |
-| 5 | `/me`, `/recap`, `/recap/**`, `/api/me/**` | `ROLE_USER` (카카오 로그인, [ADR 0004](docs/adr/common/security/0004-kakao-oauth2-login.md)) |
+| 5 | `/me`, `/me/**`, `/recap`, `/recap/**`, `/api/me/**` | `ROLE_USER` (카카오 로그인, [ADR 0004](docs/adr/common/security/0004-kakao-oauth2-login.md)) |
 | 6 | `/`, `/start`, `/index.html`, `/privacy-policy`, `/about`, `/api/**`, static assets, `/h2-console/**` | permitAll |
 | 7 | `/runners`, `/runners/announce`, `/runners/runs(/**)`, `/runners/members(/**)`, `/runners/{css,js,images}/**`, **`/runners/admin/login`** | permitAll |
-| 8 | `/insights(/**)`, `/use-cases(/**)`, `/guides(/**)`, `/tools(/**)` | permitAll — `/guides/{slug}` 는 2-세그먼트라 12번 catch-all(`/*`·`/*/*/*`)에 안 걸려 명시 필수 |
+| 8 | `/insights(/**)`, `/use-cases(/**)`, `/guides(/**)`, `/tools(/**)` | permitAll |
 | 9 | `/runners/admin`, `/runners/admin/**` | `ROLE_ADMIN` |
 | 10 | `/actuator/health`, `/actuator/health/deploy` | permitAll (배포 헬스 게이트 — nginx 가 외부 `/actuator` 를 404 로 가려 실질 노출은 localhost, [ADR 0006](docs/adr/common/security/0006-actuator-health-and-h2-console-lockdown.md)) |
-| 11 | `/actuator/**` | **denyAll** (12번 `/*/*/*` permitAll 이 3세그먼트 actuator 경로를 삼키므로 명시 deny 가 필수 — 이 행이 12번보다 먼저) |
-| 12 | `/*`, `/*/*/*` | permitAll (owner 페이지 등 동적 경로 — `/**` 전역 와일드카드는 **없다**) |
-| 13 | 그 외 | `authenticated()` |
+| 11 | `/actuator/**` | **denyAll** (12번 공개 `GET`/`HEAD /**` 보다 반드시 먼저 선언) |
+| 12 | `GET /**`, `HEAD /**` | permitAll (동적 owner·일정 경로 및 미지 공개 경로의 정상 HTTP 404 응답 — `/login` 302 차단, [ADR 0008](docs/adr/common/security/0008-public-get-404-for-unknown-paths.md)) |
+| 13 | 그 외 (비읽기 메서드 등) | `authenticated()` (fail-closed) |
 
 > 순서상 두 가지가 핵심이다. ① 트레이딩·주식 ADMIN 규칙(1·2)은 포괄 `permitAll`(`/api/**`, `/*`)보다
 > **먼저** 와야 보호가 유지된다. ② `/runners/admin/login`(7)은 `/runners/admin/**` ADMIN(9)보다

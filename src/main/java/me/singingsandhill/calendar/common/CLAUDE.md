@@ -1,7 +1,7 @@
 # Common Package
 
 > 결정 근거: [`docs/adr/common/`](../../../../../../../docs/adr/common/) — SEO 18개,
-> i18n 4개, error-handling 1개, security 7개, infrastructure 4개, analytics 3개 ADR.
+> i18n 4개, error-handling 1개, security 8개, infrastructure 5개, analytics 3개 ADR.
 
 ## BusinessException Pattern
 
@@ -37,19 +37,20 @@ Abstract base: subclasses implement `getStatus()` (HttpStatus) and `getCode()` (
 |--------------|--------|
 | `/runners/admin/**` | ROLE_ADMIN (단, `/runners/admin/login` 은 permitAll) |
 | `/api/trading/**`, `/trading`, `/trading/**` | ROLE_ADMIN (봇 제어·실주문·제어 대시보드, [ADR 0003](../../../../../../../docs/adr/common/security/0003-admin-only-trading-control-api.md)) |
-| `POST /api/stock/bot/**` | ROLE_ADMIN (주식 봇 제어, [ADR 0005](../../../../../../../docs/adr/common/security/0005-admin-only-stock-bot-control-api.md)) — `GET .../status` 는 공개 대시보드 위젯용 permitAll |
-| `/me`, `/recap`, `/recap/**`, `/api/me/**` | ROLE_USER (카카오 로그인, [ADR 0004](../../../../../../../docs/adr/common/security/0004-kakao-oauth2-login.md)) — 단 `/recap/share/**` 는 permitAll |
+| `/api/stock/**`, `/stock`, `/stock/**` | ROLE_ADMIN (주식 봇 대시보드·조회·제어 전면 관리자 전용, [ADR 0007](../../../../../../../docs/adr/common/security/0007-admin-only-stock-dashboard-and-read-api.md)) |
+| `/me`, `/me/**`, `/recap`, `/recap/**`, `/api/me/**` | ROLE_USER (카카오 로그인, [ADR 0004](../../../../../../../docs/adr/common/security/0004-kakao-oauth2-login.md)) — 단 `/recap/share/**` 는 permitAll |
 | `/login`, `/oauth2/**`, `/login/oauth2/**` | permitAll |
-| `/`, `/start`, `/index.html`, `/privacy-policy`, `/about`, `/api/**`, `/h2-console/**`, static assets, `/insights`, `/insights/**`, `/use-cases`, `/use-cases/**`, `/guides`, `/guides/**`, `/tools`, `/tools/**`, `/stock`, `/stock/**`, `/api/stock/**`, `/*`, `/*/*/*` | permitAll — `/guides/{slug}` 는 2-세그먼트라 `/*`·`/*/*/*` 에 안 걸려 명시 필수 (회귀 가드 `DatedateAuthSecurityTest.guideArticleIsPubliclyAuthorized`) |
+| `/`, `/start`, `/index.html`, `/privacy-policy`, `/about`, `/api/**`, `/h2-console/**`, static assets, `/insights`, `/insights/**`, `/use-cases`, `/use-cases/**`, `/guides`, `/guides/**`, `/tools`, `/tools/**` | permitAll |
 | 러너 공개 경로 — `/runners`, `/runners/announce`, `/runners/runs(/**)`, `/runners/members(/**)`, `/runners/{css,js,images}/**` | permitAll (`/runners/**` 와일드카드가 아니라 개별 매처 6줄 — `/runners/admin/**` 를 삼키지 않도록) |
-| `/actuator/health`, `/actuator/health/deploy` | permitAll — 배포 헬스 게이트. 직후 `/actuator/**` 는 **denyAll** 이며 반드시 `/*`·`/*/*/*` permitAll 보다 먼저 선언 (`/*/*/*` 가 3세그먼트 actuator 경로를 삼킨다). 외부는 nginx 404, [ADR 0006](../../../../../../../docs/adr/common/security/0006-actuator-health-and-h2-console-lockdown.md). 회귀 가드 `ActuatorHealthSecurityTest` |
-| 그 외 | authenticated |
+| `/actuator/health`, `/actuator/health/deploy` | permitAll — 배포 헬스 게이트. 직후 `/actuator/**` 는 **denyAll** 이며 반드시 공개 `GET`/`HEAD /**` 보다 먼저 선언. 외부는 nginx 404, [ADR 0006](../../../../../../../docs/adr/common/security/0006-actuator-health-and-h2-console-lockdown.md). 회귀 가드 `ActuatorHealthSecurityTest` |
+| `GET /**`, `HEAD /**` | permitAll — 미지 2·4+세그먼트 공개 경로가 `/login` 302 대신 HTTP 404 를 반환하도록 허용 ([ADR 0008](../../../../../../../docs/adr/common/security/0008-public-get-404-for-unknown-paths.md)) |
+| 그 외 (비읽기 메서드 등) | authenticated (fail-closed) |
 
 트레이딩 ROLE_ADMIN·카카오 ROLE_USER 규칙은 포괄 `permitAll`(`/api/**`, `/*`)보다 **먼저** 선언해야 함(첫 매칭 우선).
 회귀 가드: `TradingApiSecurityTest`, `StockBotApiSecurityTest`, `DatedateAuthSecurityTest`.
 
 **진입점 분리:** 어드민 경로(`/runners/admin/**`, `/trading`, `/trading/**`, `/api/trading/**`,
-`/api/stock/bot/**`) 5개를 `defaultAuthenticationEntryPointFor` 로 먼저 매핑하고, 그 외 전체는 마지막
+`/stock`, `/stock/**`, `/api/stock/**`) 7개를 `defaultAuthenticationEntryPointFor` 로 먼저 매핑하고, 그 외 전체는 마지막
 `AnyRequestMatcher.INSTANCE` 매핑(카카오 `/login`)으로 처리한다.
 `ExceptionHandlingConfigurer#authenticationEntryPoint(...)` 를 별도로 호출하면 앞서 등록한 매핑이 통째로
 무시되므로 사용하지 않는다.

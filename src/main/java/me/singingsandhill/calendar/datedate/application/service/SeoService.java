@@ -829,7 +829,7 @@ public class SeoService {
      */
     public SeoMetadata getAboutSeo() {
         String path = "/about";
-        String contactUrl = "https://docs.google.com/forms/d/e/1FAIpQLSd_CtragyTvcclHy7MRITgDgnh43pnnItONJRzxJ_kXJOBrnQ/viewform?usp=publish-editor";
+        String contactUrl = "https://docs.google.com/forms/d/e/1FAIpQLSd_CtragyTvcclHy7MRITgDgnh43pnnItONJRzxJ_kXJOBrnQ/viewform";
         String jsonLd = """
             [{
                 "@context": "https://schema.org",

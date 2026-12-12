@@ -63,17 +63,43 @@ class PolicyPagesLocaleRenderingTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertThat(ko).contains("카카오 회원번호").contains("닉네임").contains("프로필 이미지 주소")
                 .contains("로그인 중 활동 기록").contains("리캡 공유 링크").contains("자주 함께한 사람 이름")
-                .contains("로그인 세션 쿠키").contains("언어 설정 쿠키").contains("lang")
+                .contains("세션 쿠키").contains("CSRF").contains("언어 설정 쿠키").contains("lang")
+                .contains("localStorage").contains("dd_owned_schedules").contains("datedate.onboarding.dismissed")
                 .contains("cheongyakplanet@gmail.com").contains("연결을 끊어도")
-                .contains("2026년 11월 30일");
+                .contains("2026년 12월 2일");
 
         String en = visibleText(mockMvc.perform(get("/privacy").param("lang", "en"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertThat(en).contains("Kakao user ID").contains("nickname").contains("profile image URL")
                 .contains("Activity while signed in").contains("Recap share links").contains("people you met most often")
-                .contains("Login session cookie").contains("Language preference cookie").contains("lang")
+                .contains("Session cookie").contains("CSRF").contains("Language preference cookie").contains("lang")
+                .contains("localStorage").contains("dd_owned_schedules").contains("datedate.onboarding.dismissed")
                 .contains("cheongyakplanet@gmail.com").contains("Disconnecting DateDate")
-                .contains("November 30, 2026");
+                .contains("December 2, 2026");
+    }
+
+    @Test
+    @DisplayName("/privacy — Google AdSense 필수 고지 3요소(제3자 공급업체·다른 웹사이트·파트너·aboutads.info 거부)를 양 로케일로 명시한다")
+    void privacyDisclosesAdSenseRequiredClauses() throws Exception {
+        String koHtml = mockMvc.perform(get("/privacy"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String ko = visibleText(koHtml);
+        assertThat(ko)
+                .contains("제3자 공급업체")
+                .contains("다른 웹사이트")
+                .contains("파트너")
+                .contains("www.aboutads.info");
+        assertThat(koHtml).contains("https://optout.aboutads.info/");
+
+        String enHtml = mockMvc.perform(get("/privacy").param("lang", "en"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String en = visibleText(enHtml);
+        assertThat(en)
+                .contains("Third-party vendors")
+                .contains("other websites")
+                .contains("partners")
+                .contains("www.aboutads.info");
+        assertThat(enHtml).contains("https://optout.aboutads.info/");
     }
 
     @Test
@@ -164,6 +190,22 @@ class PolicyPagesLocaleRenderingTest {
             assertThat(enBody).as("en faq-page-%d", i).contains("id=\"faq-page-" + i + "\"");
         }
         assertThat(enHtml.split("\"@type\": \"Question\"").length - 1).isEqualTo(14);
+        assertThat(visibleText(koHtml)).doesNotContain("저장 버튼을 누르기 전까지는");
+        assertThat(visibleText(enHtml)).doesNotContain("before hitting Save");
+    }
+
+    @Test
+    @DisplayName("/guide — 2단계 안내 문구가 실제 대시보드(+ 일정 만들기) 흐름과 일치하고, 피드백 폼 링크에 에디터 파라미터가 없다")
+    void guideStep2MatchesUiAndFeedbackLinksStripEditorParam() throws Exception {
+        String koGuide = mockMvc.perform(get("/guide"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(visibleText(koGuide)).contains("+ 일정 만들기");
+        assertThat(koGuide).doesNotContain("usp=publish-editor");
+
+        String enGuide = mockMvc.perform(get("/guide").param("lang", "en"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(visibleText(enGuide)).contains("+ Create Schedule");
+        assertThat(enGuide).doesNotContain("usp=publish-editor");
     }
 
     /** &lt;main&gt; 본문 텍스트만 — 푸터에도 이메일이 있어 본문 검사가 그냥 통과하지 않게 한다. */

@@ -56,9 +56,8 @@
     <div class="onboarding-banner"
          id="onboardingBanner"
          role="note"
-         aria-label="사용 안내"
-         th:hidden="${!schedule.participants().isEmpty()}"
-         th:attr="data-default-open=${schedule.participants().isEmpty()}">
+         th:attr="aria-label=#{schedule.onboarding.aria},data-default-open=${schedule.participants().isEmpty()}"
+         th:hidden="${!schedule.participants().isEmpty()}">
         <div class="onboarding-steps">
             <span class="onboarding-step">
                 <span class="onboarding-step-num" aria-hidden="true">1</span>

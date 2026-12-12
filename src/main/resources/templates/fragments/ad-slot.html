@@ -22,7 +22,7 @@
 <div th:fragment="leaderboard(adsEnabled)"
      th:if="${adsEnabled and adsense.hasLeaderboardSlot()}"
      class="ad-slot ad-slot-leaderboard"
-     aria-label="광고"
+     th:attr="aria-label=#{ad.aria.label}"
      role="complementary">
     <ins class="adsbygoogle"
          style="display:block"
@@ -36,7 +36,7 @@
 <div th:fragment="infeed(adsEnabled)"
      th:if="${adsEnabled and adsense.hasInfeedSlot()}"
      class="ad-slot ad-slot-infeed"
-     aria-label="광고"
+     th:attr="aria-label=#{ad.aria.label}"
      role="complementary">
     <ins class="adsbygoogle"
          style="display:block; text-align:center;"
@@ -50,7 +50,7 @@
 <div th:fragment="rectangle(adsEnabled)"
      th:if="${adsEnabled and adsense.hasRectangleSlot()}"
      class="ad-slot ad-slot-rectangle"
-     aria-label="광고"
+     th:attr="aria-label=#{ad.aria.label}"
      role="complementary">
     <ins class="adsbygoogle"
          style="display:inline-block;width:300px;height:250px"

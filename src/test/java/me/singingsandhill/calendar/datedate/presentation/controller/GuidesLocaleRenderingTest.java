@@ -261,6 +261,36 @@ class GuidesLocaleRenderingTest {
                 .doesNotContain("2026년 9월 24일");
     }
 
+    @Test
+    @DisplayName("가이드 기사 본문이 실제 기능(기본 7주 달력)과 일치하고 스냅샷 수치에 기준 시점을 일관 표기한다")
+    void articlesMatchActualBehaviorAndDateQualifySnapshots() throws Exception {
+        String koPick = visibleText(mockMvc.perform(get("/guides/how-to-pick-a-date"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(koPick)
+                .doesNotContain("7주 확장 달력 모드를 켜서")
+                .contains("2026년 11월 기준");
+
+        String enPick = visibleText(mockMvc.perform(get("/guides/how-to-pick-a-date").param("lang", "en"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(enPick)
+                .doesNotContain("switch on DateDate's 7-week")
+                .contains("November 2026");
+
+        String koWedding = visibleText(mockMvc.perform(get("/guides/wedding-invitation-gathering"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(koWedding).contains("2026년 11월 기준");
+
+        String enWedding = visibleText(mockMvc.perform(get("/guides/wedding-invitation-gathering").param("lang", "en"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(enWedding).contains("November 2026");
+
+        String enCompare = visibleText(mockMvc.perform(get("/guides/calendar-vs-poll-comparison").param("lang", "en"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(enCompare)
+                .doesNotContain("2,877 live schedules")
+                .contains("as of November 2026");
+    }
+
     /** 가시 breadcrumb {@code <nav class="breadcrumb">} 블록. 없으면 빈 문자열. */
     private static String breadcrumbNav(String html) {
         Matcher m = Pattern
