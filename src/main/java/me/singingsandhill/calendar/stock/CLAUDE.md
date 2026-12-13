@@ -38,6 +38,10 @@ ENTERED       -> All exits completed                                     -> EXIT
 PULLBACK      -> Price < High x (1 - pullback-max-percent: 5.0%)         -> FILTERED_OUT (too deep)
 ```
 
+**기준 고점(High)** = `max(현재가, 시세 stck_hgpr 당일고가)` 이고 HIGH_FORMED 동안 매 틱 따라 올라간다. PULLBACK 중 신고가면
+풀백 저점·시작 시각을 지우고 HIGH_FORMED 로 되돌린다. 형성 첫 틱 가격으로 고정하던 시절엔 09:20 이전 갭 고점을 몰라
+당일고가 대비 5~11% 밀린 종목을 1.5% 눌림으로 오인했다 ([ADR algorithm/0012](../../../../../../../docs/adr/stock/algorithm/0012-pullback-high-tracks-intraday-high.md)).
+
 풀백 하한 1.5% 근거: 1.0~1.3% 얕은 풀백은 TP2 기대 이득이 비용 게이트(실효 0.43% +
 시간감쇠 최소수익)를 못 넘어 구조적으로 익절 불가 ([ADR 0009](../../../../../../../docs/adr/stock/algorithm/0009-entry-floor-and-trailing-cost-alignment.md)).
 
@@ -119,6 +123,9 @@ making TP triggers easier to hit later in the session (`StockRiskService.calcula
   **신규 진입은 차단**. 관리자 `start()` 시 해제. `BotStatus.recoveryMode` 로 노출.
   오픈 포지션이 없으면 `bot.auto-start`(기본 false, env `STOCK_BOT_AUTO_START`)일 때만 기동 시 `start()`
   (`BOT_AUTO_STARTED`, [ADR stock/modes/0005](../../../../../../../docs/adr/stock/modes/0005-auto-start-on-boot.md)).
+- **보유 중 가격 경로(MFE/MAE)** ([ADR stock/observability/0004](../../../../../../../docs/adr/stock/observability/0004-position-price-excursion.md)) —
+  리스크 루프가 손절·익절 판정 전에 `recordPriceExcursion` → `stock_positions.max/min_price_since_entry`, API `mfePercent`·`maePercent`.
+  손절·TP 폭 재보정은 이 데이터로만 한다.
 - **`TradeEvents` 로거** + **KST 자정 회전** + **`BotStatus.{recoveryMode, lastTradingTickAt, lastScreeningResult, apiCallsLast5min}`** 메트릭.
 - **`StockBotConfigValidator`** — 기동 시(`ApplicationReadyEvent`) 유효 설정 1줄 요약 + 위험/부정합(LIVE 모드, 빈 유니버스, floor>entry, 메일 미설정) WARN. 진단 전용, 동작 불변.
 - **스크리닝 침묵 실패 가드** — 유니버스가 있는데 `Selected: 0` 이면 탈락 버킷을 WARN.

@@ -80,12 +80,13 @@ public class PullbackDetectionService {
 
             BigDecimal currentPrice = quote.currentPrice();
             stock.updateCurrentPrice(currentPrice);
+            BigDecimal highCandidate = highCandidate(currentPrice, quote.highPrice());
 
             StockState before = stock.getState();
             switch (before) {
-                case WATCHING -> checkHighFormation(stock, currentPrice);
-                case HIGH_FORMED -> checkPullbackEntry(stock, currentPrice);
-                case PULLBACK -> checkBounceConfirmation(stock, currentPrice);
+                case WATCHING -> checkHighFormation(stock, currentPrice, highCandidate);
+                case HIGH_FORMED -> checkPullbackEntry(stock, currentPrice, highCandidate);
+                case PULLBACK -> checkBounceConfirmation(stock, currentPrice, highCandidate);
                 default -> {}
             }
             StockState after = stock.getState();
@@ -105,20 +106,33 @@ public class PullbackDetectionService {
     }
 
     /**
+     * 기준 고점 후보 = max(현재가, 거래소 당일고가) — ADR stock/algorithm/0012.
+     * 트레이딩 루프는 09:20 에 시작하므로 그 전에 찍힌 갭 고점은 거래소 당일고가(stck_hgpr)로만 알 수 있다.
+     * 당일고가가 없거나 0 이면(필드 부재) 현재가만 쓴다 — 종전 동작으로 무회귀.
+     */
+    static BigDecimal highCandidate(BigDecimal currentPrice, BigDecimal dayHigh) {
+        if (dayHigh == null || dayHigh.compareTo(BigDecimal.ZERO) <= 0) {
+            return currentPrice;
+        }
+        return dayHigh.max(currentPrice);
+    }
+
+    /**
      * 고점 형성 체크 (WATCHING → HIGH_FORMED)
      * 조건: 현재가 >= 시가 × (1 + entry.high-threshold-percent)
+     * 기준 고점은 형성 시점 현재가가 아니라 당일 최고가 (ADR stock/algorithm/0012).
      */
-    private void checkHighFormation(Stock stock, BigDecimal currentPrice) {
+    private void checkHighFormation(Stock stock, BigDecimal currentPrice, BigDecimal highCandidate) {
         BigDecimal threshold = stockProperties.getEntry().getHighThresholdPercent();
 
         if (stock.isHighFormed(threshold)) {
-            stock.recordHighFormed(currentPrice);
-            log.info("HIGH_FORMED: {} at {} (+{}% from open)",
-                stock.getStockCode(), currentPrice, stock.calculateReturnFromOpen());
+            stock.recordHighFormed(highCandidate);
+            log.info("HIGH_FORMED: {} at {} (high {}, +{}% from open)",
+                stock.getStockCode(), currentPrice, highCandidate, stock.calculateReturnFromOpen());
 
-            // 고점 형성 시그널 저장
+            // 고점 형성 시그널 저장 (highPrice = 기준 고점, currentPrice = 형성 시점가)
             StockSignal signal = StockSignal.highFormed(
-                stock.getStockCode(), currentPrice, currentPrice);
+                stock.getStockCode(), highCandidate, currentPrice);
             signalRepository.save(signal);
         }
     }
@@ -127,7 +141,10 @@ public class PullbackDetectionService {
      * 눌림목 진입 체크 (HIGH_FORMED → PULLBACK)
      * 조건: 고점 대비 -entry.pullback-min-percent ~ -entry.pullback-max-percent 하락
      */
-    private void checkPullbackEntry(Stock stock, BigDecimal currentPrice) {
+    private void checkPullbackEntry(Stock stock, BigDecimal currentPrice, BigDecimal highCandidate) {
+        // 고점은 HIGH_FORMED 동안 장중 최고가를 따라간다 (ADR stock/algorithm/0012)
+        stock.raiseHighAfterOpen(highCandidate);
+
         BigDecimal minPullback = stockProperties.getEntry().getPullbackMinPercent();
         BigDecimal maxPullback = stockProperties.getEntry().getPullbackMaxPercent();
 
@@ -151,7 +168,16 @@ public class PullbackDetectionService {
      * 반등 확인 체크 (PULLBACK → ENTRY_READY)
      * 조건: 눌림목 저점 대비 +entry.bounce-threshold-percent 반등
      */
-    private void checkBounceConfirmation(Stock stock, BigDecimal currentPrice) {
+    private void checkBounceConfirmation(Stock stock, BigDecimal currentPrice, BigDecimal highCandidate) {
+        // 눌림 중 신고가 → 눌림 무효, 새 고점에서 다시 시작 (ADR stock/algorithm/0012)
+        BigDecimal high = stock.getHighAfterOpen();
+        if (high != null && highCandidate.compareTo(high) > 0) {
+            stock.resetToHighFormed(highCandidate);
+            log.info("HIGH_RESET: {} new high {} during pullback (prev {})",
+                stock.getStockCode(), highCandidate, high);
+            return;
+        }
+
         BigDecimal maxPullback = stockProperties.getEntry().getPullbackMaxPercent();
 
         // 과도한 하락 재체크

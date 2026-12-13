@@ -195,7 +195,9 @@ public class StockPositionApiController {
             position.getClosedAt(),
             currentPrice,
             unrealizedPnl,
-            unrealizedPnlPct
+            unrealizedPnlPct,
+            position.maxFavorableExcursionPct(),
+            position.maxAdverseExcursionPct()
         );
     }
 
@@ -220,7 +222,9 @@ public class StockPositionApiController {
         LocalDateTime closedAt,
         BigDecimal currentPrice,
         BigDecimal unrealizedPnl,
-        BigDecimal unrealizedPnlPercent
+        BigDecimal unrealizedPnlPercent,
+        BigDecimal mfePercent,
+        BigDecimal maePercent
     ) {}
 
     public record PnlSummaryResponse(

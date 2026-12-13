@@ -36,6 +36,11 @@ public class StockPosition {
     private boolean tp3Executed;
     private BigDecimal dayHighPrice;
 
+    // 보유 중 가격 경로 (MFE/MAE) — 진입 이후 리스크 루프가 본 최고·최저가 (ADR stock/observability/0004).
+    // 손절·익절 폭 재보정의 데이터원. 레거시 행은 null.
+    private BigDecimal maxPriceSinceEntry;
+    private BigDecimal minPriceSinceEntry;
+
     // 손절/트레일링
     private BigDecimal stopLossPrice;
     private BigDecimal trailingHigh;
@@ -434,6 +439,49 @@ public class StockPosition {
         }
         return stop;
     }
+
+    /**
+     * 보유 중 가격 경로 기록 (MFE/MAE) — 리스크 루프가 매 틱, 손절·익절 판정 *전에* 호출해
+     * 청산 틱 가격까지 포함한다 (ADR stock/observability/0004).
+     */
+    public void recordPriceExcursion(BigDecimal price) {
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+        if (maxPriceSinceEntry == null || price.compareTo(maxPriceSinceEntry) > 0) {
+            maxPriceSinceEntry = price;
+        }
+        if (minPriceSinceEntry == null || price.compareTo(minPriceSinceEntry) < 0) {
+            minPriceSinceEntry = price;
+        }
+    }
+
+    /** 인프라 어댑터 전용 — 저장된 MFE/MAE 가격 복원. */
+    public void restorePriceExcursion(BigDecimal maxPrice, BigDecimal minPrice) {
+        this.maxPriceSinceEntry = maxPrice;
+        this.minPriceSinceEntry = minPrice;
+    }
+
+    /** 최대 유리 폭(MFE, %) = (보유 중 최고가 / 진입가 − 1) × 100. 비용 미차감 가격 폭. 기록 없으면 null. */
+    public BigDecimal maxFavorableExcursionPct() {
+        return excursionPct(maxPriceSinceEntry);
+    }
+
+    /** 최대 불리 폭(MAE, %) = (보유 중 최저가 / 진입가 − 1) × 100 (음수). 기록 없으면 null. */
+    public BigDecimal maxAdverseExcursionPct() {
+        return excursionPct(minPriceSinceEntry);
+    }
+
+    private BigDecimal excursionPct(BigDecimal price) {
+        if (price == null || entryPrice == null || entryPrice.compareTo(BigDecimal.ZERO) <= 0) {
+            return null;
+        }
+        return price.subtract(entryPrice).multiply(new BigDecimal("100"))
+            .divide(entryPrice, 4, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal getMaxPriceSinceEntry() { return maxPriceSinceEntry; }
+    public BigDecimal getMinPriceSinceEntry() { return minPriceSinceEntry; }
 
     /**
      * 당일 고점 업데이트

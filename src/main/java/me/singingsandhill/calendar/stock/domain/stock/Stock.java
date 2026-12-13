@@ -216,6 +216,39 @@ public class Stock {
     }
 
     /**
+     * 기준 고점 끌어올리기 (HIGH_FORMED 중) — ADR stock/algorithm/0012.
+     *
+     * 고점은 형성 순간 한 번 찍고 끝나는 값이 아니라 장중 최고가를 따라가야 한다. 고정해 두면
+     * 09:20 첫 틱 가격이 "고점"으로 굳어, 이후 더 오른 뒤의 진짜 눌림은 못 보고(하락폭이 +로 계산)
+     * 이미 고점에서 5~11% 밀린 종목을 1.5% 눌림으로 오인했다 (2026-12 PAPER 22건 실측).
+     *
+     * @return 고점이 올라갔으면 true
+     */
+    public boolean raiseHighAfterOpen(BigDecimal candidate) {
+        if (candidate == null || candidate.compareTo(BigDecimal.ZERO) <= 0) {
+            return false;
+        }
+        if (this.highAfterOpen == null || candidate.compareTo(this.highAfterOpen) > 0) {
+            this.highAfterOpen = candidate;
+            this.updatedAt = LocalDateTime.now();
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * 눌림 중 신고가 — 눌림이 무효화됐으므로 새 고점에서 HIGH_FORMED 로 되돌린다 (ADR stock/algorithm/0012).
+     * 풀백 저점·시작 시각은 지운다(다음 눌림에서 새로 기록).
+     */
+    public void resetToHighFormed(BigDecimal newHigh) {
+        this.highAfterOpen = newHigh;
+        this.pullbackLow = null;
+        this.pullbackStartAt = null;
+        this.state = StockState.HIGH_FORMED;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
      * 영속화된 상태머신 작업 필드 복원 (인프라 어댑터 전용).
      *
      * 상태 전이 계산(calculateDropFromHigh/calculateBounceFromLow)은 이 필드들에 의존하는데
