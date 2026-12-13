@@ -278,9 +278,12 @@ public class PullbackDetectionService {
         }
 
         int requiredConditions = softValidation ? 2 : totalConditions;
-        boolean result = passedConditions >= requiredConditions;
+        // 눌림 지속시간 필수 (ADR stock/algorithm/0013) — 체결강도+호가만으로 수 초짜리 눌림에 진입하던 경로 차단
+        boolean durationRequired = entryConfig.isRequirePullbackDuration();
+        boolean result = passedConditions >= requiredConditions && (!durationRequired || timePassed);
 
-        String rejectReason = result ? null : firstReason(strengthPassed, imbalancePassed, timePassed);
+        String rejectReason = result ? null
+            : (durationRequired && !timePassed ? "time" : firstReason(strengthPassed, imbalancePassed, timePassed));
 
         TradeEvents.event("ENTRY_ATTEMPT")
             .with("stockCode", stock.getStockCode())

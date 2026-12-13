@@ -23,9 +23,9 @@ seo:
 # Google AdSense
 # - client: 비어 있으면 adsbygoogle.js 스크립트 자체를 로드하지 않음.
 # - slot-*: 비어 있으면 해당 ad-slot fragment 가 렌더되지 않음 (placeholder DOM 미노출).
-# 슬롯 ID 는 AdSense 심사 통과 후 콘솔에서 발급. 통과 전엔 환경변수 미설정으로 둔다. # ${ADSENSE_CLIENT:ca-pub-7334667748813914}
+# 심사 통과 후 서버 .env 에 ADSENSE_CLIENT 및 슬롯 ID 를 설정하면 코드 배포 없이 활성화된다 (ADR common/seo/0019).
 adsense:
-  client:
+  client: ${ADSENSE_CLIENT:}
   slot-leaderboard: ${ADSENSE_SLOT_LEADERBOARD:}
   slot-infeed: ${ADSENSE_SLOT_INFEED:}
   slot-rectangle: ${ADSENSE_SLOT_RECTANGLE:}
@@ -354,6 +354,9 @@ stock:
     entry-min-strength: 100
     entry-min-imbalance: 1.0
     soft-entry-validation: true
+    # 눌림 지속시간(min~max-pullback-minutes)은 soft 2/3 와 별개로 필수 (ADR stock/algorithm/0013) —
+    # 3분 미만 눌림 진입 12건 0승. env STOCK_ENTRY_REQUIRE_PULLBACK_DURATION=false 로 종전 동작.
+    require-pullback-duration: ${STOCK_ENTRY_REQUIRE_PULLBACK_DURATION:true}
     # 주문 단계 진입 실패(시세 불가·거래 불가·수량 0·예외) 후 같은 종목 재시도 간격과 최대 횟수 —
     # 도달하면 ENTRY_FAILED 로 그날 재시도를 멈춘다. ORDER_UNCONFIRMED 는 스윕이 판정하므로 세지 않는다
     # (ADR stock/infrastructure/0009).

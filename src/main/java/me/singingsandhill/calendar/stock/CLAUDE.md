@@ -29,6 +29,7 @@ HIGH_FORMED   -> Price <= High x (1 - pullback-min-percent:  1.5%)       -> PULL
 PULLBACK      -> Price >= PullbackLow x (1 + bounce-threshold-percent: 0.2%) -> ENTRY_READY
                  (+ 진입 검증 2/3 통과 — 체결강도·호가 불균형·풀백 지속 3~15분,
                     풀백 시작시각 미기록은 FAIL — 데이터 부족 ≠ 통과)
+                 단 눌림 지속시간 3~15분은 필수 — `entry.require-pullback-duration`, ADR algorithm/0013
 ENTRY_READY   -> Buy order executed                                      -> ENTERED
 ENTRY_READY   -> 주문 단계 실패 entry.max-open-attempts(3)회               -> ENTRY_FAILED (비활성·종결)
                  (실패 후 open-retry-interval-seconds 30초 안엔 재시도 안 함, ORDER_UNCONFIRMED 는
