@@ -69,15 +69,20 @@ public class SitemapService {
 
     public List<SitemapEntry> getSitemapEntries() {
         List<SitemapEntry> entries = new ArrayList<>(List.of(
-                // 코어 6페이지: 한/영 양방향 색인 (ADR common/seo/0016)
+                // 코어 7페이지: 한/영 양방향 색인 (ADR common/seo/0016, 0019)
                 new SitemapEntry(baseUrl + "/",                            buildTime, "monthly", "1.0", true),
                 new SitemapEntry(baseUrl + "/guide",                       buildTime, "monthly", "0.9", true),
                 new SitemapEntry(baseUrl + "/about",                       buildTime, "monthly", "0.6", true),
+                new SitemapEntry(baseUrl + "/contact",                     buildTime, "monthly", "0.6", true),
                 new SitemapEntry(baseUrl + "/privacy",                     buildTime, "yearly",  "0.4", true),
                 new SitemapEntry(baseUrl + "/terms",                       buildTime, "yearly",  "0.4", true),
                 new SitemapEntry(baseUrl + "/faq",                         buildTime, "monthly", "0.8", true),
-                // 콘텐츠·도구 허브: 한국어 단독 색인 (EN ?lang=en 은 noindex, follow)
-                new SitemapEntry(baseUrl + "/tools/date-diff",             buildTime, "monthly", "0.7", false),
+                // 콘텐츠·도구 허브 및 도구 4종: 한국어 단독 색인 (EN ?lang=en 은 noindex, follow, ADR common/seo/0020)
+                new SitemapEntry(baseUrl + "/tools",                       buildTime, "monthly", "0.7", false),
+                new SitemapEntry(baseUrl + "/tools/date-diff",             buildTime, "monthly", "0.8", false),
+                new SitemapEntry(baseUrl + "/tools/korean-holidays",       buildTime, "monthly", "0.8", false),
+                new SitemapEntry(baseUrl + "/tools/d-day",                 buildTime, "monthly", "0.8", false),
+                new SitemapEntry(baseUrl + "/tools/split-bill",            buildTime, "monthly", "0.8", false),
                 new SitemapEntry(baseUrl + "/use-cases",                   buildTime, "monthly", "0.6", false),
                 new SitemapEntry(baseUrl + "/guides",                      buildTime, "monthly", "0.6", false)
         ));

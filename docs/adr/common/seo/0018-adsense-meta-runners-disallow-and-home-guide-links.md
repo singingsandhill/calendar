@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | Accepted (ADR-0005 의 `/runners` robots 처리 부분 정련) |
+| 상태 | Accepted (ADR-0005 의 `/runners` robots 처리 부분 정련 — 후속 확장: [ADR-0019](0019-contact-page-brand-email-and-adsense-client-placeholder.md) 이메일 `contact@datedate.site`·`${ADSENSE_CLIENT:}`·코어 7페이지, [ADR-0020](0020-tools-suite-and-staged-guide-rollout.md) `/tools` 4종·전 페이지 UI/브레드크럼 통일) |
 | 날짜 | 2026-11-30 |
 | 도메인 | common |
 | 관심사 | SEO |
@@ -65,7 +65,7 @@ Phase 1~3(Commit 225~229) 완료 후, 5차 AdSense 재심사 배포 전 라이�
 ## References
 
 - 부분 정련 대상: [ADR common/seo/0005](0005-robots-disallow-narrowing.md)
-- 관련 결정: [ADR common/seo/0010](0010-home-ads-script-off-and-cls-diagnosis.md), [ADR common/seo/0017](0017-guides-consolidation-and-301-redirects.md), [ADR common/security/0007](../security/0007-admin-only-stock-dashboard-and-read-api.md)
+- 관련 결정: [ADR common/seo/0010](0010-home-ads-script-off-and-cls-diagnosis.md), [ADR common/seo/0017](0017-guides-consolidation-and-301-redirects.md), [ADR common/seo/0019](0019-contact-page-brand-email-and-adsense-client-placeholder.md), [ADR common/seo/0020](0020-tools-suite-and-staged-guide-rollout.md), [ADR common/security/0007](../security/0007-admin-only-stock-dashboard-and-read-api.md)
 - 관련 코드:
   - `src/main/resources/application.yaml`
   - `src/main/resources/templates/fragments/head.html`

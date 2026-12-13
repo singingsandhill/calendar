@@ -102,14 +102,20 @@ class SitemapServiceHreflangTest {
     }
 
     @Test
-    @DisplayName("양방향 코어 6페이지 × 2 url × 3 alt = 36개 (콘텐츠·도구 페이지는 KO-only, ADR common/seo/0016)")
+    @DisplayName("양방향 코어 7페이지 × 2 url × 3 alt = 42개 (콘텐츠·도구 페이지는 KO-only, ADR common/seo/0016, 0019, 0020)")
     void hreflangEntryCountReasonable() {
         String xml = service.generateSitemapXml();
         int count = xml.split("<xhtml:link", -1).length - 1;
-        // 양방향 엔트리 6개: home, guide, about, privacy, terms, faq
-        // 각 엔트리는 ko/en 두 개 url, 각 url 은 3개 hreflang = 6 * 2 * 3 = 36
-        // 나머지 13개(/tools/date-diff, /use-cases, /use-cases/* x5, /guides, /guides/* x5)는 KO 단독(hreflang 0)
-        assertThat(count).isEqualTo(6 * 2 * 3);
+        // 양방향 엔트리 7개: home, guide, about, contact, privacy, terms, faq
+        // 각 엔트리는 ko/en 두 개 url, 각 url 은 3개 hreflang = 7 * 2 * 3 = 42
+        assertThat(count).isEqualTo(7 * 2 * 3);
+        assertThat(xml).contains("<loc>" + BASE_URL + "/contact</loc>");
+        assertThat(xml).contains("<loc>" + BASE_URL + "/contact?lang=en</loc>");
+        assertThat(xml).contains("<loc>" + BASE_URL + "/tools</loc>");
+        assertThat(xml).contains("<loc>" + BASE_URL + "/tools/korean-holidays</loc>");
+        assertThat(xml).contains("<loc>" + BASE_URL + "/tools/d-day</loc>");
+        assertThat(xml).contains("<loc>" + BASE_URL + "/tools/split-bill</loc>");
+        assertThat(xml).doesNotContain("<loc>" + BASE_URL + "/tools?lang=en</loc>");
     }
 
     @Test

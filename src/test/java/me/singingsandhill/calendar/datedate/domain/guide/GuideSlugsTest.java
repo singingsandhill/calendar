@@ -62,14 +62,15 @@ class GuideSlugsTest {
     }
 
     @Test
-    @DisplayName("정선 5편 유지 + 통합 7편 301 리다이렉트 맵은 중복 없이 유효한 대상 경로를 가리킨다 (ADR common/seo/0017)")
+    @DisplayName("정선 6편(기존 5편 + 1주차 황금연휴) 유지 + 통합 7편 301 리다이렉트 맵은 중복 없이 유효한 대상 경로를 가리킨다 (ADR common/seo/0017, 0020)")
     void consolidatedFiveArticlesAndSevenRedirectsAreCoherent() {
         assertThat(GuideSlugs.slugs()).containsExactly(
                 "how-to-pick-a-date",
                 "scheduling-methods-compared",
                 "wedding-invitation-gathering",
                 "calendar-vs-poll-comparison",
-                "last-minute-cancellation-etiquette");
+                "last-minute-cancellation-etiquette",
+                "golden-holidays-meetup-planning");
 
         assertThat(GuideSlugs.REDIRECTS).hasSize(7);
         assertThat(GuideSlugs.REDIRECTS.keySet()).doesNotContainAnyElementsOf(GuideSlugs.slugs());

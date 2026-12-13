@@ -58,6 +58,12 @@ public class StockPositionJpaEntity {
     @Column(name = "day_high_price", precision = 15, scale = 2)
     private BigDecimal dayHighPrice;
 
+    @Column(name = "max_price_since_entry", precision = 15, scale = 2)
+    private BigDecimal maxPriceSinceEntry;
+
+    @Column(name = "min_price_since_entry", precision = 15, scale = 2)
+    private BigDecimal minPriceSinceEntry;
+
     @Column(name = "stop_loss_price", precision = 15, scale = 2)
     private BigDecimal stopLossPrice;
 
@@ -144,6 +150,10 @@ public class StockPositionJpaEntity {
     public void setTp3Executed(Boolean tp3Executed) { this.tp3Executed = tp3Executed; }
     public BigDecimal getDayHighPrice() { return dayHighPrice; }
     public void setDayHighPrice(BigDecimal dayHighPrice) { this.dayHighPrice = dayHighPrice; }
+    public BigDecimal getMaxPriceSinceEntry() { return maxPriceSinceEntry; }
+    public void setMaxPriceSinceEntry(BigDecimal maxPriceSinceEntry) { this.maxPriceSinceEntry = maxPriceSinceEntry; }
+    public BigDecimal getMinPriceSinceEntry() { return minPriceSinceEntry; }
+    public void setMinPriceSinceEntry(BigDecimal minPriceSinceEntry) { this.minPriceSinceEntry = minPriceSinceEntry; }
     public BigDecimal getStopLossPrice() { return stopLossPrice; }
     public void setStopLossPrice(BigDecimal stopLossPrice) { this.stopLossPrice = stopLossPrice; }
     public BigDecimal getTrailingHigh() { return trailingHigh; }

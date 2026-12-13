@@ -200,6 +200,21 @@ class StockPersistenceRestoreTest {
     }
 
     @Test
+    void positionPriceExcursionRoundTrips() {
+        when(positionJpa.save(any(StockPositionJpaEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        StockPosition position = StockPosition.open("005930", LocalDate.of(2026, 12, 10),
+            new BigDecimal("100000"), 10, new BigDecimal("98000"), new BigDecimal("103000"));
+        position.recordPriceExcursion(new BigDecimal("101500"));
+        position.recordPriceExcursion(new BigDecimal("99200"));
+
+        StockPosition reloaded = new StockPositionRepositoryAdapter(positionJpa,
+            propsIn(StockProperties.Bot.Mode.PAPER)).save(position);
+
+        assertThat(reloaded.maxFavorableExcursionPct()).isEqualByComparingTo("1.5");
+        assertThat(reloaded.maxAdverseExcursionPct()).isEqualByComparingTo("-0.8");
+    }
+
+    @Test
     void signalRestoreKeepsTimeNumbersAndExecutedFlag() {
         StockSignalJpaEntity stored = new StockSignalJpaEntity("005930", T_PAST, "PULLBACK_ENTRY");
         stored.setId(6L);

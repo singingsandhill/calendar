@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/head :: head(${seo})}"></head>
+<body>
+<div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
+<div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
+
+<main class="container policy-page" id="main-content">
+    <nav class="breadcrumb" aria-label="breadcrumb">
+        <a th:href="${@localeLinks.href('/')}" th:text="#{seo.breadcrumb.home}">홈</a>
+        <span class="separator">/</span>
+        <span class="current" th:text="#{seo.breadcrumb.contact}">문의하기</span>
+    </nav>
+
+    <section class="policy-hero animate-on-scroll">
+        <h1 th:text="#{contact.hero.title}">문의하기</h1>
+        <p class="policy-updated" th:text="#{contact.updated}">최종 수정일: 2026년 12월 13일</p>
+        <p class="policy-subtitle" th:text="#{contact.hero.subtitle}">버그 제보, 기능 제안, 데이터 삭제 요청을 이메일로 바로 보내실 수 있습니다.</p>
+    </section>
+
+    <section class="policy-content animate-on-scroll">
+        <article class="policy-section">
+            <h2 th:text="#{contact.section.email.title}">공식 연락처 이메일</h2>
+            <p th:text="#{contact.section.email.body}">Body</p>
+            <div class="contact-email-box">
+                <div class="contact-email-primary">
+                    <span class="contact-email-label" th:text="#{contact.section.email.label}">이메일</span>
+                    <a href="mailto:contact@datedate.site" class="contact-email-address" id="contactEmailText">contact@datedate.site</a>
+                </div>
+                <div class="contact-email-actions">
+                    <a href="mailto:contact@datedate.site" class="btn-spring" th:text="#{contact.section.email.mailBtn}">메일 앱으로 열기</a>
+                    <button type="button" class="btn-outline" id="copyContactEmailBtn" onclick="copyContactEmail()" th:text="#{contact.section.email.copyBtn}">주소 복사</button>
+                </div>
+                <p class="contact-copy-status" id="contactCopyStatus" role="status" aria-live="polite" hidden></p>
+            </div>
+            <p class="contact-sla" th:text="#{contact.section.email.sla}">응답 기준</p>
+        </article>
+
+        <article class="policy-section">
+            <h2 th:text="#{contact.section.topics.title}">문의 유형별 함께 알려주실 내용</h2>
+            <p th:text="#{contact.section.topics.body}">Body</p>
+            <div class="contact-topic-grid">
+                <div class="contact-topic-card">
+                    <h3 th:text="#{contact.topic.bug.title}">버그 제보 · 화면 오류</h3>
+                    <p th:text="#{contact.topic.bug.body}">Body</p>
+                </div>
+                <div class="contact-topic-card">
+                    <h3 th:text="#{contact.topic.deletion.title}">일정 · 카카오 계정 데이터 삭제</h3>
+                    <p th:text="#{contact.topic.deletion.body}">Body</p>
+                </div>
+                <div class="contact-topic-card">
+                    <h3 th:text="#{contact.topic.feature.title}">기능 제안 · 도구 개선</h3>
+                    <p th:text="#{contact.topic.feature.body}">Body</p>
+                </div>
+                <div class="contact-topic-card">
+                    <h3 th:text="#{contact.topic.policy.title}">개인정보 · 저작권 · 기타 문의</h3>
+                    <p th:text="#{contact.topic.policy.body}">Body</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="policy-section">
+            <h2 th:text="#{contact.section.selfhelp.title}">문의 전 빠르게 확인해 보세요</h2>
+            <p th:text="#{contact.section.selfhelp.body}">Body</p>
+            <ul>
+                <li>
+                    <a th:href="${@localeLinks.href('/faq')}" th:text="#{contact.selfhelp.faqLabel}">자주 묻는 질문</a>
+                    — <span th:text="#{contact.selfhelp.faqDesc}">Desc</span>
+                </li>
+                <li>
+                    <a th:href="${@localeLinks.href('/guide')}" th:text="#{contact.selfhelp.guideLabel}">사용 가이드</a>
+                    — <span th:text="#{contact.selfhelp.guideDesc}">Desc</span>
+                </li>
+                <li>
+                    <a th:href="${@localeLinks.href('/privacy')}" th:text="#{contact.selfhelp.privacyLabel}">개인정보처리방침</a>
+                    — <span th:text="#{contact.selfhelp.privacyDesc}">Desc</span>
+                </li>
+                <li>
+                    <a th:href="${@localeLinks.href('/terms')}" th:text="#{contact.selfhelp.termsLabel}">이용약관</a>
+                    — <span th:text="#{contact.selfhelp.termsDesc}">Desc</span>
+                </li>
+            </ul>
+        </article>
+
+        <article class="policy-section">
+            <h2 th:text="#{contact.section.operator.title}">운영자 정보</h2>
+            <p th:text="#{contact.section.operator.body}">Body</p>
+            <p>
+                <span th:text="#{about.section.maker.githubLabel}">운영자 GitHub</span>:
+                <a href="https://github.com/singingsandhill" target="_blank" rel="me noopener noreferrer">singingsandhill</a>
+                ·
+                <a th:href="${@localeLinks.href('/about')}" th:text="#{contact.section.operator.aboutLink}">서비스 소개 보기</a>
+            </p>
+        </article>
+    </section>
+</main>
+
+<div th:replace="~{fragments/footer :: [th:fragment='footer']}"></div>
+
+<script th:inline="javascript">
+    const CONTACT_COPIED_MSG = [[#{contact.section.email.copied}]];
+    function copyContactEmail() {
+        const email = 'contact@datedate.site';
+        const statusEl = document.getElementById('contactCopyStatus');
+        const showCopied = function() {
+            statusEl.textContent = CONTACT_COPIED_MSG;
+            statusEl.hidden = false;
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(email).then(showCopied).catch(function() {
+                fallbackCopy(email);
+                showCopied();
+            });
+        } else {
+            fallbackCopy(email);
+            showCopied();
+        }
+    }
+    function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+    }
+</script>
+</body>
+</html>

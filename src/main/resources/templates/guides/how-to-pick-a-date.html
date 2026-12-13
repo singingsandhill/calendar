@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
 <div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
 
-<main class="container guides-page">
+<main class="container guides-page" id="main-content">
     <!-- 홈 → 허브 → 현재: JSON-LD BreadcrumbList 와 같은 계층 (ADR common/seo/0012) -->
     <nav class="breadcrumb" aria-label="breadcrumb">
         <a th:href="${@localeLinks.href('/')}" th:text="#{seo.breadcrumb.home}">홈</a>
@@ -21,12 +21,14 @@
                 <span th:text="#{guides.byline.published}">게시</span>
                 <time th:attr="datetime=${article.published()}"
                       th:text="${#temporals.format(article.published(), #messages.msg('guides.byline.dateFormat'))}">2026</time>
+                <th:block th:if="${article.modified().isAfter(article.published())}">
+                    <span class="guides-byline-sep">·</span>
+                    <span th:text="#{guides.byline.updated}">수정</span>
+                    <time th:attr="datetime=${article.modified()}"
+                          th:text="${#temporals.format(article.modified(), #messages.msg('guides.byline.dateFormat'))}">2026</time>
+                </th:block>
                 <span class="guides-byline-sep">·</span>
-                <span th:text="#{guides.byline.updated}">수정</span>
-                <time th:attr="datetime=${article.modified()}"
-                      th:text="${#temporals.format(article.modified(), #messages.msg('guides.byline.dateFormat'))}">2026</time>
-                <span class="guides-byline-sep">·</span>
-                <a th:href="${@localeLinks.href('/about')}" class="guides-byline-author" th:text="#{guides.byline.author}">DateDate 팀</a>
+                <a th:href="${@localeLinks.href('/about')}" class="guides-byline-author" th:text="#{guides.byline.author}">DateDate</a>
             </p>
         </header>
 

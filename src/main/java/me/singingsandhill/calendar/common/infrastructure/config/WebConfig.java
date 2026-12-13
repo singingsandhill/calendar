@@ -34,7 +34,7 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     private static final Set<String> PUBLIC_SEO_PATHS = Set.of(
-            "/", "/guide", "/privacy", "/terms", "/about", "/faq"
+            "/", "/guide", "/privacy", "/terms", "/about", "/contact", "/faq"
     );
 
     private static final Set<String> PUBLIC_SEO_PREFIXES = Set.of(

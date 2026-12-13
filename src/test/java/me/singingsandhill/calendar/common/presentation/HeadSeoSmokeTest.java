@@ -39,10 +39,15 @@ class HeadSeoSmokeTest {
             "/",
             "/guide",
             "/about",
+            "/contact",
             "/privacy",
             "/terms",
             "/faq",
+            "/tools",
             "/tools/date-diff",
+            "/tools/korean-holidays",
+            "/tools/d-day",
+            "/tools/split-bill",
             "/insights/trends",
             "/use-cases/friend-meetup",
             "/use-cases/team-meeting",
@@ -51,6 +56,7 @@ class HeadSeoSmokeTest {
             "/use-cases/club-activity",
             "/guides",
             "/guides/how-to-pick-a-date",
+            "/guides/golden-holidays-meetup-planning",
             "/login",
             "/smoke-owner-guard",          // 미존재 owner: 404 + 빈 대시보드 렌더 (ADR datedate/domain/0004)
             "/smoke-owner-guard/2026/8",   // 미존재 일정: schedule/create 렌더
@@ -85,9 +91,9 @@ class HeadSeoSmokeTest {
     }
 
     @org.junit.jupiter.api.Test
-    @org.junit.jupiter.api.DisplayName("헤더 EN 토글 rel/hreflang 과 EN robots 메타가 양방향 코어 6페이지 vs KO 단독 콘텐츠 페이지로 정확히 분리된다 (ADR common/seo/0016)")
+    @org.junit.jupiter.api.DisplayName("헤더 EN 토글 rel/hreflang 과 EN robots 메타가 양방향 코어 7페이지 vs KO 단독 콘텐츠·도구 페이지로 정확히 분리된다 (ADR common/seo/0016, 0019, 0020)")
     void headerToggleAndEnRobotsFollowBilingualPolicy() throws Exception {
-        for (String path : java.util.List.of("/", "/guide", "/about", "/privacy", "/terms", "/faq")) {
+        for (String path : java.util.List.of("/", "/guide", "/about", "/contact", "/privacy", "/terms", "/faq")) {
             String ko = mockMvc.perform(get(path)).andReturn().getResponse().getContentAsString();
             assertThat(ko).as("%s ko head hreflang", path).contains("hreflang=\"en\"");
             assertThat(ko).as("%s ko header toggle alternate", path)
@@ -99,8 +105,10 @@ class HeadSeoSmokeTest {
         }
 
         for (String path : java.util.List.of(
-                "/tools/date-diff", "/insights/trends", "/guides",
-                "/guides/last-minute-cancellation-etiquette", "/use-cases", "/use-cases/friend-meetup")) {
+                "/tools", "/tools/date-diff", "/tools/korean-holidays", "/tools/d-day", "/tools/split-bill",
+                "/insights/trends", "/guides",
+                "/guides/last-minute-cancellation-etiquette", "/guides/golden-holidays-meetup-planning",
+                "/use-cases", "/use-cases/friend-meetup")) {
             String ko = mockMvc.perform(get(path)).andReturn().getResponse().getContentAsString();
             assertThat(ko).as("%s ko no hreflang", path).doesNotContain("hreflang=\"en\"");
             assertThat(ko).as("%s ko EN toggle nofollow", path).doesNotContain("rel=\"alternate\"");
@@ -115,8 +123,10 @@ class HeadSeoSmokeTest {
     @org.junit.jupiter.api.DisplayName("영어 Accept-Language 브라우저·심사 크롤러가 베어 URL 접속 시에도 한국어 + index, follow + 자기 canonical 을 받는다 (ADR common/i18n/0004)")
     void bareKoreanUrlsIgnoreEnAcceptLanguageHeader() throws Exception {
         for (String path : java.util.List.of(
-                "/", "/about", "/guides", "/guides/how-to-pick-a-date",
-                "/use-cases", "/use-cases/friend-meetup", "/tools/date-diff", "/insights/trends")) {
+                "/", "/about", "/contact", "/guides", "/guides/how-to-pick-a-date",
+                "/use-cases", "/use-cases/friend-meetup",
+                "/tools", "/tools/date-diff", "/tools/korean-holidays", "/tools/d-day", "/tools/split-bill",
+                "/insights/trends")) {
             MvcResult result = mockMvc.perform(get(path).header("Accept-Language", "en-US,en;q=0.9"))
                     .andReturn();
             String html = result.getResponse().getContentAsString();
@@ -150,13 +160,13 @@ class HeadSeoSmokeTest {
     }
 
     @org.junit.jupiter.api.Test
-    @org.junit.jupiter.api.DisplayName("영문 코어 6페이지 전체에서 KO 단독 콘텐츠(?lang=en, noindex) 링크는 모두 rel=nofollow 를 붙이고 한국어 페이지는 붙이지 않는다")
+    @org.junit.jupiter.api.DisplayName("영문 코어 7페이지 전체에서 KO 단독 콘텐츠·도구(?lang=en, noindex) 링크는 모두 rel=nofollow 를 붙이고 한국어 페이지는 붙이지 않는다")
     void englishCorePagesMarkKoOnlyContentLinksNofollow() throws Exception {
         java.util.List<String> koOnlyPrefixes = java.util.List.of(
-                "/guides", "/use-cases", "/tools/date-diff", "/insights/trends");
+                "/guides", "/use-cases", "/tools", "/insights/trends");
         java.util.regex.Pattern anchorPattern = java.util.regex.Pattern.compile("<a\\s+[^>]*href=\"([^\"]+)\"[^>]*>");
 
-        for (String corePath : java.util.List.of("/", "/guide", "/about", "/faq", "/privacy", "/terms")) {
+        for (String corePath : java.util.List.of("/", "/guide", "/about", "/contact", "/faq", "/privacy", "/terms")) {
             String enHtml = mockMvc.perform(get(corePath).param("lang", "en"))
                     .andReturn().getResponse().getContentAsString();
             java.util.regex.Matcher m = anchorPattern.matcher(enHtml);
@@ -178,7 +188,7 @@ class HeadSeoSmokeTest {
 
         String koHome = mockMvc.perform(get("/"))
                 .andReturn().getResponse().getContentAsString();
-        for (String target : java.util.List.of("/guides", "/use-cases", "/tools/date-diff", "/insights/trends")) {
+        for (String target : java.util.List.of("/guides", "/use-cases", "/tools", "/tools/date-diff", "/insights/trends")) {
             java.util.regex.Matcher m = java.util.regex.Pattern
                     .compile("<a\\s+[^>]*href=\"" + java.util.regex.Pattern.quote(target) + "\"[^>]*>")
                     .matcher(koHome);
@@ -204,5 +214,20 @@ class HeadSeoSmokeTest {
         assertThat(adSlotTemplate)
                 .doesNotContain("aria-label=\"광고\"")
                 .contains("aria-label=#{ad.aria.label}");
+    }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("모든 공개 콘텐츠·정책·도구·허브 페이지는 공통 breadcrumb 와 main-content 랜드마크를 일관되게 렌더한다")
+    void allPublicSubPagesShareBreadcrumbAndMainContentLandmark() throws Exception {
+        for (String path : java.util.List.of(
+                "/about", "/contact", "/privacy", "/terms", "/guide", "/faq",
+                "/guides", "/guides/how-to-pick-a-date",
+                "/use-cases", "/use-cases/friend-meetup",
+                "/tools", "/tools/date-diff", "/tools/korean-holidays", "/tools/d-day", "/tools/split-bill",
+                "/insights/trends")) {
+            String html = mockMvc.perform(get(path)).andReturn().getResponse().getContentAsString();
+            assertThat(html).as("%s has <nav class=breadcrumb>", path).contains("<nav class=\"breadcrumb\"");
+            assertThat(html).as("%s has id=main-content", path).contains("id=\"main-content\"");
+        }
     }
 }

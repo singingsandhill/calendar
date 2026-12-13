@@ -1,6 +1,6 @@
 # Common Package
 
-> 결정 근거: [`docs/adr/common/`](../../../../../../../docs/adr/common/) — SEO 18개,
+> 결정 근거: [`docs/adr/common/`](../../../../../../../docs/adr/common/) — SEO 20개,
 > i18n 4개, error-handling 1개, security 8개, infrastructure 5개, analytics 3개 ADR.
 
 ## BusinessException Pattern
@@ -71,6 +71,6 @@ CORS: `CorsConfig` 가 `/api/**` 한정 `CorsConfigurationSource` 빈을 제공�
 ## i18n / SEO 메모
 
 - `CookieThenAcceptLanguageLocaleResolver` — HTML 페이지는 `?lang=` → 쿠키 `lang` → `ko` 폴백(`Accept-Language` 무시 — 영문 크롤러·심사자의 베어 한국어 URL `noindex`/`?lang=en` canonical 방지, [ADR 0004](../../../../../../../docs/adr/common/i18n/0004-cookie-only-locale-for-html-pages.md)); `/api/**` 만 `Accept-Language` 폴백 유지(앱인토스 미니앱 검증 메시지). 1년 쿠키, `SameSite=Lax`. `setLocale` 에서 request attribute 캐시로 같은 요청 안에서 즉시 반영 ([ADR 0002](../../../../../../../docs/adr/common/i18n/0002-immediate-locale-application.md)).
-- `SeoMetadata` 가 SSOT — 모든 페이지 메타·hreflang·JSON-LD 가 한 곳에서 결정 ([ADR](../../../../../../../docs/adr/common/seo/0001-seo-metadata-as-ssot.md)). AdSense 소유권 확인 메타(`seo.google-adsense-account`)는 광고 스크립트(`adsense.client`)와 분리돼 심사 전에도 `adsbygoogle.js` 없이 출력되며, `robots.txt` 는 `/runners`·`/stock`·`/trading` 을 전면 크롤 차단한다 ([ADR 0018](../../../../../../../docs/adr/common/seo/0018-adsense-meta-runners-disallow-and-home-guide-links.md)).
+- `SeoMetadata` 가 SSOT — 모든 페이지 메타·hreflang·JSON-LD 가 한 곳에서 결정 ([ADR](../../../../../../../docs/adr/common/seo/0001-seo-metadata-as-ssot.md)). AdSense 소유권 확인 메타(`seo.google-adsense-account`)는 광고 스크립트(`adsense.client: ${ADSENSE_CLIENT:}` — 기본 빈 값, 승인 후 `.env` 로 활성화, [ADR 0019](../../../../../../../docs/adr/common/seo/0019-contact-page-brand-email-and-adsense-client-placeholder.md))와 분리돼 심사 전에도 `adsbygoogle.js` 없이 출력되며, `robots.txt` 는 `/runners`·`/stock`·`/trading` 을 전면 크롤 차단하고 `/contact`·`/tools`·`/tools/` 를 공개 허용한다 ([ADR 0018](../../../../../../../docs/adr/common/seo/0018-adsense-meta-runners-disallow-and-home-guide-links.md), [ADR 0020](../../../../../../../docs/adr/common/seo/0020-tools-suite-and-staged-guide-rollout.md)).
 - `SitemapService` — lastmod 는 `BuildProperties` (정적) 또는 `findLatestActivity()` (인사이트), ISO 8601 KST, XML escape 필수 ([ADR](../../../../../../../docs/adr/common/seo/0003-trustworthy-sitemap-lastmod.md)).
 - `IndexNowService` — `indexnow.enabled=true` 일 때만 매일 03:30 KST `SitemapService` URL 들을 `api.indexnow.org` 에 POST. 4xx/5xx/네트워크 예외는 모두 fail-soft (WARN 만). 키 파일은 `static/1dfcb4404e1d4f6fae3423fd163f97b8.txt`, 같은 호스트로 서빙되어야 함 ([ADR](../../../../../../../docs/adr/common/seo/0009-indexnow-active-submission.md)).

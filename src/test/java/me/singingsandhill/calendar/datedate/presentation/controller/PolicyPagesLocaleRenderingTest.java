@@ -65,8 +65,8 @@ class PolicyPagesLocaleRenderingTest {
                 .contains("로그인 중 활동 기록").contains("리캡 공유 링크").contains("자주 함께한 사람 이름")
                 .contains("세션 쿠키").contains("CSRF").contains("언어 설정 쿠키").contains("lang")
                 .contains("localStorage").contains("dd_owned_schedules").contains("datedate.onboarding.dismissed")
-                .contains("cheongyakplanet@gmail.com").contains("연결을 끊어도")
-                .contains("2026년 12월 2일");
+                .contains("contact@datedate.site").contains("연결을 끊어도")
+                .contains("2026년 12월 13일");
 
         String en = visibleText(mockMvc.perform(get("/privacy").param("lang", "en"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
@@ -74,8 +74,8 @@ class PolicyPagesLocaleRenderingTest {
                 .contains("Activity while signed in").contains("Recap share links").contains("people you met most often")
                 .contains("Session cookie").contains("CSRF").contains("Language preference cookie").contains("lang")
                 .contains("localStorage").contains("dd_owned_schedules").contains("datedate.onboarding.dismissed")
-                .contains("cheongyakplanet@gmail.com").contains("Disconnecting DateDate")
-                .contains("December 2, 2026");
+                .contains("contact@datedate.site").contains("Disconnecting DateDate")
+                .contains("December 13, 2026");
     }
 
     @Test
@@ -153,17 +153,17 @@ class PolicyPagesLocaleRenderingTest {
     void termsDisclosesEmailAndKakaoLogin() throws Exception {
         String ko = visibleText(mockMvc.perform(get("/terms"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertThat(ko).contains("cheongyakplanet@gmail.com")
+        assertThat(ko).contains("contact@datedate.site")
                 .contains("카카오 로그인")
                 .contains("연간 리캡")
-                .contains("2026년 11월 30일");
+                .contains("2026년 12월 13일");
 
         String en = visibleText(mockMvc.perform(get("/terms").param("lang", "en"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        assertThat(en).contains("cheongyakplanet@gmail.com")
+        assertThat(en).contains("contact@datedate.site")
                 .contains("Kakao login")
                 .contains("yearly recap")
-                .contains("November 30, 2026");
+                .contains("December 13, 2026");
     }
 
     @Test

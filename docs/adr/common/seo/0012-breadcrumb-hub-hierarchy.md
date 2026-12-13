@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | Accepted — [0008](0008-breadcrumb-item-on-every-listitem.md) 의 "2단계 고정" 결정을 대체 (전 항목 `item` 규칙은 유지) |
+| 상태 | Accepted — [0008](0008-breadcrumb-item-on-every-listitem.md) 의 "2단계 고정" 결정을 대체 (전 항목 `item` 규칙은 유지) — 후속 `/tools` 허브 3단계 확장 및 전 공개 페이지 HTML 브레드크럼 통일은 [ADR 0020](0020-tools-suite-and-staged-guide-rollout.md) 에서 반영 (2026-12-13) |
 | 날짜 | 2026-09-24 |
 | 도메인 | common (SEO) / datedate |
 | 관심사 | SEO / 내비게이션 |

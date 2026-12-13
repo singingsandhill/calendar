@@ -30,23 +30,32 @@
   서로 다른 일정 2개 이상 + 합산 최소 2표 + 비속어 블록리스트 + 공개 순위 외부 URL 비노출(영문 뷰는 한글 UGC 인기 블록 숨김), 홈·트렌드·top 전역 적용
   ([ADR 0006](../../../../../../../../docs/adr/datedate/domain/0006-popularity-exposure-criteria.md), [ADR 0014](../../../../../../../../docs/adr/datedate/domain/0014-popularity-multi-schedule-and-ugc-hygiene.md)).
 - **SeoService** - 페이지 타입별 SEO 메타데이터 (i18n + JSON-LD 포함). BreadcrumbList 는
-  `breadcrumbJsonLd()` 한 곳에서만 생성 — 기본 홈 → 현재 페이지 2단계, 허브가 있는 use-case·guides
+  `breadcrumbJsonLd()` 한 곳에서만 생성 — 기본 홈 → 현재 페이지 2단계, 허브가 있는 use-case·guides·tools
   상세는 홈 → 허브 → 페이지 3단계(가시 breadcrumb 도 같은 계층), **모든 `ListItem` 에 `item` 필수**
   ([ADR 0008](../../../../../../../../docs/adr/common/seo/0008-breadcrumb-item-on-every-listitem.md),
-  [ADR 0012](../../../../../../../../docs/adr/common/seo/0012-breadcrumb-hub-hierarchy.md)).
+  [ADR 0012](../../../../../../../../docs/adr/common/seo/0012-breadcrumb-hub-hierarchy.md),
+  [ADR 0020](../../../../../../../../docs/adr/common/seo/0020-tools-suite-and-staged-guide-rollout.md)).
   guides 계열: `getGuidesIndexSeo()`(CollectionPage, 광고 없음) + `getGuideArticleSeo(slug)`
-  (Article JSON-LD — datePublished/dateModified 는 `GuideSlugs` SSOT 정선 5편, 저자 Organization,
+  (Article JSON-LD — datePublished/dateModified 는 `GuideSlugs` SSOT 정선 6편[기존 5편 + 1주차 황금연휴], 저자 Organization,
   [ADR 0011](../../../../../../../../docs/adr/common/seo/0011-guides-editorial-hub.md),
-  [ADR 0017](../../../../../../../../docs/adr/common/seo/0017-guides-consolidation-and-301-redirects.md)).
-  코어 6페이지(`/`, `/guide`, `/about`, `/privacy`, `/terms`, `/faq`)만 한/영 양방향 색인(`hreflangEnabled=true`)이고,
-  콘텐츠·도구 페이지(`/guides*`, `/use-cases*`, `/tools/date-diff`, `/insights/trends`)는 한국어 단독 색인
+  [ADR 0017](../../../../../../../../docs/adr/common/seo/0017-guides-consolidation-and-301-redirects.md),
+  [ADR 0020](../../../../../../../../docs/adr/common/seo/0020-tools-suite-and-staged-guide-rollout.md)).
+  tools 계열: `getToolsIndexSeo()`(CollectionPage, 광고 없음) + `getDateDiffSeo()`·`getKoreanHolidaysSeo()`·
+  `getDDaySeo()`·`getSplitBillSeo()`(WebApplication + 3단계 BreadcrumbList, KO 단독 광고,
+  [ADR 0020](../../../../../../../../docs/adr/common/seo/0020-tools-suite-and-staged-guide-rollout.md)).
+  코어 7페이지(`/`, `/guide`, `/about`, `/contact`, `/privacy`, `/terms`, `/faq`)만 한/영 양방향 색인(`hreflangEnabled=true`)이고,
+  콘텐츠·도구 페이지(`/guides*`, `/use-cases*`, `/tools*`, `/insights/trends`)는 한국어 단독 색인
   (EN `?lang=en` 은 `noindex, follow` + `adsEnabled=false`, 양 로케일 `hreflangEnabled=false`,
-  [ADR 0016](../../../../../../../../docs/adr/common/seo/0016-ko-only-indexing-for-content-pages.md)).
-  홈·about 의 Organization JSON-LD 에 연락처 `email` + `sameAs`(운영자 GitHub — About 화면에도 링크, [ADR 0015](../../../../../../../../docs/adr/common/seo/0015-operator-github-link-on-about.md))
-  ([ADR 0013](../../../../../../../../docs/adr/common/seo/0013-publisher-identity-contact-and-sameas.md)).
+  [ADR 0016](../../../../../../../../docs/adr/common/seo/0016-ko-only-indexing-for-content-pages.md),
+  [ADR 0019](../../../../../../../../docs/adr/common/seo/0019-contact-page-brand-email-and-adsense-client-placeholder.md),
+  [ADR 0020](../../../../../../../../docs/adr/common/seo/0020-tools-suite-and-staged-guide-rollout.md)).
+  홈·about·contact 의 Organization JSON-LD 에 공식 이메일 `contact@datedate.site` + `sameAs`(운영자 GitHub — About·Contact 화면에도 링크,
+  [ADR 0013](../../../../../../../../docs/adr/common/seo/0013-publisher-identity-contact-and-sameas.md),
+  [ADR 0015](../../../../../../../../docs/adr/common/seo/0015-operator-github-link-on-about.md),
+  [ADR 0019](../../../../../../../../docs/adr/common/seo/0019-contact-page-brand-email-and-adsense-client-placeholder.md)).
   기사 `<title>`·og:title 은 `metaTitle` 키 우선(h1·headline 은 긴 `title`) — 제목 예산 ko 35/en 60
   ([ADR 0014](../../../../../../../../docs/adr/common/seo/0014-serp-title-budget-and-meta-title.md)). `/faq` FAQPage 는
-  화면과 같은 `faq.q1~q8/a1~a8` 키로 빌드. use-case 의 FAQPage·HowTo 도 화면의 FAQ·진행 순서와 같은 키다 —
+  화면과 같은 `faq.q1~q14/a1~a14` 키로 빌드. use-case 의 FAQPage·HowTo 도 화면의 FAQ·진행 순서와 같은 키다 —
   마크업한 질문·답·단계 이름이 화면 텍스트에 없으면 `StructuredDataVisibilityTest`(사이트맵 전 URL 렌더)가 실패한다.
 - **InsightsService** - 집계 인기 통계 (`/insights/trends`) + 모임 데이터 리포트 `getMeetupReport(today)` — 참여자+일정 `JOIN FETCH` 1회·일정 생성 시각 1회를
   `MeetupReportCalculator`(순수 계산, 표본 하한 요일 300/월별 30/리드타임 30, 최근 12개월)에 넘긴다

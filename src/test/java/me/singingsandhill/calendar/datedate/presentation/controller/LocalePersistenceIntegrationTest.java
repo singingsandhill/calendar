@@ -132,9 +132,10 @@ class LocalePersistenceIntegrationTest {
         // 헤더 nav / 푸터 / CTA 등 내부 링크에 lang=en 부착
         assertThat(bodyContent).contains("/guide?lang=en");
         assertThat(bodyContent).contains("/insights/trends?lang=en");
-        // 외부 도메인 링크는 영향 없음
-        assertThat(bodyContent).contains("https://docs.google.com/forms");
-        assertThat(bodyContent).doesNotContain("docs.google.com/forms?lang=en");
+        // 외부/mailto 링크는 ?lang=en 영향 없음
+        assertThat(bodyContent).contains("mailto:contact@datedate.site");
+        assertThat(bodyContent).doesNotContain("contact@datedate.site?lang=en");
+        assertThat(bodyContent).contains("/contact?lang=en");
     }
 
     @Test

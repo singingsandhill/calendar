@@ -7,10 +7,12 @@ Allow: /$
 Allow: /insights/trends
 Allow: /guide
 Allow: /about
+Allow: /contact
 Allow: /faq
 Allow: /privacy
 Allow: /terms
-Allow: /tools/date-diff
+Allow: /tools
+Allow: /tools/
 Allow: /use-cases
 Allow: /use-cases/
 Allow: /guides

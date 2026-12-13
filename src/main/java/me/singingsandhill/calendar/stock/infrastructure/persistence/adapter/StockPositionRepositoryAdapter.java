@@ -139,6 +139,8 @@ public class StockPositionRepositoryAdapter implements StockPositionRepository {
         entity.setTp2Executed(position.isTp2Executed());
         entity.setTp3Executed(position.isTp3Executed());
         entity.setDayHighPrice(position.getDayHighPrice());
+        entity.setMaxPriceSinceEntry(position.getMaxPriceSinceEntry());
+        entity.setMinPriceSinceEntry(position.getMinPriceSinceEntry());
         entity.setStopLossPrice(position.getStopLossPrice());
         entity.setTrailingHigh(position.getTrailingHigh());
         entity.setTrailingStopPrice(position.getTrailingStopPrice());
@@ -161,7 +163,7 @@ public class StockPositionRepositoryAdapter implements StockPositionRepository {
         StockPositionStatus status = entity.getStatus() != null
             ? StockPositionStatus.valueOf(entity.getStatus())
             : StockPositionStatus.OPEN;
-        return StockPosition.reconstitute(
+        StockPosition position = StockPosition.reconstitute(
             entity.getId(),
             entity.getStockId(),
             entity.getStockCode(),
@@ -191,5 +193,7 @@ public class StockPositionRepositoryAdapter implements StockPositionRepository {
             entity.getUpdatedAt(),
             StockTradeMode.fromName(entity.getMode())
         );
+        position.restorePriceExcursion(entity.getMaxPriceSinceEntry(), entity.getMinPriceSinceEntry());
+        return position;
     }
 }

@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
 <div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
 
-<main class="container insights-page">
+<main class="container insights-page" id="main-content">
     <!-- Breadcrumb -->
     <nav class="breadcrumb" aria-label="breadcrumb">
         <a th:href="${@localeLinks.href('/')}" th:text="#{insights.breadcrumb.home}">홈</a>
@@ -315,8 +315,8 @@
     <section class="insights-cta-section animate-on-scroll" aria-labelledby="insights-cta-heading">
         <h2 id="insights-cta-heading" th:text="#{insights.cta.title}">지금 그룹 일정을 만들어보세요</h2>
         <p th:text="#{insights.cta.desc}">계정 없이, 링크 하나로 날짜·장소·메뉴를 함께 정하세요</p>
-        <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-            <a th:href="${@localeLinks.href('/')}" class="btn-spring" th:text="#{insights.cta.button}">시작하기</a>
+        <div class="cta-buttons-row">
+            <a th:href="${@localeLinks.href('/#start-form')}" class="btn-spring" th:text="#{insights.cta.button}">일정 만들기</a>
             <a th:href="${@localeLinks.href('/guide')}" class="btn-secondary" th:text="#{insights.cta.guide}">사용 가이드</a>
         </div>
     </section>

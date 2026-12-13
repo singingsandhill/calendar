@@ -88,6 +88,10 @@ public class StockRiskService {
 
         BigDecimal currentPrice = quote.currentPrice();
 
+        // 0. 보유 중 가격 경로(MFE/MAE) — 손절·익절로 return 하기 전에 기록해 청산 틱까지 포함
+        //    (closePosition 이 같은 객체를 저장한다, ADR stock/observability/0004)
+        position.recordPriceExcursion(currentPrice);
+
         // 1. 손절 체크 (풀백저가 앵커 + 진입가 대비 최대 손실 캡 — StockPosition.resolveStopLossPrice)
         if (position.shouldStopLoss(currentPrice)) {
             log.warn("STOP_LOSS triggered for {}: current={}, stopLoss={}",

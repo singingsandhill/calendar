@@ -242,6 +242,11 @@ public class StockProperties {
         private BigDecimal entryMinStrength = new BigDecimal("100");
         private BigDecimal entryMinImbalance = new BigDecimal("1.0");
         private boolean softEntryValidation = true;
+        /**
+         * 눌림 지속시간(min~max-pullback-minutes)을 soft 2/3 와 별개로 필수 조건으로 — ADR stock/algorithm/0013.
+         * 3분 미만 눌림(풀백 시작 몇 초 뒤 0.2% 반등)으로 들어간 12건이 0승 12패였다.
+         */
+        private boolean requirePullbackDuration = true;
         /** 주문 단계 진입 실패 후 같은 종목 재시도까지의 최소 간격(초) — 5초 틱마다 API 3회 반복 방지 (ADR infrastructure/0009). */
         private int openRetryIntervalSeconds = 30;
         /** 주문 단계 진입 실패 최대 횟수 — 도달하면 ENTRY_FAILED (ORDER_UNCONFIRMED 는 세지 않음). */
@@ -265,6 +270,8 @@ public class StockProperties {
         public void setEntryMinImbalance(BigDecimal entryMinImbalance) { this.entryMinImbalance = entryMinImbalance; }
         public boolean isSoftEntryValidation() { return softEntryValidation; }
         public void setSoftEntryValidation(boolean softEntryValidation) { this.softEntryValidation = softEntryValidation; }
+        public boolean isRequirePullbackDuration() { return requirePullbackDuration; }
+        public void setRequirePullbackDuration(boolean requirePullbackDuration) { this.requirePullbackDuration = requirePullbackDuration; }
         public int getOpenRetryIntervalSeconds() { return openRetryIntervalSeconds; }
         public void setOpenRetryIntervalSeconds(int openRetryIntervalSeconds) { this.openRetryIntervalSeconds = openRetryIntervalSeconds; }
         public int getMaxOpenAttempts() { return maxOpenAttempts; }

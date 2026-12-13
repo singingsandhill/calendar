@@ -5,7 +5,13 @@
 <div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
 <div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
 
-<main class="container guide-page">
+<main class="container guide-page" id="main-content">
+    <nav class="breadcrumb" aria-label="breadcrumb">
+        <a th:href="${@localeLinks.href('/')}" th:text="#{seo.breadcrumb.home}">홈</a>
+        <span class="separator">/</span>
+        <span class="current" th:text="#{seo.breadcrumb.guide}">사용 가이드</span>
+    </nav>
+
     <section class="guide-hero animate-on-scroll">
         <h1 th:text="#{guide.hero.title}">DateDate 사용 가이드</h1>
         <p class="guide-subtitle" th:text="#{guide.hero.subtitle}">6단계로 여러명의 약속을 쉽게 잡는 방법</p>
@@ -175,6 +181,11 @@
                 <span class="guide-use-case-emoji">📚</span>
                 <h3 th:text="#{guide.usecase.study}">스터디 그룹</h3>
                 <p th:text="#{guide.usecase.study.desc}">정기 모임 날짜 조율</p>
+            </a>
+            <a th:href="${@localeLinks.href('/use-cases/club-activity')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="guide-use-case-card">
+                <span class="guide-use-case-emoji">🎾</span>
+                <h3 th:text="#{guide.usecase.club}">동호회 모임</h3>
+                <p th:text="#{guide.usecase.club.desc}">정기 모임 참석 인원·일정 조율</p>
             </a>
         </div>
     </section>

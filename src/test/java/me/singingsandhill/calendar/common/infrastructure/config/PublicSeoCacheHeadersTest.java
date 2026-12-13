@@ -31,7 +31,11 @@ class PublicSeoCacheHeadersTest {
     private MockMvc mockMvc;
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/guide", "/about", "/faq", "/tools/date-diff", "/guides", "/guides/how-to-pick-a-date"})
+    @ValueSource(strings = {
+            "/", "/guide", "/about", "/contact", "/faq",
+            "/tools", "/tools/date-diff", "/tools/korean-holidays", "/tools/d-day", "/tools/split-bill",
+            "/guides", "/guides/how-to-pick-a-date", "/guides/golden-holidays-meetup-planning"
+    })
     @DisplayName("공개 SEO 페이지 → Vary: Cookie + public 캐시")
     void publicSeoPage_hasVaryAndPublicCache(String path) throws Exception {
         mockMvc.perform(get(path))

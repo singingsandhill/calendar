@@ -30,13 +30,17 @@ class SitemapServiceWhitelistTest {
 
     private static final String BASE_URL = "https://example.test";
 
-    /** 한/영 양방향 색인 대상 코어 6페이지 (ADR common/seo/0016). */
+    /** 한/영 양방향 색인 대상 코어 7페이지 (ADR common/seo/0016, 0019). */
     private static final List<String> BILINGUAL_PATHS = List.of(
-            "/", "/guide", "/about", "/privacy", "/terms", "/faq");
+            "/", "/guide", "/about", "/contact", "/privacy", "/terms", "/faq");
 
-    /** 한국어 단독 색인 대상 콘텐츠·도구 페이지 (영문 ?lang=en 은 noindex, ADR common/seo/0016·0017). */
+    /** 한국어 단독 색인 대상 콘텐츠·도구 페이지 (영문 ?lang=en 은 noindex, ADR common/seo/0016·0017·0020). */
     private static final List<String> KO_ONLY_PATHS = List.of(
+            "/tools",
             "/tools/date-diff",
+            "/tools/korean-holidays",
+            "/tools/d-day",
+            "/tools/split-bill",
             "/use-cases",
             "/guides",
             "/guides/how-to-pick-a-date",
@@ -44,6 +48,7 @@ class SitemapServiceWhitelistTest {
             "/guides/wedding-invitation-gathering",
             "/guides/calendar-vs-poll-comparison",
             "/guides/last-minute-cancellation-etiquette",
+            "/guides/golden-holidays-meetup-planning",
             "/use-cases/friend-meetup", "/use-cases/team-meeting",
             "/use-cases/travel-planning", "/use-cases/study-group",
             "/use-cases/club-activity");

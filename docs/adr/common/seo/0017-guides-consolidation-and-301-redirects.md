@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | Accepted — [ADR 0011](0011-guides-editorial-hub.md) 의 `/guides` 허브 운영을 정선 5편 + 제품·데이터 근거 구조로 정련 |
+| 상태 | Accepted — [ADR 0011](0011-guides-editorial-hub.md) 의 `/guides` 허브 운영을 정선 5편 + 제품·데이터 근거 구조로 정련 (후속: [ADR 0020](0020-tools-suite-and-staged-guide-rollout.md) 에서도 정선 5편·7편 301 유지, 신규 5편은 `docs/seo/drafts/` 주간 순차 발행으로 분리) |
 | 날짜 | 2026-11-27 |
 | 도메인 | common (SEO) / datedate |
 | 관심사 | SEO / 콘텐츠 품질 / AdSense 심사 대응 |
