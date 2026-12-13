@@ -55,4 +55,75 @@ class KoreanPublicHolidaysTest {
         assertThat(KoreanPublicHolidays.countWorkingDays(chuseokStart, chuseokEnd, true)).isEqualTo(3);
         assertThat(KoreanPublicHolidays.countHolidaysInRange(chuseokStart, chuseokEnd)).isEqualTo(2);
     }
+
+    @Test
+    @DisplayName("연도별 공휴일 메타데이터(한/영 이름 포함)는 2025=17일, 2026=15일, 2027=14일이다")
+    void entriesForYearHaveCompleteBilingualMetadata() {
+        assertThat(KoreanPublicHolidays.entriesForYear(2025)).hasSize(17);
+        assertThat(KoreanPublicHolidays.entriesForYear(2026)).hasSize(15);
+        assertThat(KoreanPublicHolidays.entriesForYear(2027)).hasSize(14);
+        assertThat(KoreanPublicHolidays.allEntries()).allSatisfy(entry -> {
+            assertThat(entry.nameKo()).isNotBlank();
+            assertThat(entry.nameEn()).isNotBlank();
+        });
+    }
+
+    @Test
+    @DisplayName("2026·2027 황금연휴 및 징검다리 연차 조합을 정확히 산출한다")
+    void goldenBreaksComputeExactLongWeekendsAndBridgeLeaves() {
+        var breaks2026 = KoreanPublicHolidays.goldenBreaksForYear(2026);
+        // 2026 신정(목) + 1/2(금) 연차 1일 → 4일 연휴 (1/1~1/4)
+        assertThat(breaks2026).anySatisfy(b -> {
+            assertThat(b.startDate()).isEqualTo(LocalDate.of(2026, 1, 1));
+            assertThat(b.endDate()).isEqualTo(LocalDate.of(2026, 1, 4));
+            assertThat(b.totalDays()).isEqualTo(4);
+            assertThat(b.leaveDays()).isEqualTo(1);
+            assertThat(b.recommendedLeaveDates()).containsExactly(LocalDate.of(2026, 1, 2));
+        });
+        // 2026 설날: 자연 5일(2/14~2/18) + 연차 2일(2/19~20) 시 9일(2/14~2/22)
+        assertThat(breaks2026).anySatisfy(b -> {
+            assertThat(b.startDate()).isEqualTo(LocalDate.of(2026, 2, 14));
+            assertThat(b.endDate()).isEqualTo(LocalDate.of(2026, 2, 18));
+            assertThat(b.totalDays()).isEqualTo(5);
+            assertThat(b.leaveDays()).isEqualTo(0);
+        });
+        assertThat(breaks2026).anySatisfy(b -> {
+            assertThat(b.startDate()).isEqualTo(LocalDate.of(2026, 2, 14));
+            assertThat(b.endDate()).isEqualTo(LocalDate.of(2026, 2, 22));
+            assertThat(b.totalDays()).isEqualTo(9);
+            assertThat(b.leaveDays()).isEqualTo(2);
+            assertThat(b.recommendedLeaveDates()).containsExactly(LocalDate.of(2026, 2, 19), LocalDate.of(2026, 2, 20));
+        });
+        // 2026 어린이날(화) + 5/4(월) 연차 1일 → 4일 연휴 (5/2~5/5)
+        assertThat(breaks2026).anySatisfy(b -> {
+            assertThat(b.startDate()).isEqualTo(LocalDate.of(2026, 5, 2));
+            assertThat(b.endDate()).isEqualTo(LocalDate.of(2026, 5, 5));
+            assertThat(b.totalDays()).isEqualTo(4);
+            assertThat(b.leaveDays()).isEqualTo(1);
+        });
+        // 2026 제헌절(금): 자연 3일 연휴 (7/17~7/19)
+        assertThat(breaks2026).anySatisfy(b -> {
+            assertThat(b.startDate()).isEqualTo(LocalDate.of(2026, 7, 17));
+            assertThat(b.endDate()).isEqualTo(LocalDate.of(2026, 7, 19));
+            assertThat(b.totalDays()).isEqualTo(3);
+            assertThat(b.leaveDays()).isEqualTo(0);
+        });
+
+        var breaks2027 = KoreanPublicHolidays.goldenBreaksForYear(2027);
+        // 2027 부처님오신날(목 5/13) + 5/14(금) 연차 1일 → 4일 연휴 (5/13~5/16)
+        assertThat(breaks2027).anySatisfy(b -> {
+            assertThat(b.startDate()).isEqualTo(LocalDate.of(2027, 5, 13));
+            assertThat(b.endDate()).isEqualTo(LocalDate.of(2027, 5, 16));
+            assertThat(b.totalDays()).isEqualTo(4);
+            assertThat(b.leaveDays()).isEqualTo(1);
+        });
+        // 2027 추석(화~목 9/14~16) + 9/13(월)·9/17(금) 연차 2일 → 9일 황금연휴 (9/11~9/19)
+        assertThat(breaks2027).anySatisfy(b -> {
+            assertThat(b.startDate()).isEqualTo(LocalDate.of(2027, 9, 11));
+            assertThat(b.endDate()).isEqualTo(LocalDate.of(2027, 9, 19));
+            assertThat(b.totalDays()).isEqualTo(9);
+            assertThat(b.leaveDays()).isEqualTo(2);
+            assertThat(b.recommendedLeaveDates()).containsExactly(LocalDate.of(2027, 9, 13), LocalDate.of(2027, 9, 17));
+        });
+    }
 }

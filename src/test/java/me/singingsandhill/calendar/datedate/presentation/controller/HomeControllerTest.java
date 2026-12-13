@@ -159,11 +159,28 @@ class HomeControllerTest {
     }
 
     @Test
-    @DisplayName("GET /tools → /tools/date-diff 영구 리다이렉트 (단일 도구 — 인덱스 페이지는 그 자체가 thin)")
-    void toolsRootPermanentRedirect() throws Exception {
-        mockMvc.perform(get("/tools"))
-                .andExpect(status().isPermanentRedirect())
-                .andExpect(header().string("Location", "/tools/date-diff"));
+    @DisplayName("GET /contact 는 200 과 contact 뷰를 렌더한다 (ADR common/seo/0019)")
+    void rendersContact() throws Exception {
+        when(seoService.getContactSeo()).thenReturn(SeoMetadata.builder().title("Contact").build());
+        mockMvc.perform(get("/contact"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("contact"));
+    }
+
+    @Test
+    @DisplayName("홈 히어로 하단 탐색 1줄이 /tools·/guides·/use-cases 로 연결된다")
+    void homeHeroIncludesQuickLinks() throws Exception {
+        String html = mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        int quickStart = html.indexOf("hero-quick-links");
+        assertThat(quickStart).as("홈 히어로에 hero-quick-links 가 있어야 한다").isPositive();
+        String nav = html.substring(quickStart, html.indexOf("</nav>", quickStart));
+        assertThat(nav)
+                .contains("href=\"/tools\"")
+                .contains("href=\"/guides\"")
+                .contains("href=\"/use-cases\"");
     }
 
     @Test

@@ -31,7 +31,9 @@ public final class GuideSlugs {
             new GuideSlug("calendar-vs-poll-comparison",
                     LocalDate.of(2026, 10, 4), REVAMP_DATE),
             new GuideSlug("last-minute-cancellation-etiquette",
-                    LocalDate.of(2026, 10, 4), REVAMP_DATE)
+                    LocalDate.of(2026, 10, 4), REVAMP_DATE),
+            new GuideSlug("golden-holidays-meetup-planning",
+                    LocalDate.of(2026, 12, 13), LocalDate.of(2026, 12, 13))
     );
 
     /**

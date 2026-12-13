@@ -247,7 +247,7 @@ class SeoServiceI18nTest {
     // ===== 공개 SEO 페이지 — 양방향 코어 6페이지 vs KO 단독 색인 콘텐츠·도구 페이지 (ADR common/seo/0016) =====
 
     @Test
-    @DisplayName("코어 6페이지(/, /guide, /about, /privacy, /terms, /faq)는 한/영 양쪽에서 index + hreflangEnabled=true 다")
+    @DisplayName("코어 7페이지(/, /guide, /about, /contact, /privacy, /terms, /faq)는 한/영 양쪽에서 index + hreflangEnabled=true 다")
     void coreSixPages_bilingualIndexableWithHreflang() {
         for (Locale locale : new Locale[] { Locale.KOREAN, Locale.ENGLISH }) {
             LocaleContextHolder.setLocale(locale);
@@ -256,6 +256,7 @@ class SeoServiceI18nTest {
                 service.getHomeSeo(),
                 service.getGuideSeo(),
                 service.getAboutSeo(),
+                service.getContactSeo(),
                 service.getPrivacySeo(),
                 service.getTermsSeo(),
                 service.getFaqSeo());
@@ -270,7 +271,7 @@ class SeoServiceI18nTest {
     }
 
     @Test
-    @DisplayName("콘텐츠·도구 페이지(/guides*, /use-cases*, /tools/date-diff, /insights/trends)는 KO 만 색인·EN 은 noindex 이며 양 로케일 모두 hreflangEnabled=false 다")
+    @DisplayName("콘텐츠·도구 페이지(/guides*, /use-cases*, /tools*, /insights/trends)는 KO 만 색인·EN 은 noindex 이며 양 로케일 모두 hreflangEnabled=false 다")
     void koOnlyContentPages_noindexInEnglish_noHreflang() {
         for (Locale locale : new Locale[] { Locale.KOREAN, Locale.ENGLISH }) {
             LocaleContextHolder.setLocale(locale);
@@ -278,7 +279,11 @@ class SeoServiceI18nTest {
 
             List<SeoMetadata> koOnlyPages = new ArrayList<>(List.of(
                 service.getInsightsTrendsSeo(true),
+                service.getToolsIndexSeo(),
                 service.getDateDiffSeo(),
+                service.getKoreanHolidaysSeo(),
+                service.getDDaySeo(),
+                service.getSplitBillSeo(),
                 service.getUseCasesIndexSeo(),
                 service.getGuidesIndexSeo()));
             for (String slug : UseCaseSlugs.ALL) {
@@ -314,19 +319,24 @@ class SeoServiceI18nTest {
     void adsPolicy_perPage() {
         LocaleContextHolder.setLocale(Locale.KOREAN);
 
-        // 광고 금지 페이지 — 문서화된 정책(홈 CTA 우선, privacy/terms 행동 목적 화면)과 코드 고정
+        // 광고 금지 페이지 — 문서화된 정책(홈 CTA 우선, about/contact/privacy/terms 행동 목적 화면)과 코드 고정
         assertThat(service.getHomeSeo().adsEnabled()).isFalse();
         assertThat(service.getAboutSeo().adsEnabled()).isFalse();
+        assertThat(service.getContactSeo().adsEnabled()).isFalse();
         assertThat(service.getPrivacySeo().adsEnabled()).isFalse();
         assertThat(service.getTermsSeo().adsEnabled()).isFalse();
         // 허브(내비게이션 페이지)도 광고 없음 — 콘텐츠 없는 화면에 광고 금지
+        assertThat(service.getToolsIndexSeo().adsEnabled()).isFalse();
         assertThat(service.getUseCasesIndexSeo().adsEnabled()).isFalse();
         assertThat(service.getGuidesIndexSeo().adsEnabled()).isFalse();
 
-        // 광고 게재 페이지 — 콘텐츠 페이지 한정
+        // 광고 게재 페이지 — 콘텐츠·도구 페이지 한정
         assertThat(service.getGuideSeo().adsEnabled()).isTrue();
         assertThat(service.getFaqSeo().adsEnabled()).isTrue();
         assertThat(service.getDateDiffSeo().adsEnabled()).isTrue();
+        assertThat(service.getKoreanHolidaysSeo().adsEnabled()).isTrue();
+        assertThat(service.getDDaySeo().adsEnabled()).isTrue();
+        assertThat(service.getSplitBillSeo().adsEnabled()).isTrue();
         for (String slug : UseCaseSlugs.ALL) {
             assertThat(service.getUseCaseSeo(slug).adsEnabled()).isTrue();
         }
@@ -338,11 +348,14 @@ class SeoServiceI18nTest {
         assertThat(service.getInsightsTrendsSeo(true).adsEnabled()).isTrue();
         assertThat(service.getInsightsTrendsSeo(false).adsEnabled()).isFalse();
 
-        // EN 로케일: 코어 /guide·/faq 는 유지, KO-only 콘텐츠 페이지는 noindex 와 함께 광고 OFF
+        // EN 로케일: 코어 /guide·/faq 는 유지, KO-only 콘텐츠·도구 페이지는 noindex 와 함께 광고 OFF
         LocaleContextHolder.setLocale(Locale.ENGLISH);
         assertThat(service.getGuideSeo().adsEnabled()).isTrue();
         assertThat(service.getFaqSeo().adsEnabled()).isTrue();
         assertThat(service.getDateDiffSeo().adsEnabled()).isFalse();
+        assertThat(service.getKoreanHolidaysSeo().adsEnabled()).isFalse();
+        assertThat(service.getDDaySeo().adsEnabled()).isFalse();
+        assertThat(service.getSplitBillSeo().adsEnabled()).isFalse();
         assertThat(service.getInsightsTrendsSeo(true).adsEnabled()).isFalse();
         assertThat(service.getUseCaseSeo("friend-meetup").adsEnabled()).isFalse();
         assertThat(service.getGuideArticleSeo("last-minute-cancellation-etiquette").adsEnabled()).isFalse();
@@ -362,10 +375,15 @@ class SeoServiceI18nTest {
                 service.getGuideSeo(),
                 service.getInsightsTrendsSeo(true),
                 service.getAboutSeo(),
+                service.getContactSeo(),
                 service.getPrivacySeo(),
                 service.getTermsSeo(),
                 service.getFaqSeo(),
+                service.getToolsIndexSeo(),
                 service.getDateDiffSeo(),
+                service.getKoreanHolidaysSeo(),
+                service.getDDaySeo(),
+                service.getSplitBillSeo(),
                 service.getUseCasesIndexSeo(),
                 service.getGuidesIndexSeo()));
             for (String slug : UseCaseSlugs.ALL) {
@@ -417,10 +435,16 @@ class SeoServiceI18nTest {
             json.readTree(service.getHomeSeo().jsonLd());
             json.readTree(service.getGuideSeo().jsonLd());
             json.readTree(service.getInsightsTrendsSeo(true).jsonLd());
+            json.readTree(service.getAboutSeo().jsonLd());
+            json.readTree(service.getContactSeo().jsonLd());
             json.readTree(service.getPrivacySeo().jsonLd());
             json.readTree(service.getTermsSeo().jsonLd());
             json.readTree(service.getFaqSeo().jsonLd());
+            json.readTree(service.getToolsIndexSeo().jsonLd());
             json.readTree(service.getDateDiffSeo().jsonLd());
+            json.readTree(service.getKoreanHolidaysSeo().jsonLd());
+            json.readTree(service.getDDaySeo().jsonLd());
+            json.readTree(service.getSplitBillSeo().jsonLd());
             json.readTree(service.getUseCasesIndexSeo().jsonLd());
             json.readTree(service.getGuidesIndexSeo().jsonLd());
             for (GuideSlug g : GuideSlugs.ALL) {
@@ -447,10 +471,15 @@ class SeoServiceI18nTest {
                 service.getGuideSeo(),
                 service.getInsightsTrendsSeo(true),
                 service.getAboutSeo(),
+                service.getContactSeo(),
                 service.getPrivacySeo(),
                 service.getTermsSeo(),
                 service.getFaqSeo(),
+                service.getToolsIndexSeo(),
                 service.getDateDiffSeo(),
+                service.getKoreanHolidaysSeo(),
+                service.getDDaySeo(),
+                service.getSplitBillSeo(),
                 service.getUseCasesIndexSeo(),
                 service.getGuidesIndexSeo()));
             for (String slug : UseCaseSlugs.ALL) {
@@ -516,7 +545,7 @@ class SeoServiceI18nTest {
     }
 
     @Test
-    @DisplayName("활용 사례·모임 노하우 상세는 홈 → 허브 → 페이지 3단계 BreadcrumbList 를 낸다 (ADR common/seo/0012)")
+    @DisplayName("활용 사례·모임 노하우·도구 상세는 홈 → 허브 → 페이지 3단계 BreadcrumbList 를 낸다 (ADR common/seo/0012, 0020)")
     void breadcrumbList_useCaseAndGuideArticlesIncludeHub() throws Exception {
         MessageSource messageSource = buildMessageSource();
         Locale[] locales = { Locale.KOREAN, Locale.ENGLISH };
@@ -524,6 +553,7 @@ class SeoServiceI18nTest {
             LocaleContextHolder.setLocale(locale);
             String useCasesHub = messageSource.getMessage("seo.breadcrumb.useCases", null, locale);
             String guidesHub = messageSource.getMessage("seo.breadcrumb.guides", null, locale);
+            String toolsHub = messageSource.getMessage("seo.breadcrumb.tools", null, locale);
 
             for (String slug : UseCaseSlugs.ALL) {
                 assertHubCrumb(locale, service.getUseCaseSeo(slug),
@@ -533,6 +563,10 @@ class SeoServiceI18nTest {
                 assertHubCrumb(locale, service.getGuideArticleSeo(g.slug()),
                         guidesHub, "/guides", "/guides/" + g.slug());
             }
+            assertHubCrumb(locale, service.getDateDiffSeo(), toolsHub, "/tools", "/tools/date-diff");
+            assertHubCrumb(locale, service.getKoreanHolidaysSeo(), toolsHub, "/tools", "/tools/korean-holidays");
+            assertHubCrumb(locale, service.getDDaySeo(), toolsHub, "/tools", "/tools/d-day");
+            assertHubCrumb(locale, service.getSplitBillSeo(), toolsHub, "/tools", "/tools/split-bill");
         }
     }
 
@@ -593,7 +627,12 @@ class SeoServiceI18nTest {
             "HomeApplication", "UtilitiesApplication", "ReferenceApplication");
         for (Locale locale : new Locale[] { Locale.KOREAN, Locale.ENGLISH }) {
             LocaleContextHolder.setLocale(locale);
-            for (SeoMetadata seo : List.of(service.getHomeSeo(), service.getDateDiffSeo())) {
+            for (SeoMetadata seo : List.of(
+                    service.getHomeSeo(),
+                    service.getDateDiffSeo(),
+                    service.getKoreanHolidaysSeo(),
+                    service.getDDaySeo(),
+                    service.getSplitBillSeo())) {
                 for (JsonNode node : json.readTree(seo.jsonLd())) {
                     if ("WebApplication".equals(node.path("@type").asText())) {
                         assertThat(node.path("applicationCategory").asText())

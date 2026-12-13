@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | Accepted — [ADR 0004](0004-hreflang-canonical-locale-toggle.md) 의 "EN 토글 상시 `rel="alternate" hreflang="en"`" 을 콘텐츠·도구 페이지에서 부분 대체 |
+| 상태 | Accepted — [ADR 0004](0004-hreflang-canonical-locale-toggle.md) 의 "EN 토글 상시 `rel="alternate" hreflang="en"`" 을 콘텐츠·도구 페이지에서 부분 대체 — 코어 양방향 집합은 [ADR 0019](0019-contact-page-brand-email-and-adsense-client-placeholder.md)(`/contact` 포함 7페이지)로, KO 단독 도구 집합은 [ADR 0020](0020-tools-suite-and-staged-guide-rollout.md)(`/tools` 허브 + 4종)로 확장 (2026-12-13) |
 | 날짜 | 2026-11-27 |
 | 도메인 | common (SEO) / datedate |
 | 관심사 | SEO / i18n / AdSense 색인 표면 정제 |

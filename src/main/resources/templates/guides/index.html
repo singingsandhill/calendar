@@ -5,7 +5,13 @@
 <div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
 <div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
 
-<main class="container guides-page">
+<main class="container guides-page" id="main-content">
+    <nav class="breadcrumb" aria-label="breadcrumb">
+        <a th:href="${@localeLinks.href('/')}" th:text="#{seo.breadcrumb.home}">홈</a>
+        <span class="separator">/</span>
+        <span class="current" th:text="#{seo.breadcrumb.guides}">모임 노하우</span>
+    </nav>
+
     <section class="guides-hero animate-on-scroll">
         <h1 th:text="#{guides.index.heading}">모임 노하우</h1>
         <p class="guides-subtitle" th:text="#{guides.index.subtitle}">Subtitle</p>

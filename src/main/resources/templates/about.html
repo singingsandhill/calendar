@@ -5,10 +5,16 @@
 <div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
 <div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
 
-<main class="container policy-page">
+<main class="container policy-page" id="main-content">
+    <nav class="breadcrumb" aria-label="breadcrumb">
+        <a th:href="${@localeLinks.href('/')}" th:text="#{seo.breadcrumb.home}">홈</a>
+        <span class="separator">/</span>
+        <span class="current" th:text="#{seo.breadcrumb.about}">서비스 소개</span>
+    </nav>
+
     <section class="policy-hero animate-on-scroll">
         <h1 th:text="#{about.hero.title}">About DateDate</h1>
-        <p class="policy-updated" th:text="#{about.updated}">Last updated: May 10, 2026</p>
+        <p class="policy-updated" th:text="#{about.updated}">최종 수정일: 2026년 12월 13일</p>
         <p class="policy-subtitle" th:text="#{about.hero.subtitle}">A no-signup tool for groups to agree on a date, place, and meal</p>
     </section>
 
@@ -54,12 +60,11 @@
             <p th:text="#{about.section.contact.body}">Body</p>
             <p class="about-email">
                 <span th:text="#{about.section.contact.emailLabel}">Email</span>:
-                <a href="mailto:cheongyakplanet@gmail.com">cheongyakplanet@gmail.com</a>
+                <a href="mailto:contact@datedate.site">contact@datedate.site</a>
             </p>
             <p>
-                <a href="https://docs.google.com/forms/d/e/1FAIpQLSd_CtragyTvcclHy7MRITgDgnh43pnnItONJRzxJ_kXJOBrnQ/viewform"
-                   target="_blank" rel="noopener noreferrer"
-                   th:text="#{about.section.contact.formLabel}">Send feedback</a>
+                <a th:href="${@localeLinks.href('/contact')}"
+                   th:text="#{about.section.contact.pageLink}">Contact page</a>
             </p>
             <p>
                 <span th:text="#{about.section.contact.note}">Note</span>

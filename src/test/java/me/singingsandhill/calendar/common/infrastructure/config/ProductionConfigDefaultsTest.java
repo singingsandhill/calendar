@@ -53,5 +53,14 @@ class ProductionConfigDefaultsTest {
         assertThat(env.getProperty("adsense.client"))
                 .as("adsense.client must remain empty pre-approval")
                 .isNullOrEmpty();
+
+        // G1 회귀 가드: ADSENSE_CLIENT 환경변수가 주어지면 코드 수정 없이 바인딩되어야 한다 (ADR common/seo/0019)
+        StandardEnvironment withClient = new StandardEnvironment();
+        withClient.getPropertySources().addFirst(sources.get(0));
+        withClient.getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource(
+                "override", java.util.Map.of("ADSENSE_CLIENT", "ca-pub-7334667748813914")));
+        assertThat(withClient.getProperty("adsense.client"))
+                .as("adsense.client resolves ADSENSE_CLIENT placeholder")
+                .isEqualTo("ca-pub-7334667748813914");
     }
 }

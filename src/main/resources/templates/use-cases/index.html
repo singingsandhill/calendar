@@ -5,7 +5,13 @@
 <div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
 <div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
 
-<main class="container use-case-page">
+<main class="container use-case-page" id="main-content">
+    <nav class="breadcrumb" aria-label="breadcrumb">
+        <a th:href="${@localeLinks.href('/')}" th:text="#{seo.breadcrumb.home}">홈</a>
+        <span class="separator">/</span>
+        <span class="current" th:text="#{seo.breadcrumb.useCases}">활용 사례</span>
+    </nav>
+
     <!-- Hero -->
     <section class="use-case-hero animate-on-scroll">
         <h1 th:text="#{usecase.index.heading}">Use Cases</h1>
@@ -61,10 +67,10 @@
     <section class="use-case-cta animate-on-scroll">
         <h2 th:text="#{usecase.cta.title}">Get started right now</h2>
         <p th:text="#{usecase.cta.description}">No sign-up, no installation, no cost.</p>
-        <div class="use-case-cta-buttons">
+        <div class="cta-buttons-row">
             <a th:href="${@localeLinks.href('/#start-form')}" class="btn-spring" th:text="#{usecase.cta.start}">Create Schedule</a>
-            <a th:href="${@localeLinks.href('/guides')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="btn-text" th:text="#{index.guides.more}">모임 노하우 전체 보기 →</a>
-            <a th:href="${@localeLinks.href('/guide')}" class="btn-text" th:text="#{usecase.cta.guide}">View User Guide →</a>
+            <a th:href="${@localeLinks.href('/guides')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" class="btn-secondary" th:text="#{index.guides.more}">모임 노하우 전체 보기 →</a>
+            <a th:href="${@localeLinks.href('/guide')}" class="btn-secondary" th:text="#{usecase.cta.guide}">View User Guide →</a>
         </div>
     </section>
 </main>

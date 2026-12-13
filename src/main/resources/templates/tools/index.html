@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/head :: head(${seo})}"></head>
+<body>
+<div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
+<div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
+
+<main class="container tool-page tools-hub-page" id="main-content">
+    <nav class="breadcrumb" aria-label="breadcrumb">
+        <a th:href="${@localeLinks.href('/')}" th:text="#{seo.breadcrumb.home}">홈</a>
+        <span class="separator">/</span>
+        <span class="current" th:text="#{seo.breadcrumb.tools}">모임 도구</span>
+    </nav>
+
+    <section class="tool-hero animate-on-scroll">
+        <h1 th:text="#{tools.index.heading}">모임·날짜 실용 도구</h1>
+        <p class="tool-subtitle" th:text="#{tools.index.subtitle}">약속 날짜 계산부터 공휴일·연차 계획, 디데이, 더치페이 정산까지 가입 없이 바로 쓰세요.</p>
+    </section>
+
+    <section class="guides-intro animate-on-scroll">
+        <p th:text="#{tools.index.intro.p1}">Intro p1</p>
+        <p th:text="#{tools.index.intro.p2}">Intro p2</p>
+    </section>
+
+    <section class="tools-hub-grid animate-on-scroll" aria-labelledby="tools-grid-heading">
+        <h2 id="tools-grid-heading" class="sr-only" th:text="#{tools.index.grid.heading}">도구 목록</h2>
+
+        <a th:href="${@localeLinks.href('/tools/date-diff')}" class="tools-hub-card">
+            <span class="tools-hub-badge" th:text="#{tools.index.card.datediff.badge}">날짜 · 영업일</span>
+            <h3 th:text="#{tools.index.card.datediff.title}">날짜·영업일 계산기</h3>
+            <p th:text="#{tools.index.card.datediff.desc}">Desc</p>
+            <span class="tools-hub-cta" th:text="#{tools.index.open}">바로 사용하기 →</span>
+        </a>
+
+        <a th:href="${@localeLinks.href('/tools/korean-holidays')}" class="tools-hub-card">
+            <span class="tools-hub-badge" th:text="#{tools.index.card.holidays.badge}">2026~2027 공휴일</span>
+            <h3 th:text="#{tools.index.card.holidays.title}">한국 공휴일·황금연휴 연차 계산기</h3>
+            <p th:text="#{tools.index.card.holidays.desc}">Desc</p>
+            <span class="tools-hub-cta" th:text="#{tools.index.open}">바로 사용하기 →</span>
+        </a>
+
+        <a th:href="${@localeLinks.href('/tools/d-day')}" class="tools-hub-card">
+            <span class="tools-hub-badge" th:text="#{tools.index.card.dday.badge}">디데이 · 준비 일정</span>
+            <h3 th:text="#{tools.index.card.dday.title}">D-Day·기념일·모임 준비 역산 계산기</h3>
+            <p th:text="#{tools.index.card.dday.desc}">Desc</p>
+            <span class="tools-hub-cta" th:text="#{tools.index.open}">바로 사용하기 →</span>
+        </a>
+
+        <a th:href="${@localeLinks.href('/tools/split-bill')}" class="tools-hub-card">
+            <span class="tools-hub-badge" th:text="#{tools.index.card.split.badge}">회비 · 정산</span>
+            <h3 th:text="#{tools.index.card.split.title}">모임 회비·더치페이 정산기</h3>
+            <p th:text="#{tools.index.card.split.desc}">Desc</p>
+            <span class="tools-hub-cta" th:text="#{tools.index.open}">바로 사용하기 →</span>
+        </a>
+    </section>
+
+    <section class="tool-content animate-on-scroll" aria-labelledby="tools-compare-heading">
+        <h2 id="tools-compare-heading" th:text="#{tools.index.table.title}">모임 단계별 추천 도구 조합</h2>
+        <p th:text="#{tools.index.table.lead}">Lead</p>
+        <div class="guides-table-wrap">
+            <table class="guides-table">
+                <thead>
+                <tr>
+                    <th th:text="#{tools.index.table.col1}">모임 단계</th>
+                    <th th:text="#{tools.index.table.col2}">추천 도구</th>
+                    <th th:text="#{tools.index.table.col3}">핵심 활용법</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <th th:text="#{tools.index.table.r1.stage}">1. 연휴·기간 탐색</th>
+                    <td><a th:href="${@localeLinks.href('/tools/korean-holidays')}" th:text="#{nav.koreanHolidays}">공휴일·연휴 캘린더</a></td>
+                    <td th:text="#{tools.index.table.r1.tip}">Tip 1</td>
+                </tr>
+                <tr>
+                    <th th:text="#{tools.index.table.r2.stage}">2. 준비 리드타임 계산</th>
+                    <td><a th:href="${@localeLinks.href('/tools/d-day')}" th:text="#{nav.dDay}">디데이·기념일 계산기</a></td>
+                    <td th:text="#{tools.index.table.r2.tip}">Tip 2</td>
+                </tr>
+                <tr>
+                    <th th:text="#{tools.index.table.r3.stage}">3. 영업일·기간 산출</th>
+                    <td><a th:href="${@localeLinks.href('/tools/date-diff')}" th:text="#{nav.dateDiff}">날짜 계산기</a></td>
+                    <td th:text="#{tools.index.table.r3.tip}">Tip 3</td>
+                </tr>
+                <tr>
+                    <th th:text="#{tools.index.table.r4.stage}">4. 모임 후 회비 정산</th>
+                    <td><a th:href="${@localeLinks.href('/tools/split-bill')}" th:text="#{nav.splitBill}">더치페이 정산기</a></td>
+                    <td th:text="#{tools.index.table.r4.tip}">Tip 4</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="tool-content animate-on-scroll" aria-labelledby="tools-related-guides-heading">
+        <h2 id="tools-related-guides-heading" th:text="#{tools.index.related.title}">함께 읽으면 좋은 실전 가이드</h2>
+        <p th:text="#{tools.index.related.body}">Body</p>
+        <ul class="tool-related-list">
+            <li>
+                <a th:href="${@localeLinks.href('/guides/golden-holidays-meetup-planning')}" th:text="#{guides.article.golden-holidays-meetup-planning.title}">황금연휴 가이드</a>
+            </li>
+            <li>
+                <a th:href="${@localeLinks.href('/guides/how-to-pick-a-date')}" th:text="#{guides.article.how-to-pick-a-date.title}">모임 날짜 정하기</a>
+            </li>
+            <li>
+                <a th:href="${@localeLinks.href('/guides/scheduling-methods-compared')}" th:text="#{guides.article.scheduling-methods-compared.title}">일정 조율 방법 비교</a>
+            </li>
+            <li>
+                <a th:href="${@localeLinks.href('/guides')}" th:text="#{index.guides.more}">모임 노하우 전체 보기 →</a>
+            </li>
+        </ul>
+    </section>
+
+    <section class="tool-cta animate-on-scroll">
+        <h2 th:text="#{tools.index.cta.title}">날짜 후보를 정했다면 바로 투표하세요</h2>
+        <p th:text="#{tools.index.cta.desc}">Desc</p>
+        <a th:href="${@localeLinks.href('/#start-form')}" class="btn-spring" th:text="#{tool.datediff.cta.start}">일정 만들기</a>
+    </section>
+</main>
+
+<div th:replace="~{fragments/footer :: [th:fragment='footer']}"></div>
+</body>
+</html>

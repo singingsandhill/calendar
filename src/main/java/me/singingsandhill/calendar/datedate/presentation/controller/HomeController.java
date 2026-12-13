@@ -2,9 +2,6 @@ package me.singingsandhill.calendar.datedate.presentation.controller;
 
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,7 +17,6 @@ import me.singingsandhill.calendar.datedate.application.service.OwnerService;
 import me.singingsandhill.calendar.datedate.application.service.PopularityService;
 import me.singingsandhill.calendar.datedate.application.service.SeoService;
 import me.singingsandhill.calendar.datedate.domain.owner.ReservedOwnerIds;
-import me.singingsandhill.calendar.datedate.domain.tool.KoreanPublicHolidays;
 import me.singingsandhill.calendar.datedate.presentation.support.AuthenticatedUsers;
 
 @Controller
@@ -87,19 +83,10 @@ public class HomeController {
         return "about";
     }
 
-    @GetMapping("/tools/date-diff")
-    public String dateDiff(Model model) {
-        model.addAttribute("seo", seoService.getDateDiffSeo());
-        model.addAttribute("koreanHolidays", KoreanPublicHolidays.isoDates());
-        return "tools/date-diff";
-    }
-
-    /** 도구가 하나뿐이라 /tools 인덱스 페이지는 그 자체가 thin — 영구 리다이렉트로 대체 (사이트맵 미등재). */
-    @GetMapping("/tools")
-    public ResponseEntity<Void> toolsRoot() {
-        return ResponseEntity.status(HttpStatus.PERMANENT_REDIRECT)
-                .header(HttpHeaders.LOCATION, localeLinks.href("/tools/date-diff"))
-                .build();
+    @GetMapping("/contact")
+    public String contact(Model model) {
+        model.addAttribute("seo", seoService.getContactSeo());
+        return "contact";
     }
 
     /**

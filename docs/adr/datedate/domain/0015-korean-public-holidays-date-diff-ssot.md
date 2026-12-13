@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | Accepted |
+| 상태 | Accepted — [ADR common/seo/0020](../../common/seo/0020-tools-suite-and-staged-guide-rollout.md) 에서 `HolidayEntry` 한/영 메타데이터·`goldenBreaksForYear()` 연휴/연차 산출을 추가해 `/tools/korean-holidays` 와 공유하고 라우팅을 `ToolsController` 로 이전 (2026-12-13) |
 | 날짜 | 2026-11-27 |
 | 도메인 | datedate |
 | 관심사 | 도메인 모델 / 도구 실용성 |

@@ -7,11 +7,11 @@
 
 <main class="container tool-page" id="main-content">
     <nav class="breadcrumb" aria-label="breadcrumb">
-        <a th:href="${@localeLinks.href('/')}" th:text="#{tool.breadcrumb.home}">홈</a>
+        <a th:href="${@localeLinks.href('/')}" th:text="#{seo.breadcrumb.home}">홈</a>
         <span class="separator">/</span>
-        <span th:text="#{tool.breadcrumb.tools}">도구</span>
+        <a th:href="${@localeLinks.href('/tools')}" th:text="#{seo.breadcrumb.tools}">모임 도구</a>
         <span class="separator">/</span>
-        <span class="current" th:text="#{tool.datediff.breadcrumb}">날짜 계산기</span>
+        <span class="current" th:text="#{seo.breadcrumb.dateDiff}">날짜 계산기</span>
     </nav>
 
     <section class="tool-hero animate-on-scroll">
@@ -140,12 +140,20 @@
                 — <span th:text="#{tool.datediff.section.related.guideDesc}">Guide desc</span>
             </li>
             <li>
-                <a th:href="${@localeLinks.href('/guides/how-to-pick-a-date')}" th:text="#{tool.datediff.section.related.pickDateLabel}">Pick a date guide</a>
-                — <span th:text="#{tool.datediff.section.related.pickDateDesc}">Pick a date desc</span>
+                <a th:href="${@localeLinks.href('/tools/korean-holidays')}" th:text="#{nav.koreanHolidays}">공휴일·연휴 캘린더</a>
+                — <span th:text="#{tool.datediff.section.related.holidaysDesc}">2026~2027 공휴일·황금연휴 연차 추천</span>
             </li>
             <li>
-                <a th:href="${@localeLinks.href('/guides/wedding-invitation-gathering')}" th:text="#{tool.datediff.section.related.weddingLabel}">Wedding gathering guide</a>
-                — <span th:text="#{tool.datediff.section.related.weddingDesc}">Wedding gathering desc</span>
+                <a th:href="${@localeLinks.href('/tools/d-day')}" th:text="#{nav.dDay}">디데이·기념일 계산기</a>
+                — <span th:text="#{tool.datediff.section.related.dDayDesc}">100일·1주년과 모임 준비 역산</span>
+            </li>
+            <li>
+                <a th:href="${@localeLinks.href('/tools/split-bill')}" th:text="#{nav.splitBill}">더치페이 정산기</a>
+                — <span th:text="#{tool.datediff.section.related.splitDesc}">1차·2차 차등 회비 정산</span>
+            </li>
+            <li>
+                <a th:href="${@localeLinks.href('/guides/how-to-pick-a-date')}" th:text="#{tool.datediff.section.related.pickDateLabel}">Pick a date guide</a>
+                — <span th:text="#{tool.datediff.section.related.pickDateDesc}">Pick a date desc</span>
             </li>
             <li>
                 <a th:href="${@localeLinks.href('/use-cases/team-meeting')}" th:text="#{tool.datediff.section.related.useCaseLabel}">Team meeting</a>

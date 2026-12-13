@@ -29,6 +29,8 @@ public class SeoService {
 
     private static final String DEFAULT_OG_IMAGE = "/og-image.png";
     private static final String BRAND_NAME = "DateDate";
+    private static final String CONTACT_EMAIL = "contact@datedate.site";
+    private static final String OPERATOR_GITHUB = "https://github.com/singingsandhill";
 
     private final MessageSource messageSource;
 
@@ -216,9 +218,9 @@ public class SeoService {
                 "url": "%s",
                 "logo": "%s/og-image.png",
                 "description": "%s",
-                "email": "cheongyakplanet@gmail.com",
+                "email": "%s",
                 "sameAs": [
-                    "https://github.com/singingsandhill"
+                    "%s"
                 ]
             },
             {
@@ -248,6 +250,8 @@ public class SeoService {
                 baseUrl,
                 baseUrl,
                 mJson("seo.home.orgDescription"),
+                CONTACT_EMAIL,
+                OPERATOR_GITHUB,
                 mJson("seo.breadcrumb.home"),
                 baseUrl
             );
@@ -829,7 +833,7 @@ public class SeoService {
      */
     public SeoMetadata getAboutSeo() {
         String path = "/about";
-        String contactUrl = "https://docs.google.com/forms/d/e/1FAIpQLSd_CtragyTvcclHy7MRITgDgnh43pnnItONJRzxJ_kXJOBrnQ/viewform";
+        String contactUrl = baseUrl + "/contact";
         String jsonLd = """
             [{
                 "@context": "https://schema.org",
@@ -844,14 +848,14 @@ public class SeoService {
                     "url": "%s",
                     "logo": "%s%s",
                     "description": "%s",
-                    "email": "cheongyakplanet@gmail.com",
+                    "email": "%s",
                     "sameAs": [
-                        "https://github.com/singingsandhill"
+                        "%s"
                     ],
                     "contactPoint": {
                         "@type": "ContactPoint",
                         "url": "%s",
-                        "email": "cheongyakplanet@gmail.com",
+                        "email": "%s",
                         "contactType": "customer support",
                         "availableLanguage": ["Korean", "English"]
                     }
@@ -867,7 +871,10 @@ public class SeoService {
                 baseUrl,
                 baseUrl, DEFAULT_OG_IMAGE,
                 mJson("seo.about.description"),
+                CONTACT_EMAIL,
+                OPERATOR_GITHUB,
                 contactUrl,
+                CONTACT_EMAIL,
                 breadcrumbJsonLd(m("seo.breadcrumb.about"), path)
             );
 
@@ -882,6 +889,74 @@ public class SeoService {
             .ogType("website")
             .ogTitle(m("seo.about.ogTitle"))
             .ogDescription(m("seo.about.ogDescription"))
+            .ogImage(baseUrl + DEFAULT_OG_IMAGE)
+            .ogLocale(ogLocale())
+            .jsonLd(jsonLd)
+            .adsEnabled(false)
+            .hreflangEnabled(true)
+            .build();
+    }
+
+    /**
+     * 문의하기 페이지 (/contact) — ContactPage + Organization + BreadcrumbList (ADR common/seo/0019).
+     * 광고는 OFF (행동/신뢰 안내 페이지), 한/영 양방향 색인.
+     */
+    public SeoMetadata getContactSeo() {
+        String path = "/contact";
+        String contactUrl = baseUrl + path;
+        String jsonLd = """
+            [{
+                "@context": "https://schema.org",
+                "@type": "ContactPage",
+                "name": "%s",
+                "description": "%s",
+                "url": "%s",
+                "inLanguage": "%s",
+                "mainEntity": {
+                    "@type": "Organization",
+                    "name": "%s",
+                    "url": "%s",
+                    "logo": "%s%s",
+                    "email": "%s",
+                    "sameAs": [
+                        "%s"
+                    ],
+                    "contactPoint": {
+                        "@type": "ContactPoint",
+                        "url": "%s",
+                        "email": "%s",
+                        "contactType": "customer support",
+                        "availableLanguage": ["Korean", "English"]
+                    }
+                }
+            },
+            %s]
+            """.formatted(
+                mJson("seo.contact.webPageName"),
+                mJson("seo.contact.webPageDescription"),
+                contactUrl,
+                inLanguage(),
+                BRAND_NAME,
+                baseUrl,
+                baseUrl, DEFAULT_OG_IMAGE,
+                CONTACT_EMAIL,
+                OPERATOR_GITHUB,
+                contactUrl,
+                CONTACT_EMAIL,
+                breadcrumbJsonLd(m("seo.breadcrumb.contact"), path)
+            );
+
+        return SeoMetadata.builder()
+            .title(m("seo.contact.title"))
+            .description(m("seo.contact.description"))
+            .keywords(m("seo.contact.keywords"))
+            .robots("index, follow")
+            .canonical(currentCanonical(path))
+            .canonicalKo(canonicalKo(path))
+            .canonicalEn(canonicalEn(path))
+            .ogType("website")
+            .ogTitle(m("seo.contact.ogTitle"))
+            .ogDescription(m("seo.contact.ogDescription"))
             .ogImage(baseUrl + DEFAULT_OG_IMAGE)
             .ogLocale(ogLocale())
             .jsonLd(jsonLd)
@@ -1004,16 +1079,100 @@ public class SeoService {
         return sb.toString();
     }
 
-    /** 날짜 계산기 도구. */
+    /** 모임 도구 허브 (/tools) — 도구 4종 CollectionPage. 허브 페이지라 광고 OFF, KO 단독 색인 (ADR common/seo/0020). */
+    public SeoMetadata getToolsIndexSeo() {
+        String path = "/tools";
+        List<String[]> tools = List.of(
+                new String[] {"date-diff", "seo.dateDiff.appName"},
+                new String[] {"korean-holidays", "seo.koreanHolidays.appName"},
+                new String[] {"d-day", "seo.dDay.appName"},
+                new String[] {"split-bill", "seo.splitBill.appName"}
+        );
+        StringBuilder itemsJson = new StringBuilder();
+        for (int i = 0; i < tools.size(); i++) {
+            String[] tool = tools.get(i);
+            itemsJson.append("""
+                {
+                    "@type": "ListItem",
+                    "position": %d,
+                    "name": "%s",
+                    "item": "%s/tools/%s"
+                }""".formatted(i + 1, mJson(tool[1]), baseUrl, tool[0]));
+            if (i < tools.size() - 1) itemsJson.append(",\n            ");
+        }
+
+        String jsonLd = """
+            [{
+                "@context": "https://schema.org",
+                "@type": "CollectionPage",
+                "name": "%s",
+                "description": "%s",
+                "url": "%s/tools",
+                "mainEntity": {
+                    "@type": "ItemList",
+                    "itemListElement": [
+                        %s
+                    ]
+                }
+            },
+            %s]
+            """.formatted(
+                mJson("seo.breadcrumb.tools"),
+                mJson("seo.tools.description"),
+                baseUrl,
+                itemsJson,
+                breadcrumbJsonLd(m("seo.breadcrumb.tools"), path)
+            );
+
+        return SeoMetadata.builder()
+            .title(m("seo.tools.title"))
+            .description(m("seo.tools.description"))
+            .keywords(m("seo.tools.keywords"))
+            .robots(koOnlyRobots())
+            .canonical(currentCanonical(path))
+            .canonicalKo(canonicalKo(path))
+            .canonicalEn(canonicalEn(path))
+            .ogType("website")
+            .ogTitle(m("seo.tools.title"))
+            .ogDescription(m("seo.tools.description"))
+            .ogImage(baseUrl + DEFAULT_OG_IMAGE)
+            .ogLocale(ogLocale())
+            .jsonLd(jsonLd)
+            .adsEnabled(false)
+            .hreflangEnabled(false)
+            .build();
+    }
+
+    /** 날짜 계산기 도구 (/tools/date-diff). */
     public SeoMetadata getDateDiffSeo() {
-        String path = "/tools/date-diff";
+        return buildToolSeo("date-diff", "seo.dateDiff", "seo.breadcrumb.dateDiff");
+    }
+
+    /** 한국 공휴일·황금연휴 연차 계산기 (/tools/korean-holidays). */
+    public SeoMetadata getKoreanHolidaysSeo() {
+        return buildToolSeo("korean-holidays", "seo.koreanHolidays", "seo.breadcrumb.koreanHolidays");
+    }
+
+    /** D-Day·기념일·모임 준비 역산 계산기 (/tools/d-day). */
+    public SeoMetadata getDDaySeo() {
+        return buildToolSeo("d-day", "seo.dDay", "seo.breadcrumb.dDay");
+    }
+
+    /** 모임 회비·더치페이 정산기 (/tools/split-bill). */
+    public SeoMetadata getSplitBillSeo() {
+        return buildToolSeo("split-bill", "seo.splitBill", "seo.breadcrumb.splitBill");
+    }
+
+    /** 개별 유틸리티 도구 공통 SEO 빌더 — WebApplication + 홈→도구→현재 3단계 BreadcrumbList, KO 단독 색인. */
+    private SeoMetadata buildToolSeo(String slug, String prefix, String breadcrumbKey) {
+        String path = "/tools/" + slug;
         String jsonLd = """
             [{
                 "@context": "https://schema.org",
                 "@type": "WebApplication",
                 "name": "%s",
                 "description": "%s",
-                "url": "%s/tools/date-diff",
+                "url": "%s%s",
                 "applicationCategory": "UtilitiesApplication",
                 "operatingSystem": "All",
                 "offers": {
@@ -1025,25 +1184,25 @@ public class SeoService {
             },
             %s]
             """.formatted(
-                mJson("seo.dateDiff.appName"),
-                mJson("seo.dateDiff.appDescription"),
-                baseUrl,
+                mJson(prefix + ".appName"),
+                mJson(prefix + ".appDescription"),
+                baseUrl, path,
                 priceCurrency(),
                 inLanguage(),
-                breadcrumbJsonLd(m("seo.breadcrumb.dateDiff"), path)
+                breadcrumbJsonLd(m("seo.breadcrumb.tools"), "/tools", m(breadcrumbKey), path)
             );
 
         return SeoMetadata.builder()
-            .title(m("seo.dateDiff.title"))
-            .description(m("seo.dateDiff.description"))
-            .keywords(m("seo.dateDiff.keywords"))
+            .title(m(prefix + ".title"))
+            .description(m(prefix + ".description"))
+            .keywords(m(prefix + ".keywords"))
             .robots(koOnlyRobots())
             .canonical(currentCanonical(path))
             .canonicalKo(canonicalKo(path))
             .canonicalEn(canonicalEn(path))
             .ogType("website")
-            .ogTitle(m("seo.dateDiff.ogTitle"))
-            .ogDescription(m("seo.dateDiff.ogDescription"))
+            .ogTitle(m(prefix + ".ogTitle"))
+            .ogDescription(m(prefix + ".ogDescription"))
             .ogImage(baseUrl + DEFAULT_OG_IMAGE)
             .ogLocale(ogLocale())
             .jsonLd(jsonLd)

@@ -55,10 +55,15 @@ class SerpTitleBudgetTest {
                     service.getGuideSeo(),
                     service.getInsightsTrendsSeo(true),
                     service.getAboutSeo(),
+                    service.getContactSeo(),
                     service.getPrivacySeo(),
                     service.getTermsSeo(),
                     service.getFaqSeo(),
+                    service.getToolsIndexSeo(),
                     service.getDateDiffSeo(),
+                    service.getKoreanHolidaysSeo(),
+                    service.getDDaySeo(),
+                    service.getSplitBillSeo(),
                     service.getUseCasesIndexSeo(),
                     service.getGuidesIndexSeo()));
             for (String slug : UseCaseSlugs.ALL) {

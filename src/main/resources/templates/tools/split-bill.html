@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/head :: head(${seo})}"></head>
+<body>
+<div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
+<div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
+
+<main class="container tool-page" id="main-content">
+    <nav class="breadcrumb" aria-label="breadcrumb">
+        <a th:href="${@localeLinks.href('/')}" th:text="#{seo.breadcrumb.home}">홈</a>
+        <span class="separator">/</span>
+        <a th:href="${@localeLinks.href('/tools')}" th:text="#{seo.breadcrumb.tools}">모임 도구</a>
+        <span class="separator">/</span>
+        <span class="current" th:text="#{seo.breadcrumb.splitBill}">더치페이 정산기</span>
+    </nav>
+
+    <section class="tool-hero animate-on-scroll">
+        <h1 th:text="#{tool.split.title}">모임 회비·더치페이 차등 정산기</h1>
+        <p class="tool-subtitle" th:text="#{tool.split.subtitle}">Subtitle</p>
+    </section>
+
+    <section class="tool-calculator animate-on-scroll" aria-labelledby="split-calc-heading">
+        <h2 id="split-calc-heading" class="sr-only" th:text="#{tool.split.calc.heading}">더치페이 입력</h2>
+
+        <!-- 1. 참여자 관리 -->
+        <div class="split-block">
+            <h3 class="split-block-title" th:text="#{tool.split.participants.title}">1. 참여자 이름</h3>
+            <div class="split-add-row">
+                <input type="text" id="newParticipantInput" class="date-input"
+                       th:placeholder="#{tool.split.participants.placeholder}" maxlength="20"
+                       onkeydown="if(event.key==='Enter'){event.preventDefault();addSplitParticipant();}">
+                <button type="button" class="btn btn-outline btn-sm" onclick="addSplitParticipant()" th:text="#{tool.split.participants.add}">+ 추가</button>
+            </div>
+            <div class="split-chips" id="splitParticipantChips"></div>
+        </div>
+
+        <!-- 2. 차수별 금액 & 참여 체크 -->
+        <div class="split-block">
+            <div class="split-block-head">
+                <h3 class="split-block-title" th:text="#{tool.split.rounds.title}">2. 1차·2차 지출 내역 및 참여자 체크</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="addSplitRound()" th:text="#{tool.split.rounds.add}">+ 차수 추가</button>
+            </div>
+            <div class="split-rounds" id="splitRoundsList"></div>
+        </div>
+
+        <!-- 3. 단수 처리 옵션 & 결과 -->
+        <div class="split-block">
+            <div class="split-options-row">
+                <label for="splitUnitSelect" th:text="#{tool.split.unit.label}">단수 반올림 기준</label>
+                <select id="splitUnitSelect" class="dday-select" onchange="recalcSplit()">
+                    <option value="1" th:text="#{tool.split.unit.1}">1원 단위</option>
+                    <option value="10" th:text="#{tool.split.unit.10}">10원 단위 올림</option>
+                    <option value="100" selected th:text="#{tool.split.unit.100}">100원 단위 올림</option>
+                    <option value="1000" th:text="#{tool.split.unit.1000}">1,000원 단위 올림</option>
+                </select>
+            </div>
+
+            <div class="split-summary-bar">
+                <div>
+                    <span class="split-summary-label" th:text="#{tool.split.result.total}">총 지출 합계</span>
+                    <strong class="split-summary-value" id="splitGrandTotal">0원</strong>
+                </div>
+                <div>
+                    <span class="split-summary-label" th:text="#{tool.split.result.count}">정산 대상 인원</span>
+                    <strong class="split-summary-value" id="splitActiveCount">0명</strong>
+                </div>
+            </div>
+
+            <div class="guides-table-wrap">
+                <table class="guides-table split-result-table">
+                    <thead>
+                    <tr>
+                        <th th:text="#{tool.split.result.col.name}">이름</th>
+                        <th th:text="#{tool.split.result.col.rounds}">참여 차수</th>
+                        <th th:text="#{tool.split.result.col.amount}">정산 금액</th>
+                    </tr>
+                    </thead>
+                    <tbody id="splitResultBody"></tbody>
+                </table>
+            </div>
+
+            <div class="split-memo-row">
+                <input type="text" id="splitAccountMemo" class="date-input"
+                       th:placeholder="#{tool.split.memo.placeholder}" maxlength="80">
+                <button type="button" class="btn-spring" onclick="copySplitSummary()" th:text="#{tool.split.copyBtn}">카톡 정산 메시지 복사</button>
+            </div>
+            <p class="contact-copy-status" id="splitCopyStatus" role="status" aria-live="polite" hidden></p>
+        </div>
+    </section>
+
+    <section class="tool-content animate-on-scroll" aria-labelledby="split-formula-heading">
+        <h2 id="split-formula-heading" th:text="#{tool.split.section.formula.title}">차등 더치페이 계산 원리와 단수 처리</h2>
+        <p th:text="#{tool.split.section.formula.p1}">P1</p>
+        <p th:text="#{tool.split.section.formula.p2}">P2</p>
+        <p class="tool-note" th:text="#{tool.split.section.formula.note}">Note</p>
+    </section>
+
+    <section class="tool-content animate-on-scroll" aria-labelledby="split-tips-heading">
+        <h2 id="split-tips-heading" th:text="#{tool.split.section.tips.title}">총무가 덜 피곤해지는 모임 정산 실전 팁</h2>
+        <p th:text="#{tool.split.section.tips.body}">Body</p>
+        <ul class="tool-use-list">
+            <li th:utext="#{tool.split.section.tips.li1}">li1</li>
+            <li th:utext="#{tool.split.section.tips.li2}">li2</li>
+            <li th:utext="#{tool.split.section.tips.li3}">li3</li>
+            <li th:utext="#{tool.split.section.tips.li4}">li4</li>
+        </ul>
+    </section>
+
+    <section class="tool-content animate-on-scroll" aria-labelledby="split-faq-heading">
+        <h2 id="split-faq-heading" th:text="#{tool.split.section.faq.title}">자주 묻는 질문</h2>
+        <div class="faq-list">
+            <div class="faq-item" th:each="i : ${#numbers.sequence(1, 4)}">
+                <button class="faq-question" aria-expanded="false" th:attr="aria-controls='split-faq-' + ${i}">
+                    <span th:text="#{'tool.split.faq.q' + ${i}}">Q</span>
+                    <span class="faq-toggle" aria-hidden="true">+</span>
+                </button>
+                <div class="faq-answer" th:attr="id='split-faq-' + ${i}" role="region">
+                    <p th:text="#{'tool.split.faq.a' + ${i}}">A</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="tool-content animate-on-scroll" aria-labelledby="split-related-heading">
+        <h2 id="split-related-heading" th:text="#{tool.datediff.section.related.title}">관련 페이지</h2>
+        <ul class="tool-related-list">
+            <li>
+                <a th:href="${@localeLinks.href('/guides/how-to-pick-a-date')}" th:text="#{guides.article.how-to-pick-a-date.title}">모임 날짜 정하기</a>
+            </li>
+            <li>
+                <a th:href="${@localeLinks.href('/guides/last-minute-cancellation-etiquette')}" th:text="#{guides.article.last-minute-cancellation-etiquette.title}">당일 취소·재조율 매너</a>
+            </li>
+            <li>
+                <a th:href="${@localeLinks.href('/tools/d-day')}" th:text="#{nav.dDay}">디데이·기념일 계산기</a>
+                — <span th:text="#{tool.split.related.dDayDesc}">모임 준비 역산 타임라인</span>
+            </li>
+            <li>
+                <a th:href="${@localeLinks.href('/tools/date-diff')}" th:text="#{nav.dateDiff}">날짜 계산기</a>
+                — <span th:text="#{tool.split.related.dateDiffDesc}">두 날짜 사이 일수·영업일 계산</span>
+            </li>
+        </ul>
+    </section>
+
+    <div th:replace="~{fragments/ad-slot :: infeed(${seo.adsEnabled()})}"></div>
+
+    <section class="tool-cta animate-on-scroll">
+        <h2 th:text="#{tool.split.cta.title}">다음 모임 날짜·장소·메뉴도 링크 하나로 정하세요</h2>
+        <p th:text="#{tool.split.cta.desc}">Desc</p>
+        <a th:href="${@localeLinks.href('/#start-form')}" class="btn-spring" th:text="#{tool.datediff.cta.start}">일정 만들기</a>
+    </section>
+</main>
+
+<div th:replace="~{fragments/footer :: [th:fragment='footer']}"></div>
+
+<script th:inline="javascript">
+    const SPLIT_IS_EN = /*[[${#locale.language == 'en'}]]*/ false;
+    const SPLIT_COPIED_MSG = [[#{tool.split.copied}]];
+    const SPLIT_REMOVE_LABEL = [[#{tool.split.remove}]];
+    const SPLIT_ROUND_PLACEHOLDER = [[#{tool.split.rounds.namePlaceholder}]];
+    const SPLIT_AMOUNT_PLACEHOLDER = [[#{tool.split.rounds.amountPlaceholder}]];
+</script>
+<script>
+const splitState = {
+    participants: SPLIT_IS_EN ? ['Alex', 'Minji', 'Jisu', 'Hyun'] : ['민수', '지현', '서연', '준호'],
+    rounds: SPLIT_IS_EN
+        ? [
+            { name: 'Round 1 (Dinner)', amount: 120000, members: new Set(['Alex', 'Minji', 'Jisu', 'Hyun']) },
+            { name: 'Round 2 (Cafe / Pub)', amount: 45000, members: new Set(['Alex', 'Minji', 'Jisu']) }
+          ]
+        : [
+            { name: '1차 (식사)', amount: 120000, members: new Set(['민수', '지현', '서연', '준호']) },
+            { name: '2차 (카페·술자리)', amount: 45000, members: new Set(['민수', '지현', '서연']) }
+          ]
+};
+
+function fmtMoney(n) {
+    return SPLIT_IS_EN ? '₩' + Math.round(n).toLocaleString('en-US') : Math.round(n).toLocaleString('ko-KR') + '원';
+}
+
+function addSplitParticipant() {
+    const input = document.getElementById('newParticipantInput');
+    const name = input.value.trim();
+    if (!name || splitState.participants.includes(name) || splitState.participants.length >= 20) {
+        input.value = '';
+        return;
+    }
+    splitState.participants.push(name);
+    splitState.rounds.forEach(function(r) { r.members.add(name); });
+    input.value = '';
+    renderSplitUI();
+}
+
+function removeSplitParticipant(name) {
+    if (splitState.participants.length <= 1) return;
+    splitState.participants = splitState.participants.filter(function(p) { return p !== name; });
+    splitState.rounds.forEach(function(r) { r.members.delete(name); });
+    renderSplitUI();
+}
+
+function addSplitRound() {
+    if (splitState.rounds.length >= 10) return;
+    const idx = splitState.rounds.length + 1;
+    splitState.rounds.push({
+        name: SPLIT_IS_EN ? 'Round ' + idx : idx + '차',
+        amount: 0,
+        members: new Set(splitState.participants)
+    });
+    renderSplitUI();
+}
+
+function removeSplitRound(idx) {
+    if (splitState.rounds.length <= 1) return;
+    splitState.rounds.splice(idx, 1);
+    renderSplitUI();
+}
+
+function renderSplitUI() {
+    const chipsEl = document.getElementById('splitParticipantChips');
+    chipsEl.innerHTML = '';
+    splitState.participants.forEach(function(name) {
+        const chip = document.createElement('span');
+        chip.className = 'split-chip';
+        chip.textContent = name + ' ';
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'split-chip-remove';
+        rm.setAttribute('aria-label', name + ' ' + SPLIT_REMOVE_LABEL);
+        rm.textContent = '×';
+        rm.onclick = function() { removeSplitParticipant(name); };
+        chip.appendChild(rm);
+        chipsEl.appendChild(chip);
+    });
+
+    const roundsEl = document.getElementById('splitRoundsList');
+    roundsEl.innerHTML = '';
+    splitState.rounds.forEach(function(round, idx) {
+        const card = document.createElement('div');
+        card.className = 'split-round-card';
+
+        const top = document.createElement('div');
+        top.className = 'split-round-top';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'date-input split-round-name';
+        nameInput.value = round.name;
+        nameInput.placeholder = SPLIT_ROUND_PLACEHOLDER;
+        nameInput.oninput = function(e) {
+            round.name = e.target.value;
+            recalcSplit();
+        };
+
+        const amountInput = document.createElement('input');
+        amountInput.type = 'number';
+        amountInput.className = 'date-input split-round-amount';
+        amountInput.min = '0';
+        amountInput.step = '1000';
+        amountInput.value = round.amount || '';
+        amountInput.placeholder = SPLIT_AMOUNT_PLACEHOLDER;
+        amountInput.oninput = function(e) {
+            round.amount = Math.max(0, Number(e.target.value) || 0);
+            recalcSplit();
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-outline btn-sm';
+        delBtn.textContent = SPLIT_REMOVE_LABEL;
+        delBtn.disabled = splitState.rounds.length <= 1;
+        delBtn.onclick = function() { removeSplitRound(idx); };
+
+        top.appendChild(nameInput);
+        top.appendChild(amountInput);
+        top.appendChild(delBtn);
+
+        const checks = document.createElement('div');
+        checks.className = 'split-round-members';
+        splitState.participants.forEach(function(p) {
+            const label = document.createElement('label');
+            label.className = 'workday-toggle split-member-check';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = round.members.has(p);
+            cb.onchange = function() {
+                if (cb.checked) round.members.add(p);
+                else round.members.delete(p);
+                recalcSplit();
+            };
+            const span = document.createElement('span');
+            span.textContent = p;
+            label.appendChild(cb);
+            label.appendChild(span);
+            checks.appendChild(label);
+        });
+
+        card.appendChild(top);
+        card.appendChild(checks);
+        roundsEl.appendChild(card);
+    });
+
+    recalcSplit();
+}
+
+function recalcSplit() {
+    const unit = Number(document.getElementById('splitUnitSelect').value) || 100;
+    let grandTotal = 0;
+    const perPerson = {};
+    const joinedRounds = {};
+    splitState.participants.forEach(function(p) {
+        perPerson[p] = 0;
+        joinedRounds[p] = [];
+    });
+
+    splitState.rounds.forEach(function(r, idx) {
+        const amt = Math.max(0, Number(r.amount) || 0);
+        grandTotal += amt;
+        const active = splitState.participants.filter(function(p) { return r.members.has(p); });
+        if (active.length === 0) return;
+        const share = amt / active.length;
+        const label = (r.name || ((idx + 1) + (SPLIT_IS_EN ? 'R' : '차'))).trim();
+        active.forEach(function(p) {
+            perPerson[p] += share;
+            joinedRounds[p].push(label);
+        });
+    });
+
+    const tbody = document.getElementById('splitResultBody');
+    tbody.innerHTML = '';
+    let activeCount = 0;
+    splitState.participants.forEach(function(p) {
+        const raw = perPerson[p];
+        const rounded = raw > 0 ? Math.ceil(raw / unit) * unit : 0;
+        if (rounded > 0) activeCount++;
+        const tr = document.createElement('tr');
+        tr.dataset.line = p + ': ' + fmtMoney(rounded) + (joinedRounds[p].length ? ' (' + joinedRounds[p].join(', ') + ')' : '');
+
+        const th = document.createElement('th');
+        th.textContent = p;
+        const tdRounds = document.createElement('td');
+        tdRounds.textContent = joinedRounds[p].length ? joinedRounds[p].join(', ') : '—';
+        const tdAmt = document.createElement('td');
+        const strong = document.createElement('strong');
+        strong.textContent = fmtMoney(rounded);
+        tdAmt.appendChild(strong);
+
+        tr.appendChild(th);
+        tr.appendChild(tdRounds);
+        tr.appendChild(tdAmt);
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById('splitGrandTotal').textContent = fmtMoney(grandTotal);
+    document.getElementById('splitActiveCount').textContent = SPLIT_IS_EN ? activeCount + ' people' : activeCount + '명';
+}
+
+function copySplitSummary() {
+    const rows = Array.from(document.querySelectorAll('#splitResultBody tr')).map(function(tr) {
+        return '- ' + tr.dataset.line;
+    });
+    const total = document.getElementById('splitGrandTotal').textContent;
+    const memo = document.getElementById('splitAccountMemo').value.trim();
+    const lines = [
+        SPLIT_IS_EN ? '[Meetup Bill Split Summary]' : '[모임 더치페이 정산 안내]',
+        (SPLIT_IS_EN ? 'Total: ' : '총 지출: ') + total,
+        ''
+    ].concat(rows);
+    if (memo) {
+        lines.push('', (SPLIT_IS_EN ? 'Note / Account: ' : '입금 안내: ') + memo);
+    }
+    const text = lines.join('\n');
+    const status = document.getElementById('splitCopyStatus');
+    const done = function() {
+        status.textContent = SPLIT_COPIED_MSG;
+        status.hidden = false;
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(done);
+    } else {
+        done();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', renderSplitUI);
+</script>
+<script defer th:src="@{/js/faq-toggle.js}"></script>
+</body>
+</html>

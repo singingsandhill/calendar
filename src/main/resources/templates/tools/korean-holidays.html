@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/head :: head(${seo})}"></head>
+<body>
+<div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
+<div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
+
+<main class="container tool-page" id="main-content">
+    <nav class="breadcrumb" aria-label="breadcrumb">
+        <a th:href="${@localeLinks.href('/')}" th:text="#{seo.breadcrumb.home}">홈</a>
+        <span class="separator">/</span>
+        <a th:href="${@localeLinks.href('/tools')}" th:text="#{seo.breadcrumb.tools}">모임 도구</a>
+        <span class="separator">/</span>
+        <span class="current" th:text="#{seo.breadcrumb.koreanHolidays}">공휴일·연휴 캘린더</span>
+    </nav>
+
+    <section class="tool-hero animate-on-scroll">
+        <h1 th:text="#{tool.holidays.title}">2026·2027 한국 공휴일·황금연휴 연차 계산기</h1>
+        <p class="tool-subtitle" th:text="#{tool.holidays.subtitle}">Subtitle</p>
+    </section>
+
+    <!-- 인터랙티브 다음 공휴일 배지 + 연도·연차 필터 -->
+    <section class="tool-calculator animate-on-scroll" aria-labelledby="holiday-controls-heading">
+        <h2 id="holiday-controls-heading" class="sr-only" th:text="#{tool.holidays.controls.heading}">연도 및 연차 조건 선택</h2>
+
+        <div class="holiday-next-banner" id="nextHolidayBanner" aria-live="polite">
+            <span class="holiday-next-label" th:text="#{tool.holidays.next.label}">다가오는 평일 공휴일</span>
+            <strong class="holiday-next-value" id="nextHolidayValue">—</strong>
+        </div>
+
+        <div class="holiday-filter-bar">
+            <div class="holiday-tab-group" role="tablist" th:attr="aria-label=#{tool.holidays.year.aria}">
+                <button type="button" class="holiday-tab is-active" data-year="2026" onclick="selectHolidayYear('2026')" role="tab" aria-selected="true">2026</button>
+                <button type="button" class="holiday-tab" data-year="2027" onclick="selectHolidayYear('2027')" role="tab" aria-selected="false">2027</button>
+                <button type="button" class="holiday-tab" data-year="2025" onclick="selectHolidayYear('2025')" role="tab" aria-selected="false">2025</button>
+            </div>
+            <div class="holiday-leave-group" role="group" th:attr="aria-label=#{tool.holidays.leave.aria}">
+                <button type="button" class="btn btn-outline btn-sm is-active" data-leave="all" onclick="filterLeave('all')" th:text="#{tool.holidays.leave.all}">전체 연휴</button>
+                <button type="button" class="btn btn-outline btn-sm" data-leave="0" onclick="filterLeave('0')" th:text="#{tool.holidays.leave.zero}">연차 0일</button>
+                <button type="button" class="btn btn-outline btn-sm" data-leave="1" onclick="filterLeave('1')" th:text="#{tool.holidays.leave.one}">연차 1일</button>
+                <button type="button" class="btn btn-outline btn-sm" data-leave="2" onclick="filterLeave('2')" th:text="#{tool.holidays.leave.two}">연차 2일</button>
+            </div>
+        </div>
+
+        <!-- 연도별 서버 렌더링 패널 (Googlebot·비JS 환경에서도 2026·2027 데이터 전체 파싱 가능) -->
+        <div class="holiday-year-panel" data-year-panel="2026">
+            <h3 class="holiday-section-sub" th:text="#{tool.holidays.breaks.title2026}">2026년 황금연휴 · 징검다리 연차 조합</h3>
+            <div class="guides-table-wrap">
+                <table class="guides-table holiday-table">
+                    <thead>
+                    <tr>
+                        <th th:text="#{tool.holidays.col.name}">연휴</th>
+                        <th th:text="#{tool.holidays.col.range}">기간</th>
+                        <th th:text="#{tool.holidays.col.total}">총 휴일</th>
+                        <th th:text="#{tool.holidays.col.leave}">추천 연차</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="b : ${breaks2026}" th:attr="data-leave-days=${b.leaveDays()}">
+                        <th th:text="${#locale.language == 'en'} ? ${b.labelEn()} : ${b.labelKo()}">연휴</th>
+                        <td th:text="${#temporals.format(b.startDate(), 'MM.dd (E)')} + ' ~ ' + ${#temporals.format(b.endDate(), 'MM.dd (E)')}">기간</td>
+                        <td><strong th:text="#{tool.holidays.daysCount(${b.totalDays()})}">3일</strong></td>
+                        <td>
+                            <span th:if="${b.leaveDays() == 0}" class="holiday-pill holiday-pill--free" th:text="#{tool.holidays.leave.none}">연차 없음</span>
+                            <span th:if="${b.leaveDays() > 0}" class="holiday-pill holiday-pill--leave">
+                                <span th:text="#{tool.holidays.leaveCount(${b.leaveDays()})}">1일</span>
+                                (<th:block th:each="ld, iter : ${b.recommendedLeaveDates()}"><span th:text="${#temporals.format(ld, 'M/d')}">1/2</span><span th:if="${!iter.last}">, </span></th:block>)
+                            </span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 class="holiday-section-sub" th:text="#{tool.holidays.list.title2026}">2026년 평일 관공서 공휴일 · 대체공휴일 전체 (15일)</h3>
+            <div class="guides-table-wrap">
+                <table class="guides-table holiday-table">
+                    <thead>
+                    <tr>
+                        <th th:text="#{tool.holidays.col.date}">날짜</th>
+                        <th th:text="#{tool.holidays.col.holidayName}">공휴일명</th>
+                        <th th:text="#{tool.holidays.col.type}">구분</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="h : ${holidays2026}">
+                        <td th:text="${#temporals.format(h.date(), 'yyyy-MM-dd (E)')}">2026-01-01</td>
+                        <th th:text="${#locale.language == 'en'} ? ${h.nameEn()} : ${h.nameKo()}">신정</th>
+                        <td th:text="${h.substitute()} ? #{tool.holidays.type.sub} : #{tool.holidays.type.regular}">법정 공휴일</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="holiday-year-panel" data-year-panel="2027" hidden>
+            <h3 class="holiday-section-sub" th:text="#{tool.holidays.breaks.title2027}">2027년 황금연휴 · 징검다리 연차 조합</h3>
+            <div class="guides-table-wrap">
+                <table class="guides-table holiday-table">
+                    <thead>
+                    <tr>
+                        <th th:text="#{tool.holidays.col.name}">연휴</th>
+                        <th th:text="#{tool.holidays.col.range}">기간</th>
+                        <th th:text="#{tool.holidays.col.total}">총 휴일</th>
+                        <th th:text="#{tool.holidays.col.leave}">추천 연차</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="b : ${breaks2027}" th:attr="data-leave-days=${b.leaveDays()}">
+                        <th th:text="${#locale.language == 'en'} ? ${b.labelEn()} : ${b.labelKo()}">연휴</th>
+                        <td th:text="${#temporals.format(b.startDate(), 'MM.dd (E)')} + ' ~ ' + ${#temporals.format(b.endDate(), 'MM.dd (E)')}">기간</td>
+                        <td><strong th:text="#{tool.holidays.daysCount(${b.totalDays()})}">3일</strong></td>
+                        <td>
+                            <span th:if="${b.leaveDays() == 0}" class="holiday-pill holiday-pill--free" th:text="#{tool.holidays.leave.none}">연차 없음</span>
+                            <span th:if="${b.leaveDays() > 0}" class="holiday-pill holiday-pill--leave">
+                                <span th:text="#{tool.holidays.leaveCount(${b.leaveDays()})}">1일</span>
+                                (<th:block th:each="ld, iter : ${b.recommendedLeaveDates()}"><span th:text="${#temporals.format(ld, 'M/d')}">5/14</span><span th:if="${!iter.last}">, </span></th:block>)
+                            </span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 class="holiday-section-sub" th:text="#{tool.holidays.list.title2027}">2027년 평일 관공서 공휴일 · 대체공휴일 전체 (14일)</h3>
+            <div class="guides-table-wrap">
+                <table class="guides-table holiday-table">
+                    <thead>
+                    <tr>
+                        <th th:text="#{tool.holidays.col.date}">날짜</th>
+                        <th th:text="#{tool.holidays.col.holidayName}">공휴일명</th>
+                        <th th:text="#{tool.holidays.col.type}">구분</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="h : ${holidays2027}">
+                        <td th:text="${#temporals.format(h.date(), 'yyyy-MM-dd (E)')}">2027-01-01</td>
+                        <th th:text="${#locale.language == 'en'} ? ${h.nameEn()} : ${h.nameKo()}">신정</th>
+                        <td th:text="${h.substitute()} ? #{tool.holidays.type.sub} : #{tool.holidays.type.regular}">법정 공휴일</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="holiday-year-panel" data-year-panel="2025" hidden>
+            <h3 class="holiday-section-sub" th:text="#{tool.holidays.breaks.title2025}">2025년 황금연휴 · 징검다리 연차 조합</h3>
+            <div class="guides-table-wrap">
+                <table class="guides-table holiday-table">
+                    <thead>
+                    <tr>
+                        <th th:text="#{tool.holidays.col.name}">연휴</th>
+                        <th th:text="#{tool.holidays.col.range}">기간</th>
+                        <th th:text="#{tool.holidays.col.total}">총 휴일</th>
+                        <th th:text="#{tool.holidays.col.leave}">추천 연차</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="b : ${breaks2025}" th:attr="data-leave-days=${b.leaveDays()}">
+                        <th th:text="${#locale.language == 'en'} ? ${b.labelEn()} : ${b.labelKo()}">연휴</th>
+                        <td th:text="${#temporals.format(b.startDate(), 'MM.dd (E)')} + ' ~ ' + ${#temporals.format(b.endDate(), 'MM.dd (E)')}">기간</td>
+                        <td><strong th:text="#{tool.holidays.daysCount(${b.totalDays()})}">3일</strong></td>
+                        <td>
+                            <span th:if="${b.leaveDays() == 0}" class="holiday-pill holiday-pill--free" th:text="#{tool.holidays.leave.none}">연차 없음</span>
+                            <span th:if="${b.leaveDays() > 0}" class="holiday-pill holiday-pill--leave">
+                                <span th:text="#{tool.holidays.leaveCount(${b.leaveDays()})}">1일</span>
+                                (<th:block th:each="ld, iter : ${b.recommendedLeaveDates()}"><span th:text="${#temporals.format(ld, 'M/d')}">1/31</span><span th:if="${!iter.last}">, </span></th:block>)
+                            </span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 class="holiday-section-sub" th:text="#{tool.holidays.list.title2025}">2025년 평일 관공서 공휴일 · 대체공휴일 전체 (17일)</h3>
+            <div class="guides-table-wrap">
+                <table class="guides-table holiday-table">
+                    <thead>
+                    <tr>
+                        <th th:text="#{tool.holidays.col.date}">날짜</th>
+                        <th th:text="#{tool.holidays.col.holidayName}">공휴일명</th>
+                        <th th:text="#{tool.holidays.col.type}">구분</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="h : ${holidays2025}">
+                        <td th:text="${#temporals.format(h.date(), 'yyyy-MM-dd (E)')}">2025-01-01</td>
+                        <th th:text="${#locale.language == 'en'} ? ${h.nameEn()} : ${h.nameKo()}">신정</th>
+                        <td th:text="${h.substitute()} ? #{tool.holidays.type.sub} : #{tool.holidays.type.regular}">법정 공휴일</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="tool-content animate-on-scroll" aria-labelledby="holiday-guide-heading">
+        <h2 id="holiday-guide-heading" th:text="#{tool.holidays.section.criteria.title}">공휴일·대체공휴일 반영 기준</h2>
+        <p th:text="#{tool.holidays.section.criteria.p1}">P1</p>
+        <p th:text="#{tool.holidays.section.criteria.p2}">P2</p>
+        <p class="tool-note" th:text="#{tool.holidays.section.criteria.note}">Note</p>
+    </section>
+
+    <section class="tool-content animate-on-scroll" aria-labelledby="holiday-tips-heading">
+        <h2 id="holiday-tips-heading" th:text="#{tool.holidays.section.tips.title}">연휴 기간 모임·여행 날짜 잡는 요령</h2>
+        <p th:text="#{tool.holidays.section.tips.body}">Body</p>
+        <ul class="tool-use-list">
+            <li th:utext="#{tool.holidays.section.tips.li1}">li1</li>
+            <li th:utext="#{tool.holidays.section.tips.li2}">li2</li>
+            <li th:utext="#{tool.holidays.section.tips.li3}">li3</li>
+            <li th:utext="#{tool.holidays.section.tips.li4}">li4</li>
+        </ul>
+    </section>
+
+    <section class="tool-content animate-on-scroll" aria-labelledby="holiday-faq-heading">
+        <h2 id="holiday-faq-heading" th:text="#{tool.holidays.section.faq.title}">자주 묻는 질문</h2>
+        <div class="faq-list">
+            <div class="faq-item" th:each="i : ${#numbers.sequence(1, 4)}">
+                <button class="faq-question" aria-expanded="false" th:attr="aria-controls='holiday-faq-' + ${i}">
+                    <span th:text="#{'tool.holidays.faq.q' + ${i}}">Q</span>
+                    <span class="faq-toggle" aria-hidden="true">+</span>
+                </button>
+                <div class="faq-answer" th:attr="id='holiday-faq-' + ${i}" role="region">
+                    <p th:text="#{'tool.holidays.faq.a' + ${i}}">A</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="tool-content animate-on-scroll" aria-labelledby="holiday-related-heading">
+        <h2 id="holiday-related-heading" th:text="#{tool.datediff.section.related.title}">관련 페이지</h2>
+        <ul class="tool-related-list">
+            <li>
+                <a th:href="${@localeLinks.href('/guides/golden-holidays-meetup-planning')}" th:text="#{guides.article.golden-holidays-meetup-planning.title}">황금연휴 가이드</a>
+            </li>
+            <li>
+                <a th:href="${@localeLinks.href('/tools/date-diff')}" th:text="#{nav.dateDiff}">날짜 계산기</a>
+                — <span th:text="#{tool.holidays.related.dateDiffDesc}">영업일 자동 차감 계산</span>
+            </li>
+            <li>
+                <a th:href="${@localeLinks.href('/tools/d-day')}" th:text="#{nav.dDay}">디데이·기념일 계산기</a>
+                — <span th:text="#{tool.holidays.related.dDayDesc}">연휴 출발 D-Day·준비 역산</span>
+            </li>
+            <li>
+                <a th:href="${@localeLinks.href('/use-cases/travel-planning')}" th:text="#{seo.useCase.travel-planning.navLabel}">여행 계획</a>
+                — <span th:text="#{tool.holidays.related.travelDesc}">연속 휴가 날짜 겹침 조율</span>
+            </li>
+        </ul>
+    </section>
+
+    <div th:replace="~{fragments/ad-slot :: infeed(${seo.adsEnabled()})}"></div>
+
+    <section class="tool-cta animate-on-scroll">
+        <h2 th:text="#{tool.holidays.cta.title}">연휴 날짜를 정했다면 바로 겹치는 날을 모아 보세요</h2>
+        <p th:text="#{tool.holidays.cta.desc}">Desc</p>
+        <a th:href="${@localeLinks.href('/#start-form')}" class="btn-spring" th:text="#{tool.datediff.cta.start}">일정 만들기</a>
+    </section>
+</main>
+
+<div th:replace="~{fragments/footer :: [th:fragment='footer']}"></div>
+
+<script th:inline="javascript">
+    const HOLIDAY_IS_EN = /*[[${#locale.language == 'en'}]]*/ false;
+    const HOLIDAY_DATA = [
+        /*[# th:each="h, iter : ${allHolidays}"]*/
+        { date: /*[[${h.date().toString()}]]*/ '2026-01-01', name: /*[[${#locale.language == 'en' ? h.nameEn() : h.nameKo()}]]*/ '신정' }/*[(${iter.last} ? '' : ',')]*/
+        /*[/]*/
+    ];
+    const HOLIDAY_TODAY_LABEL = [[#{tool.holidays.next.today}]];
+    const HOLIDAY_NONE_LABEL = [[#{tool.holidays.next.none}]];
+</script>
+<script>
+let currentLeaveFilter = 'all';
+
+function selectHolidayYear(year) {
+    document.querySelectorAll('.holiday-tab').forEach(function(btn) {
+        const active = btn.dataset.year === year;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', String(active));
+    });
+    document.querySelectorAll('.holiday-year-panel').forEach(function(panel) {
+        panel.hidden = panel.dataset.yearPanel !== year;
+    });
+    applyLeaveFilter();
+}
+
+function filterLeave(filter) {
+    currentLeaveFilter = filter;
+    document.querySelectorAll('.holiday-leave-group button').forEach(function(btn) {
+        btn.classList.toggle('is-active', btn.dataset.leave === filter);
+    });
+    applyLeaveFilter();
+}
+
+function applyLeaveFilter() {
+    document.querySelectorAll('.holiday-year-panel tr[data-leave-days]').forEach(function(row) {
+        row.hidden = currentLeaveFilter !== 'all' && row.dataset.leaveDays !== currentLeaveFilter;
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const bannerEl = document.getElementById('nextHolidayValue');
+    if (!bannerEl) return;
+
+    let next = null;
+    for (let i = 0; i < HOLIDAY_DATA.length; i++) {
+        const parts = HOLIDAY_DATA[i].date.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        const diff = Math.round((d - today) / 86400000);
+        if (diff >= 0) {
+            next = { entry: HOLIDAY_DATA[i], diff: diff };
+            break;
+        }
+    }
+
+    if (!next) {
+        bannerEl.textContent = HOLIDAY_NONE_LABEL;
+    } else if (next.diff === 0) {
+        bannerEl.textContent = next.entry.name + ' (' + next.entry.date + ' · ' + HOLIDAY_TODAY_LABEL + ')';
+    } else {
+        bannerEl.textContent = next.entry.name + ' · ' + next.entry.date + ' (D-' + next.diff + ')';
+    }
+
+    const thisYear = String(now.getFullYear());
+    if (thisYear === '2026' || thisYear === '2027' || thisYear === '2025') {
+        selectHolidayYear(thisYear);
+    }
+});
+</script>
+<script defer th:src="@{/js/faq-toggle.js}"></script>
+</body>
+</html>

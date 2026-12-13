@@ -69,6 +69,13 @@
             </div>
         </form>
         <p class="hero-trust" th:text="#{index.hero.trust}">가입 없이 무료 · 링크만 공유하면 끝</p>
+        <nav class="hero-quick-links" th:attr="aria-label=#{index.hero.quickLinks.aria}">
+            <a th:href="${@localeLinks.href('/tools')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" th:text="#{index.hero.quickLinks.tools}">날짜·공휴일·더치페이 도구</a>
+            <span class="hero-quick-sep" aria-hidden="true">·</span>
+            <a th:href="${@localeLinks.href('/guides')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" th:text="#{index.hero.quickLinks.guides}">모임 노하우</a>
+            <span class="hero-quick-sep" aria-hidden="true">·</span>
+            <a th:href="${@localeLinks.href('/use-cases')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" th:text="#{index.hero.quickLinks.useCases}">활용 사례</a>
+        </nav>
     </div>
 
     <!-- Scroll Indicator -->

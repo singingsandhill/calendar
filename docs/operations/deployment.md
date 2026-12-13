@@ -159,6 +159,20 @@ base64 까지 새로 떠야 하는 경우는 인스턴스 재생성·OS 재설�
   조건: `dig +short datedate.site` 가 서버 IP 를 그대로 돌려줘야 한다 — CDN/프록시 뒤에 있으면
   22번이 통하지 않아 쓸 수 없다.
 
+## DNS · 이메일 라우팅 (Cloudflare, 2026-12-13 전환)
+
+- **도메인 등록기관(Registrar):** Gabia (`datedate.site`, 만료 `2027-12-14`)
+- **권한 네임서버(Authoritative NS):** Cloudflare (`carl.ns.cloudflare.com`, `riya.ns.cloudflare.com`) — 기존 Gabia 네임서버에서 이전 완료.
+- **웹 A 레코드 (`@`, `www`) 불변식 — 반드시 `DNS 전용(회색 구름 / DNS Only)` 유지:**
+  - `A @` / `A www` 를 Cloudflare 프록시(주황 구름)로 전환하면 다음 세 계약이 깨진다:
+    1. 호스트 `certbot` HTTP-01 webroot 갱신(`/.well-known/acme-challenge/`) 및 nginx HTTPS 직종료와 충돌(SSL 모드 불일치 시 리다이렉트 루프).
+    2. `deploy/nginx/datedate.conf` 가 `set_real_ip_from` 없이 `$remote_addr` 을 실제 클라이언트 IP 로 사용(`/reading/` 분당 15회 로그인 제한, 카카오 OAuth `X-Forwarded-*` 헤더).
+    3. 도메인 호스트명 기반 SSH 22번 연결 불가(§재발 방지).
+  - 외부 IP 변경 시 DNS A 레코드 갱신 위치는 **Gabia 가 아니라 Cloudflare DNS 대시보드**다.
+- **공식 이메일 라우팅 (`contact@datedate.site`):**
+  - Cloudflare Email Routing(MX·SPF TXT 레코드)으로 `contact@datedate.site` 수신 메일을 운영자 Gmail 로 포워딩한다(**2026-12-13 설정 완료**, 수신 전용, [ADR common/seo/0019](../adr/common/seo/0019-contact-page-brand-email-and-adsense-client-placeholder.md)).
+  - Email Routing 은 DNS MX/TXT 레코드로만 동작하므로 웹 A 레코드 `DNS 전용` 불변식과 충돌하지 않는다.
+
 ## 불변식 (수정 시에도 유지)
 
 - **rsync `--delete` 는 `~/apps/calendar/deploy/` 하위에만.** `~/apps/calendar/` 루트를
@@ -170,3 +184,6 @@ base64 까지 새로 떠야 하는 경우는 인스턴스 재생성·OS 재설�
   유지보수 페이지로 가릴 수 없으므로 트래픽 적은 시간대에.
 - 인증서 갱신은 호스트 certbot(webroot). 훅·dry-run 검증 절차는 런북 8단계 — 파손 증상은
   약 60일 뒤에야 발현하므로 nginx 설정 변경 시 `sudo certbot renew --dry-run` 재확인.
+- **AdSense 심사 전 배포 시 서버 `.env` 의 `ADSENSE_CLIENT` 미설정 유지:** `application.yaml` 이
+  `${ADSENSE_CLIENT:}` 를 바인딩하므로([ADR common/seo/0019](../adr/common/seo/0019-contact-page-brand-email-and-adsense-client-placeholder.md)),
+  심사 통과 전에는 서버 `.env` 에 `ADSENSE_CLIENT` 가 비어 있거나 없어야 `adsbygoogle.js` 미로드가 유지된다.

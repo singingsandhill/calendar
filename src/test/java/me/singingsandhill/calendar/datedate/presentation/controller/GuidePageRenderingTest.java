@@ -29,6 +29,12 @@ class GuidePageRenderingTest {
     void koreanSixSteps() throws Exception {
         String html = render("ko");
         assertThat(html).contains("id=\"step-6\"").doesNotContain("id=\"step-7\"");
+        assertThat(html)
+                .contains("/use-cases/friend-meetup")
+                .contains("/use-cases/team-meeting")
+                .contains("/use-cases/travel-planning")
+                .contains("/use-cases/study-group")
+                .contains("/use-cases/club-activity");
         String text = visibleText(html);
         assertThat(text).contains("6단계로").contains("시간 정하기").contains("결과 확인 & 결정")
                 .contains("30분 단위").contains("이 일정 만들기").contains("일정 설명(최대 500자)")

@@ -18,7 +18,7 @@
                 <p class="site-footer-tagline" th:text="#{footer.tagline}">간편한 그룹 일정 조율</p>
                 <p class="site-footer-contact">
                     <span th:text="#{footer.contact}">문의</span>
-                    <a href="mailto:cheongyakplanet@gmail.com">cheongyakplanet@gmail.com</a>
+                    <a href="mailto:contact@datedate.site">contact@datedate.site</a>
                 </p>
             </div>
             <div class="site-footer-section">
@@ -27,7 +27,11 @@
                     <li><a th:href="${@localeLinks.href('/')}" th:text="#{footer.home}">홈</a></li>
                     <li><a th:href="${@localeLinks.href('/#start-form')}" th:text="#{nav.create}">일정 만들기</a></li>
                     <li><a th:href="${@localeLinks.href('/insights/trends')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" th:text="#{nav.insights}">인사이트</a></li>
+                    <li><a th:href="${@localeLinks.href('/tools')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" th:text="#{nav.tools}">모임 도구</a></li>
                     <li><a th:href="${@localeLinks.href('/tools/date-diff')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" th:text="#{nav.dateDiff}">날짜 계산기</a></li>
+                    <li><a th:href="${@localeLinks.href('/tools/korean-holidays')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" th:text="#{nav.koreanHolidays}">공휴일·연휴 캘린더</a></li>
+                    <li><a th:href="${@localeLinks.href('/tools/d-day')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" th:text="#{nav.dDay}">디데이·기념일 계산기</a></li>
+                    <li><a th:href="${@localeLinks.href('/tools/split-bill')}" th:rel="${#locale.language == 'en'} ? 'nofollow' : null" th:text="#{nav.splitBill}">더치페이 정산기</a></li>
                 </ul>
             </div>
             <div class="site-footer-section">
@@ -36,8 +40,7 @@
                     <li><a th:href="${@localeLinks.href('/about')}" th:text="#{footer.about}">서비스 소개</a></li>
                     <li><a th:href="${@localeLinks.href('/guide')}" th:text="#{footer.guide}">사용 가이드</a></li>
                     <li><a th:href="${@localeLinks.href('/faq')}" th:text="#{seo.breadcrumb.faq}">자주 묻는 질문</a></li>
-                    <li><a href="https://docs.google.com/forms/d/e/1FAIpQLSd_CtragyTvcclHy7MRITgDgnh43pnnItONJRzxJ_kXJOBrnQ/viewform"
-                           target="_blank" rel="noopener noreferrer" th:text="#{footer.feedback}">의견 보내기</a></li>
+                    <li><a th:href="${@localeLinks.href('/contact')}" th:text="#{footer.contactPage}">문의하기</a></li>
                 </ul>
             </div>
             <div class="site-footer-section site-footer-section--wide">
