@@ -18,7 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
  *
  * <p>공유 스크래퍼(카카오·페이스북)는 og:image:width/height 선언을 신뢰하므로,
  * 선언 치수는 실제 이미지 파일과 일치해야 한다. runner 페이지의 ogImage 는
- * crew_logo.png (1280×720), datedate 페이지는 og-image.png (1490×780).
+ * crew_logo.png (1280×720), datedate 페이지는 og-image.jpg (1490×780).
  * (2026-08-16 SEO 점검 §4-1 — head.html 이 1490×780 을 무조건 출력하던 회귀 방지)
  */
 @SpringBootTest
@@ -54,13 +54,14 @@ class RunnerSeoRenderingTest {
     }
 
     @Test
-    @DisplayName("GET / → 기본 og:image 치수는 og-image.png 실물(1490×780) 유지")
+    @DisplayName("GET / → 기본 og:image 치수는 og-image.jpg 실물(1490×780) 유지")
     void datedateHome_ogImageDimensionsKeepDefault() throws Exception {
         String html = mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(html).contains("og-image.png");
+        assertThat(html).contains("og-image.jpg");
+        assertThat(html).contains("property=\"og:image:type\" content=\"image/jpeg\"");
         assertThat(html).contains("property=\"og:image:width\" content=\"1490\"");
         assertThat(html).contains("property=\"og:image:height\" content=\"780\"");
     }
