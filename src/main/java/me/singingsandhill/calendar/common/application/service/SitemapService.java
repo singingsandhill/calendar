@@ -5,6 +5,7 @@ import me.singingsandhill.calendar.datedate.domain.guide.GuideSlug;
 import me.singingsandhill.calendar.datedate.domain.guide.GuideSlugs;
 import me.singingsandhill.calendar.datedate.domain.location.LocationRepository;
 import me.singingsandhill.calendar.datedate.domain.menu.MenuRepository;
+import me.singingsandhill.calendar.datedate.domain.release.ReleaseNotes;
 import me.singingsandhill.calendar.datedate.domain.usecase.UseCaseSlugs;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -79,7 +80,10 @@ public class SitemapService {
                 new SitemapEntry(baseUrl + "/tools/d-day",                 noLastmod, "monthly", "0.8", false),
                 new SitemapEntry(baseUrl + "/tools/split-bill",            noLastmod, "monthly", "0.8", false),
                 new SitemapEntry(baseUrl + "/use-cases",                   noLastmod, "monthly", "0.6", false),
-                new SitemapEntry(baseUrl + "/guides",                      latestGuideModified(), "monthly", "0.6", false)
+                new SitemapEntry(baseUrl + "/guides",                      latestGuideModified(), "monthly", "0.6", false),
+                // 업데이트 소식: lastmod = 최신 소식 날짜 (ADR common/seo/0022)
+                new SitemapEntry(baseUrl + "/updates",
+                        ReleaseNotes.latestDate().atStartOfDay(KST).toOffsetDateTime(), "monthly", "0.5", false)
         ));
 
         // /insights/trends 는 실제 인기 데이터가 있을 때만 한국어 단독으로 sitemap 에 포함.

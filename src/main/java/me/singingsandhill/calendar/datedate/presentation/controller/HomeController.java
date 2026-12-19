@@ -17,6 +17,7 @@ import me.singingsandhill.calendar.datedate.application.service.OwnerService;
 import me.singingsandhill.calendar.datedate.application.service.PopularityService;
 import me.singingsandhill.calendar.datedate.application.service.SeoService;
 import me.singingsandhill.calendar.datedate.domain.owner.ReservedOwnerIds;
+import me.singingsandhill.calendar.datedate.domain.release.ReleaseNotes;
 import me.singingsandhill.calendar.datedate.presentation.support.AuthenticatedUsers;
 
 @Controller
@@ -87,6 +88,14 @@ public class HomeController {
     public String contact(Model model) {
         model.addAttribute("seo", seoService.getContactSeo());
         return "contact";
+    }
+
+    @GetMapping("/updates")
+    public String updates(Model model) {
+        model.addAttribute("seo", seoService.getUpdatesSeo());
+        model.addAttribute("releaseNotes", ReleaseNotes.ALL);
+        model.addAttribute("latestReleaseDate", ReleaseNotes.latestDate());
+        return "updates";
     }
 
     /**

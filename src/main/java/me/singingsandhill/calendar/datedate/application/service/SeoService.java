@@ -12,6 +12,7 @@ import me.singingsandhill.calendar.common.presentation.dto.SeoMetadata;
 import me.singingsandhill.calendar.datedate.application.exception.GuideNotFoundException;
 import me.singingsandhill.calendar.datedate.domain.guide.GuideSlug;
 import me.singingsandhill.calendar.datedate.domain.guide.GuideSlugs;
+import me.singingsandhill.calendar.datedate.domain.release.ReleaseNotes;
 import me.singingsandhill.calendar.datedate.domain.usecase.UseCaseSlugs;
 
 /**
@@ -28,6 +29,8 @@ public class SeoService {
     private String baseUrl;
 
     private static final String DEFAULT_OG_IMAGE = "/og-image.jpg";
+    /** 가이드 템플릿의 FAQ 반복 수(#numbers.sequence(1, 3))와 같아야 한다. */
+    private static final int GUIDE_FAQ_COUNT = 3;
     /** Organization·publisher 로고. Google 로고 가이드(정사각형, 112px 이상)에 맞춘 512×512 — 가로형 OG 이미지를 로고로 쓰지 않는다. */
     private static final String LOGO_IMAGE = "/logo.png";
     private static final String BRAND_NAME = "DateDate";
@@ -641,7 +644,7 @@ public class SeoService {
                 "image": "%s/og-image.jpg",
                 "inLanguage": "%s"
             },
-            %s]
+            %s%s]
             """.formatted(
                 jsonEscape(title),
                 jsonEscape(summary),
@@ -652,7 +655,8 @@ public class SeoService {
                 baseUrl, slug,
                 baseUrl,
                 ogLocale().replace('_', '-'),
-                breadcrumbJsonLd(m("seo.breadcrumb.guides"), "/guides", title, path)
+                breadcrumbJsonLd(m("seo.breadcrumb.guides"), "/guides", title, path),
+                buildGuideFaqJsonLd(slug)
             );
 
         return SeoMetadata.builder()
@@ -672,6 +676,26 @@ public class SeoService {
             .adsEnabled(!isEnglish())
             .hreflangEnabled(false)
             .build();
+    }
+
+    /**
+     * 가이드 본문 하단 FAQ(q1~q3)와 같은 내용의 FAQPage 객체를 앞에 쉼표를 붙여 반환, FAQ 가 없으면 빈 문자열.
+     * 화면에 보이는 Q&A 와 구조화 데이터가 같은 메시지 키를 쓰므로 둘이 어긋나지 않는다 (ADR common/seo/0022).
+     */
+    private String buildGuideFaqJsonLd(String slug) {
+        String prefix = "guides.article." + slug + ".faq";
+        if (mOrEmpty(prefix + ".q1").isEmpty()) {
+            return "";
+        }
+        return """
+            ,
+            {
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                "mainEntity": [
+                    %s
+                ]
+            }""".formatted(buildFaqMainEntity(GUIDE_FAQ_COUNT, prefix));
     }
 
     /** 활용 사례 (슬러그별). */
@@ -964,6 +988,51 @@ public class SeoService {
             .jsonLd(jsonLd)
             .adsEnabled(false)
             .hreflangEnabled(true)
+            .build();
+    }
+
+    /**
+     * 업데이트 소식 (/updates) — 사용자에게 보이는 기능 변경 이력. WebPage(dateModified = 최신 소식 날짜) + BreadcrumbList.
+     * 콘텐츠 페이지라 KO 단독 색인(ADR common/seo/0016), 행동 목적 화면이 아니어도 본문이 짧아 광고 OFF (ADR common/seo/0022).
+     */
+    public SeoMetadata getUpdatesSeo() {
+        String path = "/updates";
+        String jsonLd = """
+            [{
+                "@context": "https://schema.org",
+                "@type": "WebPage",
+                "name": "%s",
+                "description": "%s",
+                "url": "%s%s",
+                "dateModified": "%s",
+                "inLanguage": "%s"
+            },
+            %s]
+            """.formatted(
+                mJson("seo.updates.webPageName"),
+                mJson("seo.updates.webPageDescription"),
+                baseUrl, path,
+                ReleaseNotes.latestDate().toString(),
+                inLanguage(),
+                breadcrumbJsonLd(m("seo.breadcrumb.updates"), path)
+            );
+
+        return SeoMetadata.builder()
+            .title(m("seo.updates.title"))
+            .description(m("seo.updates.description"))
+            .keywords(m("seo.updates.keywords"))
+            .robots(koOnlyRobots())
+            .canonical(currentCanonical(path))
+            .canonicalKo(canonicalKo(path))
+            .canonicalEn(canonicalEn(path))
+            .ogType("website")
+            .ogTitle(m("seo.updates.ogTitle"))
+            .ogDescription(m("seo.updates.ogDescription"))
+            .ogImage(baseUrl + DEFAULT_OG_IMAGE)
+            .ogLocale(ogLocale())
+            .jsonLd(jsonLd)
+            .adsEnabled(false)
+            .hreflangEnabled(false)
             .build();
     }
 

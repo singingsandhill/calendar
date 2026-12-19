@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/head :: head(${seo})}"></head>
+<body>
+<div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
+<div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
+
+<main class="container policy-page" id="main-content">
+    <nav class="breadcrumb" aria-label="breadcrumb">
+        <a th:href="${@localeLinks.href('/')}" th:text="#{seo.breadcrumb.home}">홈</a>
+        <span class="separator">/</span>
+        <span class="current" th:text="#{seo.breadcrumb.updates}">업데이트 소식</span>
+    </nav>
+
+    <section class="policy-hero animate-on-scroll">
+        <h1 th:text="#{updates.hero.title}">업데이트 소식</h1>
+        <p class="policy-updated"
+           th:text="#{updates.latest(${#temporals.format(latestReleaseDate, #messages.msg('updates.dateFormat'))})}">최종 업데이트: 2026년 12월 13일</p>
+        <p class="policy-subtitle" th:text="#{updates.hero.subtitle}">DateDate에 새로 생긴 기능과 바뀐 점을 최신순으로 정리했습니다.</p>
+    </section>
+
+    <section class="policy-content animate-on-scroll">
+        <!-- 소식 목록은 ReleaseNotes(SSOT) 순서 그대로 — 최신순 (ADR common/seo/0022) -->
+        <article class="policy-section" th:each="note : ${releaseNotes}" th:id="${note.key()}">
+            <h2>
+                <time th:datetime="${note.date()}"
+                      th:text="${#temporals.format(note.date(), #messages.msg('updates.dateFormat'))}">2026년 12월 13일</time>
+                · <span th:text="#{'updates.note.' + ${note.key()} + '.title'}">제목</span>
+            </h2>
+            <ul>
+                <li th:each="i : ${#numbers.sequence(1, note.itemCount())}"
+                    th:text="#{'updates.note.' + ${note.key()} + '.item' + ${i}}">항목</li>
+            </ul>
+        </article>
+
+        <article class="policy-section">
+            <p>
+                <span th:text="#{updates.feedback}">불편한 점이나 바라는 기능이 있으면 알려 주세요.</span>
+                <a th:href="${@localeLinks.href('/contact')}" th:text="#{updates.feedbackLink}">문의하기</a>
+            </p>
+        </article>
+    </section>
+</main>
+
+<div th:replace="~{fragments/footer :: [th:fragment='footer']}"></div>
+</body>
+</html>

@@ -57,6 +57,10 @@
   ([ADR 0014](../../../../../../../../docs/adr/common/seo/0014-serp-title-budget-and-meta-title.md)). `/faq` FAQPage 는
   화면과 같은 `faq.q1~q14/a1~a14` 키로 빌드. use-case 의 FAQPage·HowTo 도 화면의 FAQ·진행 순서와 같은 키다 —
   마크업한 질문·답·단계 이름이 화면 텍스트에 없으면 `StructuredDataVisibilityTest`(사이트맵 전 URL 렌더)가 실패한다.
+  가이드 기사도 화면 FAQ 3문항(`guides.article.<slug>.faq.q1~q3`)으로 FAQPage 를 JSON-LD 끝에 붙인다(`GUIDE_FAQ_COUNT` = 템플릿 반복 수).
+  `getUpdatesSeo()` — `/updates` 업데이트 소식(WebPage `dateModified` = `ReleaseNotes.latestDate()`, KO 단독 색인, 광고 없음).
+  소식 SSOT 는 `datedate/domain/release/ReleaseNotes`(최신순, 배포된 사용자 체감 변경만)
+  ([ADR 0022](../../../../../../../../docs/adr/common/seo/0022-updates-page-and-guide-faqpage.md)).
 - **InsightsService** - 집계 인기 통계 (`/insights/trends`) + 모임 데이터 리포트 `getMeetupReport(today)` — 참여자+일정 `JOIN FETCH` 1회·일정 생성 시각 1회를
   `MeetupReportCalculator`(순수 계산, 표본 하한 요일 300/월별 30/리드타임 30, 최근 12개월)에 넘긴다
   ([ADR 0013](../../../../../../../../docs/adr/datedate/domain/0013-meetup-data-report.md)).
