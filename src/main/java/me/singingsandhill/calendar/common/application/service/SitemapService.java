@@ -8,15 +8,14 @@ import me.singingsandhill.calendar.datedate.domain.menu.MenuRepository;
 import me.singingsandhill.calendar.datedate.domain.usecase.UseCaseSlugs;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,7 +33,9 @@ import java.util.Optional;
  *
  * <p>lastmod 정책:
  * <ul>
- *   <li>정적 페이지: {@link BuildProperties#getTime()} (배포 시각). 빌드 시 {@code build-info.properties} 미생성이면 startup 시각 폴백.</li>
+ *   <li>정적 페이지·도구·활용 사례: lastmod 를 싣지 않는다. 예전엔 빌드 시각을 넣었는데, 배포마다 전 페이지가
+ *       "수정됨"으로 보여 Google 이 lastmod 신호 자체를 무시하게 된다. 페이지별 실제 수정일 SSOT 가 생기면 그때 싣는다.</li>
+ *   <li>guides 기사: {@link GuideSlug#modified()} (SSOT). /guides 허브는 그중 가장 최근 값.</li>
  *   <li>insights/trends: 인기 데이터(Location/Menu) 의 가장 최근 createdAt. 데이터가 아예 없으면
  *       엔트리 자체를 싣지 않는다 — 그 경우 페이지가 noindex 로 응답하므로 sitemap 에 광고하면 모순.</li>
  * </ul>
@@ -46,45 +47,39 @@ public class SitemapService {
     private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
 
     private final String baseUrl;
-    private final OffsetDateTime buildTime;
     private final LocationRepository locationRepository;
     private final MenuRepository menuRepository;
 
     public SitemapService(
             @Value("${app.base-url:https://datedate.site}") String baseUrl,
-            @Autowired(required = false) BuildProperties buildProperties,
             @Autowired(required = false) LocationRepository locationRepository,
             @Autowired(required = false) MenuRepository menuRepository
     ) {
         this.baseUrl = baseUrl;
-        this.buildTime = resolveBuildTime(buildProperties);
         this.locationRepository = locationRepository;
         this.menuRepository = menuRepository;
     }
 
-    private static OffsetDateTime resolveBuildTime(BuildProperties buildProperties) {
-        Instant instant = buildProperties != null ? buildProperties.getTime() : Instant.now();
-        return instant.atZone(KST).toOffsetDateTime();
-    }
-
     public List<SitemapEntry> getSitemapEntries() {
+        // 정적 페이지는 실제 수정일을 모르므로 lastmod 생략 (null). 아래 클래스 주석의 lastmod 정책 참고.
+        final OffsetDateTime noLastmod = null;
         List<SitemapEntry> entries = new ArrayList<>(List.of(
                 // 코어 7페이지: 한/영 양방향 색인 (ADR common/seo/0016, 0019)
-                new SitemapEntry(baseUrl + "/",                            buildTime, "monthly", "1.0", true),
-                new SitemapEntry(baseUrl + "/guide",                       buildTime, "monthly", "0.9", true),
-                new SitemapEntry(baseUrl + "/about",                       buildTime, "monthly", "0.6", true),
-                new SitemapEntry(baseUrl + "/contact",                     buildTime, "monthly", "0.6", true),
-                new SitemapEntry(baseUrl + "/privacy",                     buildTime, "yearly",  "0.4", true),
-                new SitemapEntry(baseUrl + "/terms",                       buildTime, "yearly",  "0.4", true),
-                new SitemapEntry(baseUrl + "/faq",                         buildTime, "monthly", "0.8", true),
+                new SitemapEntry(baseUrl + "/",                            noLastmod, "monthly", "1.0", true),
+                new SitemapEntry(baseUrl + "/guide",                       noLastmod, "monthly", "0.9", true),
+                new SitemapEntry(baseUrl + "/about",                       noLastmod, "monthly", "0.6", true),
+                new SitemapEntry(baseUrl + "/contact",                     noLastmod, "monthly", "0.6", true),
+                new SitemapEntry(baseUrl + "/privacy",                     noLastmod, "yearly",  "0.4", true),
+                new SitemapEntry(baseUrl + "/terms",                       noLastmod, "yearly",  "0.4", true),
+                new SitemapEntry(baseUrl + "/faq",                         noLastmod, "monthly", "0.8", true),
                 // 콘텐츠·도구 허브 및 도구 4종: 한국어 단독 색인 (EN ?lang=en 은 noindex, follow, ADR common/seo/0020)
-                new SitemapEntry(baseUrl + "/tools",                       buildTime, "monthly", "0.7", false),
-                new SitemapEntry(baseUrl + "/tools/date-diff",             buildTime, "monthly", "0.8", false),
-                new SitemapEntry(baseUrl + "/tools/korean-holidays",       buildTime, "monthly", "0.8", false),
-                new SitemapEntry(baseUrl + "/tools/d-day",                 buildTime, "monthly", "0.8", false),
-                new SitemapEntry(baseUrl + "/tools/split-bill",            buildTime, "monthly", "0.8", false),
-                new SitemapEntry(baseUrl + "/use-cases",                   buildTime, "monthly", "0.6", false),
-                new SitemapEntry(baseUrl + "/guides",                      buildTime, "monthly", "0.6", false)
+                new SitemapEntry(baseUrl + "/tools",                       noLastmod, "monthly", "0.7", false),
+                new SitemapEntry(baseUrl + "/tools/date-diff",             noLastmod, "monthly", "0.8", false),
+                new SitemapEntry(baseUrl + "/tools/korean-holidays",       noLastmod, "monthly", "0.8", false),
+                new SitemapEntry(baseUrl + "/tools/d-day",                 noLastmod, "monthly", "0.8", false),
+                new SitemapEntry(baseUrl + "/tools/split-bill",            noLastmod, "monthly", "0.8", false),
+                new SitemapEntry(baseUrl + "/use-cases",                   noLastmod, "monthly", "0.6", false),
+                new SitemapEntry(baseUrl + "/guides",                      latestGuideModified(), "monthly", "0.6", false)
         ));
 
         // /insights/trends 는 실제 인기 데이터가 있을 때만 한국어 단독으로 sitemap 에 포함.
@@ -96,7 +91,7 @@ public class SitemapService {
         for (String slug : UseCaseSlugs.ALL) {
             entries.add(new SitemapEntry(
                     baseUrl + "/use-cases/" + slug,
-                    buildTime,
+                    noLastmod,
                     "monthly",
                     "0.7",
                     false
@@ -116,6 +111,15 @@ public class SitemapService {
         }
 
         return entries;
+    }
+
+    /** /guides 허브의 lastmod — 소속 기사 중 가장 최근 수정일. 기사를 고치면 허브의 "최근 수정" 표시도 바뀌므로 정직한 신호. */
+    private static OffsetDateTime latestGuideModified() {
+        return GuideSlugs.ALL.stream()
+                .map(GuideSlug::modified)
+                .max(Comparator.naturalOrder())
+                .map(d -> d.atStartOfDay(KST).toOffsetDateTime())
+                .orElse(null);
     }
 
     /**
@@ -166,7 +170,9 @@ public class SitemapService {
                            String koUrl, String enUrl) {
         xml.append("  <url>\n");
         xml.append("    <loc>").append(escapeXml(loc)).append("</loc>\n");
-        xml.append("    <lastmod>").append(ISO.format(entry.lastmod())).append("</lastmod>\n");
+        if (entry.lastmod() != null) {
+            xml.append("    <lastmod>").append(ISO.format(entry.lastmod())).append("</lastmod>\n");
+        }
         xml.append("    <changefreq>").append(entry.changefreq()).append("</changefreq>\n");
         xml.append("    <priority>").append(entry.priority()).append("</priority>\n");
         if (koUrl != null && enUrl != null) {

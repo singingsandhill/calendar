@@ -24,13 +24,9 @@ Disallow: /api/
 # Block OAuth login start — 전 페이지 헤더의 카카오 로그인 링크. 따라가면 kauth.kakao.com 302 + 세션 생성뿐
 Disallow: /oauth2/
 
-# Block admin, dev, and private/off-topic modules
-# - /runners: 별도 러닝 크루 전용 페이지(실명 포함, DateDate 일정 조율 테마와 무관 — ADR common/seo/0018)
-# - /trading, /stock: 비공개 트레이딩/주식 봇 대시보드 (ADR common/security/0007)
+# Block admin/dev console
+# 비관련·비공개 영역은 별도 호스트로 분리돼 여기서 막을 경로가 없다 (ADR common/seo/0021)
 Disallow: /h2-console/
-Disallow: /runners
-Disallow: /trading
-Disallow: /stock
 
 # Block user-generated schedule pages (/{ownerId}/20xx/mm)
 # Slash suffix ensures /runners/2026-recap style URLs are NOT blocked

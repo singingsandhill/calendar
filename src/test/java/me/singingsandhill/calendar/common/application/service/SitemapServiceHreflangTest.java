@@ -28,7 +28,7 @@ class SitemapServiceHreflangTest {
         // 선택적 의존성은 모두 null → 인기 데이터 없음 → /insights/trends 는 sitemap 에서 제외
         // (SeoService 가 noindex 메타로 응답하므로 sitemap 광고는 모순).
         // RunRepository 는 sitemap 에서 Runner 가 완전 제거된 이후 더 이상 의존성으로 받지 않는다.
-        service = new SitemapService(BASE_URL, null, null, null);
+        service = new SitemapService(BASE_URL, null, null);
     }
 
     @Test
@@ -126,7 +126,7 @@ class SitemapServiceHreflangTest {
         assertThat(xml).contains("<loc>" + BASE_URL + "/guides</loc>");
         assertThat(xml).contains("<loc>" + BASE_URL + "/guides/how-to-pick-a-date</loc>");
 
-        // 기사 <url> 블록의 lastmod 는 SSOT 의 modified(KST 자정) — buildTime(테스트에선 now)과 달라야 한다
+        // 기사 <url> 블록의 lastmod 는 SSOT 의 modified(KST 자정)
         int idx = xml.indexOf("<loc>" + BASE_URL + "/guides/how-to-pick-a-date</loc>");
         String block = xml.substring(idx, xml.indexOf("</url>", idx));
         assertThat(block).contains("<lastmod>2026-11-28T00:00:00+09:00</lastmod>");
@@ -159,7 +159,7 @@ class SitemapServiceHreflangTest {
         when(locationRepo.findLatestActivity()).thenReturn(Optional.of(activity));
         when(menuRepo.findLatestActivity()).thenReturn(Optional.empty());
 
-        SitemapService withData = new SitemapService(BASE_URL, null, locationRepo, menuRepo);
+        SitemapService withData = new SitemapService(BASE_URL, locationRepo, menuRepo);
         String xml = withData.generateSitemapXml();
 
         assertThat(xml).contains("<loc>" + BASE_URL + "/insights/trends</loc>");
@@ -240,5 +240,27 @@ class SitemapServiceHreflangTest {
                 assertThat(hasXDefault).as("x-default alt missing in block: " + block).isTrue();
             }
         }
+    }
+
+    @Test
+    @DisplayName("실제 수정일을 모르는 정적 페이지는 lastmod 를 싣지 않고, /guides 허브는 기사 중 최신 수정일을 쓴다")
+    void staticPagesOmitLastmodAndGuidesHubUsesLatestArticle() {
+        String xml = service.generateSitemapXml();
+
+        for (String path : java.util.List.of("/", "/guide", "/faq", "/tools", "/tools/d-day", "/use-cases",
+                "/use-cases/friend-meetup")) {
+            int idx = xml.indexOf("<loc>" + BASE_URL + path + "</loc>");
+            assertThat(idx).as("missing " + path).isGreaterThanOrEqualTo(0);
+            String block = xml.substring(idx, xml.indexOf("</url>", idx));
+            assertThat(block).as("lastmod should be omitted for " + path).doesNotContain("<lastmod>");
+        }
+
+        java.time.LocalDate latest = me.singingsandhill.calendar.datedate.domain.guide.GuideSlugs.ALL.stream()
+                .map(me.singingsandhill.calendar.datedate.domain.guide.GuideSlug::modified)
+                .max(java.util.Comparator.naturalOrder())
+                .orElseThrow();
+        int hub = xml.indexOf("<loc>" + BASE_URL + "/guides</loc>");
+        String hubBlock = xml.substring(hub, xml.indexOf("</url>", hub));
+        assertThat(hubBlock).contains("<lastmod>" + latest + "T00:00:00+09:00</lastmod>");
     }
 }

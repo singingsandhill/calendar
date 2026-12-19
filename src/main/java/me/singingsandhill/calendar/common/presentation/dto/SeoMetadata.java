@@ -11,7 +11,7 @@ package me.singingsandhill.calendar.common.presentation.dto;
  *
  * og:image 치수:
  * - {@code ogImageWidth}/{@code ogImageHeight} 는 ogImage 실물과 일치해야 함 (스크래퍼가 선언을 신뢰).
- *   빌더 기본값 1490×780 은 기본 이미지 og-image.png 의 실측 치수 — 다른 이미지를 쓰는 페이지는
+ *   빌더 기본값 1490×780 은 기본 이미지 og-image.jpg 의 실측 치수 — 다른 이미지를 쓰는 페이지는
  *   반드시 함께 오버라이드 (runner 페이지의 crew_logo.png 는 1280×720)
  */
 public record SeoMetadata(

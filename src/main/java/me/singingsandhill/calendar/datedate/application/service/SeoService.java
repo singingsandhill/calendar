@@ -27,7 +27,9 @@ public class SeoService {
     @Value("${app.base-url:https://datedate.site}")
     private String baseUrl;
 
-    private static final String DEFAULT_OG_IMAGE = "/og-image.png";
+    private static final String DEFAULT_OG_IMAGE = "/og-image.jpg";
+    /** Organization·publisher 로고. Google 로고 가이드(정사각형, 112px 이상)에 맞춘 512×512 — 가로형 OG 이미지를 로고로 쓰지 않는다. */
+    private static final String LOGO_IMAGE = "/logo.png";
     private static final String BRAND_NAME = "DateDate";
     private static final String CONTACT_EMAIL = "contact@datedate.site";
     private static final String OPERATOR_GITHUB = "https://github.com/singingsandhill";
@@ -216,7 +218,7 @@ public class SeoService {
                 "@type": "Organization",
                 "name": "%s",
                 "url": "%s",
-                "logo": "%s/og-image.png",
+                "logo": "%s/logo.png",
                 "description": "%s",
                 "email": "%s",
                 "sameAs": [
@@ -629,14 +631,14 @@ public class SeoService {
                     "name": "%s",
                     "logo": {
                         "@type": "ImageObject",
-                        "url": "%s/og-image.png"
+                        "url": "%s/logo.png"
                     }
                 },
                 "mainEntityOfPage": {
                     "@type": "WebPage",
                     "@id": "%s/guides/%s"
                 },
-                "image": "%s/og-image.png",
+                "image": "%s/og-image.jpg",
                 "inLanguage": "%s"
             },
             %s]
@@ -869,7 +871,7 @@ public class SeoService {
                 inLanguage(),
                 BRAND_NAME,
                 baseUrl,
-                baseUrl, DEFAULT_OG_IMAGE,
+                baseUrl, LOGO_IMAGE,
                 mJson("seo.about.description"),
                 CONTACT_EMAIL,
                 OPERATOR_GITHUB,
@@ -938,7 +940,7 @@ public class SeoService {
                 inLanguage(),
                 BRAND_NAME,
                 baseUrl,
-                baseUrl, DEFAULT_OG_IMAGE,
+                baseUrl, LOGO_IMAGE,
                 CONTACT_EMAIL,
                 OPERATOR_GITHUB,
                 contactUrl,

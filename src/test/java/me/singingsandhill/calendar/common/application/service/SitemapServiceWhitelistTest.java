@@ -77,7 +77,7 @@ class SitemapServiceWhitelistTest {
     @Test
     @DisplayName("sitemap 은 화이트리스트된 공개 URL 만 포함한다 (ownerId/runners/trading/stock/api 및 영문 콘텐츠 누출 차단)")
     void sitemapIsExactlyTheWhitelist() {
-        SitemapService service = new SitemapService(BASE_URL, null, null, null);
+        SitemapService service = new SitemapService(BASE_URL, null, null);
 
         assertThat(locs(service.generateSitemapXml())).isEqualTo(whitelist());
     }
@@ -91,7 +91,7 @@ class SitemapServiceWhitelistTest {
                 .thenReturn(Optional.of(LocalDateTime.of(2026, 1, 15, 10, 30)));
         when(menuRepo.findLatestActivity()).thenReturn(Optional.empty());
 
-        SitemapService withData = new SitemapService(BASE_URL, null, locationRepo, menuRepo);
+        SitemapService withData = new SitemapService(BASE_URL, locationRepo, menuRepo);
 
         Set<String> expected = whitelist();
         expected.add(BASE_URL + "/insights/trends");
