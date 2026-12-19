@@ -198,7 +198,9 @@ export async function saveSelections() {
         renderCalendar();
         updateCalendarDisplay();
         window.toast.success(messages.saveSuccess);
+        return true;
     } catch (error) {
         window.toast.error(error.message);
+        return false;
     }
 }

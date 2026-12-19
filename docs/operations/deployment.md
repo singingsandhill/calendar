@@ -44,7 +44,7 @@ Actions 수동 버튼 ──► deploy.yml: 태그검증 → manifest 선검증 
 | 가드 2 | 크립토 매분 :05 틱 회피 — 초가 20~50 구간까지 대기 (정지 직전) |
 | stop → 백업 → up | SIGTERM(graceful 30s + 스케줄러 대기 25s, grace 60s) → **정지 상태** `data/` 백업 5세대 → 새 다이제스트로 기동 |
 | 헬스 게이트 | 컨테이너 사망(exited/재시작 증가) 즉시 실패, 아니면 `/actuator/health/deploy` UP 폴링 (기본 900s — 실측 첫 기동 303s(2026-10-17). 크래시는 즉시 실패라 이 값은 느린 부팅의 상한) |
-| 엣지 게이트 | nginx 경유 `GET /` 200 + `/trading` 리다이렉트가 `https://` 로 시작(X-Forwarded-Proto 계약) → 통과 후 nginx reload |
+| 엣지 게이트 | nginx 경유 `GET /` 200 + `/me`(비로그인 → `/login`) 리다이렉트가 `https://` 로 시작(X-Forwarded-Proto 계약). 2026-12-19 까지는 `/trading` 이었으나 admin 서브도메인 분리(ADR common/seo/0021)로 메인에선 404 가 돼 교체 → 통과 후 nginx reload |
 | 기록·GC | `.deploy/current`/`previous` 에 다이제스트 기록, current/previous 보존 목록 기반 이미지 GC |
 
 **종료코드**: 0 성공 / 2 가드·preflight 거부 / 3 헬스 실패 + 롤백 성공(조사 필요 — Actions
@@ -187,3 +187,6 @@ base64 까지 새로 떠야 하는 경우는 인스턴스 재생성·OS 재설�
 - **AdSense 심사 전 배포 시 서버 `.env` 의 `ADSENSE_CLIENT` 미설정 유지:** `application.yaml` 이
   `${ADSENSE_CLIENT:}` 를 바인딩하므로([ADR common/seo/0019](../adr/common/seo/0019-contact-page-brand-email-and-adsense-client-placeholder.md)),
   심사 통과 전에는 서버 `.env` 에 `ADSENSE_CLIENT` 가 비어 있거나 없어야 `adsbygoogle.js` 미로드가 유지된다.
+- **카카오톡 공유 키 `KAKAO_JAVASCRIPT_KEY`:** 서버 `.env` 에 넣으면 일정 화면에 카카오 공유 버튼·SDK 가 켜진다(비우면 링크 복사만,
+  [ADR datedate/ux/0008](../adr/datedate/ux/0008-schedule-kakao-share-summary-and-create-prompt.md)). 앱 기동 시 읽으므로 넣은 뒤
+  배포(또는 앱 재시작)해야 반영. 발급·카카오 콘솔 도메인 등록 절차는 [docs/guides/kakao-javascript-key.md](../guides/kakao-javascript-key.md).

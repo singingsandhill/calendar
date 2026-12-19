@@ -42,6 +42,7 @@ class SitemapServiceWhitelistTest {
             "/tools/d-day",
             "/tools/split-bill",
             "/use-cases",
+            "/updates",
             "/guides",
             "/guides/how-to-pick-a-date",
             "/guides/scheduling-methods-compared",

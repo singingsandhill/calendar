@@ -10,6 +10,10 @@ kakao:
     # REST API 키. 미설정 시 더미로 부팅만 가능(로그인 버튼은 동작 안 함).
     client-id: ${KAKAO_CLIENT_ID:kakao-client-id-unset}
     client-secret: ${KAKAO_CLIENT_SECRET:kakao-client-secret-unset}
+  # 카카오톡 공유(일정 화면). JavaScript 키 — 페이지에 그대로 노출되는 공개 키이며, 보안은 카카오 콘솔의
+  # JavaScript SDK 도메인 등록이 맡는다. 비어 있으면 공유 버튼·SDK 를 렌더하지 않고 링크 복사만 남는다.
+  share:
+    javascript-key: ${KAKAO_JAVASCRIPT_KEY:}
 
 # SEO 외부 인증 토큰
 # - Google: Search Console 발급 토큰. 기본값은 datedate.site 운영 토큰; 다른 도메인 배포 시 GOOGLE_SITE_VERIFICATION 으로 오버라이드.

@@ -323,6 +323,7 @@ class SeoServiceI18nTest {
         assertThat(service.getHomeSeo().adsEnabled()).isFalse();
         assertThat(service.getAboutSeo().adsEnabled()).isFalse();
         assertThat(service.getContactSeo().adsEnabled()).isFalse();
+        assertThat(service.getUpdatesSeo().adsEnabled()).isFalse();
         assertThat(service.getPrivacySeo().adsEnabled()).isFalse();
         assertThat(service.getTermsSeo().adsEnabled()).isFalse();
         // 허브(내비게이션 페이지)도 광고 없음 — 콘텐츠 없는 화면에 광고 금지
@@ -376,6 +377,7 @@ class SeoServiceI18nTest {
                 service.getInsightsTrendsSeo(true),
                 service.getAboutSeo(),
                 service.getContactSeo(),
+                service.getUpdatesSeo(),
                 service.getPrivacySeo(),
                 service.getTermsSeo(),
                 service.getFaqSeo(),
@@ -437,6 +439,7 @@ class SeoServiceI18nTest {
             json.readTree(service.getInsightsTrendsSeo(true).jsonLd());
             json.readTree(service.getAboutSeo().jsonLd());
             json.readTree(service.getContactSeo().jsonLd());
+            json.readTree(service.getUpdatesSeo().jsonLd());
             json.readTree(service.getPrivacySeo().jsonLd());
             json.readTree(service.getTermsSeo().jsonLd());
             json.readTree(service.getFaqSeo().jsonLd());
@@ -472,6 +475,7 @@ class SeoServiceI18nTest {
                 service.getInsightsTrendsSeo(true),
                 service.getAboutSeo(),
                 service.getContactSeo(),
+                service.getUpdatesSeo(),
                 service.getPrivacySeo(),
                 service.getTermsSeo(),
                 service.getFaqSeo(),
