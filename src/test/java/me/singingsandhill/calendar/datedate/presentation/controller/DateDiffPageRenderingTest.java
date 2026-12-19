@@ -30,7 +30,7 @@ class DateDiffPageRenderingTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(html).contains("<title>날짜 차이·영업일 계산기 (공휴일 제외) | DateDate</title>");
+        assertThat(html).contains("<title>날짜 계산기 — 일수·영업일 (공휴일 제외) | DateDate</title>");
         assertThat(html).contains("id=\"excludeKrHolidays\"");
         assertThat(html).contains("id=\"diffDday\"");
         // 서버에서 주입한 2025~2027 한국 관공서 공휴일 데이터 포함
