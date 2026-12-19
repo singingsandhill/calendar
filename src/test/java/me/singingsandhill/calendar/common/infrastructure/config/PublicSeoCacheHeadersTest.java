@@ -32,7 +32,7 @@ class PublicSeoCacheHeadersTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "/", "/guide", "/about", "/contact", "/faq",
+            "/", "/guide", "/about", "/contact", "/faq", "/updates",
             "/tools", "/tools/date-diff", "/tools/korean-holidays", "/tools/d-day", "/tools/split-bill",
             "/guides", "/guides/how-to-pick-a-date", "/guides/golden-holidays-meetup-planning"
     })

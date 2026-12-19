@@ -11,6 +11,15 @@
         <h1 th:text="${yearMonthLabel}">2025년 12월</h1>
         <p class="subtitle" th:text="#{schedule.subtitle}">참여 가능한 날짜를 선택하세요</p>
         <div class="schedule-header-actions">
+            <!-- 카카오톡 공유: 키가 있을 때만 렌더, SDK 초기화에 성공해야 JS 가 hidden 을 푼다(실패 시 링크 복사만). share.js -->
+            <button type="button" class="btn btn-kakao btn-share-kakao" id="kakaoShareBtn" data-action="share.kakao" hidden
+                    th:if="${kakaoJavascriptKey != null and !kakaoJavascriptKey.isEmpty()}">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <path fill="#000000" fill-opacity="0.9"
+                          d="M12 3C6.48 3 2 6.52 2 10.86c0 2.77 1.82 5.2 4.56 6.6l-.93 3.45c-.08.3.26.55.52.38l4.1-2.72c.57.08 1.15.12 1.75.12 5.52 0 10-3.52 10-7.83C22 6.52 17.52 3 12 3z"/>
+                </svg>
+                <span th:text="#{schedule.share.kakao}">카카오톡으로 보내기</span>
+            </button>
             <button class="btn btn-outline copy-link-btn" data-action="link.copy" th:text="#{schedule.copy.link}">링크 복사</button>
             <!-- 배너가 열려있을 땐 X 버튼이 닫기 역할이므로 토글 버튼은 숨김.
                  배너가 닫혀있을 때 JS가 hidden 속성을 제거해 노출.
@@ -79,6 +88,14 @@
                 th:aria-label="#{schedule.onboarding.close}">×</button>
     </div>
 
+    <!-- 응답 현황 한 줄 — 참여자 2명 이상일 때 summary.js 가 채워서 연다 -->
+    <section class="response-summary" id="responseSummary" aria-live="polite" hidden>
+        <span class="response-summary-status" id="summaryStatus"></span>
+        <button type="button" class="response-summary-best" id="summaryBest" data-action="summary.focus"></button>
+        <button type="button" class="btn btn-text btn-sm response-summary-share" id="summaryShareBtn"
+                data-action="summary.share" hidden th:text="#{schedule.summary.share}">결과 보내기</button>
+    </section>
+
     <div class="participant-section">
         <div class="participant-selector">
             <label for="participantSelect" th:text="#{schedule.participant.label}">이름 선택:</label>
@@ -121,6 +138,15 @@
         <button class="btn btn-text" data-action="selections.reset" th:text="#{schedule.reset}">초기화</button>
         <button class="btn btn-primary" data-action="selections.save" th:text="#{schedule.save}">저장</button>
     </div>
+
+    <!-- 저장 직후 한 번만: 참여자 → 만드는 사람 (cta.js). 이 기기에서 만든 일정이면 안 보인다 -->
+    <aside class="create-own-cta" id="createOwnCta" hidden>
+        <p th:text="#{schedule.cta.text}">저장됐어요. 다른 모임도 링크 하나로 정해 보세요.</p>
+        <div class="create-own-cta-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-action="cta.create" th:text="#{schedule.cta.button}">새 일정 만들기</button>
+            <button type="button" class="btn btn-text btn-sm" data-action="cta.dismiss" th:text="#{schedule.cta.close}">닫기</button>
+        </div>
+    </aside>
 
     <!-- Time Voting Section — 목록·겹침 차트는 schedule/timeslots.js 가 SCHEDULE_DATA.timeSlots 로 렌더 -->
     <div class="location-section time-section">
@@ -260,6 +286,8 @@
         firstDayOfWeek: [[${schedule.firstDayOfWeek()}]],
         totalDays: [[${schedule.totalDays()}]],
         isExtendedMode: [[${schedule.isExtendedMode()}]],
+        kakaoJavascriptKey: [[${kakaoJavascriptKey}]],
+        shareDescription: [[${schedule.description()}]],
         participants: [
             [# th:each="p, stat : ${schedule.participants()}"]
             {
@@ -319,7 +347,18 @@
             timeNoVotes: [[#{schedule.time.noVotes}]],
             timeDayCountTemplate: [[#{schedule.time.dayCount('{0}')}]],
             timeBestTemplate: [[#{schedule.time.best('{0}', '{1}')}]],
-            descriptionCountTemplate: [[#{schedule.description.count('{0}', '{1}')}]]
+            descriptionCountTemplate: [[#{schedule.description.count('{0}', '{1}')}]],
+            shareTitleTemplate: [[#{schedule.share.title('{0}', '{1}', '{2}')}]],
+            shareDescription: [[#{schedule.share.description}]],
+            shareButton: [[#{schedule.share.button}]],
+            shareResultButton: [[#{schedule.share.resultButton}]],
+            resultCopied: [[#{schedule.share.resultCopied}]],
+            summaryResponded: [[#{schedule.summary.responded('{0}', '{1}')}]],
+            summaryAllResponded: [[#{schedule.summary.allResponded('{0}')}]],
+            summaryBest: [[#{schedule.summary.best('{0}', '{1}')}]],
+            summaryMoreDays: [[#{schedule.summary.moreDays('{0}', '{1}')}]],
+            summaryNone: [[#{schedule.summary.none}]],
+            summaryResultText: [[#{schedule.summary.resultText('{0}', '{1}', '{2}')}]]
         }
     };
 </script>
@@ -345,6 +384,11 @@
         }
     })();
 </script>
+<!-- 카카오 JS SDK — 키가 있을 때만, 일정 화면에서만. SRI 는 2.8.5 파일로 계산(2026-12-19). 버전을 올리면 integrity 도 다시 계산 -->
+<script th:if="${kakaoJavascriptKey != null and !kakaoJavascriptKey.isEmpty()}" defer
+        src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js"
+        integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj"
+        crossorigin="anonymous"></script>
 <script type="module" th:src="@{/js/schedule/main.js}"></script>
 </body>
 </html>

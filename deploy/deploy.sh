@@ -12,6 +12,7 @@ HEALTH_URL="http://127.0.0.1:8081/actuator/health/deploy"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-900}"   # 실측(2026-10-17): 컨테이너 첫 기동 303s, 구 직접실행 184~259s·부하 시 810s. 크래시는 즉시 실패하므로 느린 부팅의 상한
 EDGE_TIMEOUT="${EDGE_TIMEOUT:-180}"       # 실측(2026-12-01): health UP 직후 첫 GET / 가 25s+(워밍업), 이후 3~5s — 회당 30s 로 기한 안 재시도
 DOMAIN="datedate.site"
+EDGE_PROTECTED_PATH="/me"                 # 비로그인 시 /login 으로 302 되는 메인 호스트 보호 경로 (edge_gate 참고)
 
 log() { echo "[deploy $(date -u +%H:%M:%SZ)] $*"; }
 
@@ -87,17 +88,19 @@ edge_gate() {  # nginx 경유 검증 — 앱만 살아있고 사이트가 죽은
     code=$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 30 \
            --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" || true)
     if [[ "$code" == "200" ]]; then
-      # X-Forwarded-Proto 계약 (카카오 KOE006): 보호 경로 리다이렉트가 https 로 나가는지
+      # X-Forwarded-Proto 계약 (카카오 KOE006): 보호 경로 리다이렉트가 https 로 나가는지.
+      # 메인 호스트에 남은 보호 경로는 카카오 사용자 영역(/me → /login)뿐이다 — /trading·/stock 은
+      # admin. 서브도메인으로 옮겨져 메인에선 404 라 리다이렉트가 없다 (ADR common/seo/0021, 2026-12-19 배포 실패).
       loc=$(curl -ksS -o /dev/null -w '%{redirect_url}' --max-time 30 \
-            --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/trading" || true)
+            --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN$EDGE_PROTECTED_PATH" || true)
       if [[ "$loc" == https://* ]]; then return 0; fi
-      log "edge gate: /trading redirect is '$loc' (X-Forwarded-Proto broken?) — retrying"
+      log "edge gate: $EDGE_PROTECTED_PATH redirect is '$loc' (X-Forwarded-Proto broken?) — retrying"
     else
       log "edge gate: GET / via nginx returned ${code:-none} — retrying"
     fi
     sleep 5
   done
-  log "edge gate: timeout ${EDGE_TIMEOUT}s (last GET / ${code:-none}, /trading '${loc}')"; return 1
+  log "edge gate: timeout ${EDGE_TIMEOUT}s (last GET / ${code:-none}, $EDGE_PROTECTED_PATH '${loc}')"; return 1
 }
 
 start_app() {  # $1 = image ref

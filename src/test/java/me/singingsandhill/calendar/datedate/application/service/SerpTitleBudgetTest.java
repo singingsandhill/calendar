@@ -56,6 +56,7 @@ class SerpTitleBudgetTest {
                     service.getInsightsTrendsSeo(true),
                     service.getAboutSeo(),
                     service.getContactSeo(),
+                    service.getUpdatesSeo(),
                     service.getPrivacySeo(),
                     service.getTermsSeo(),
                     service.getFaqSeo(),

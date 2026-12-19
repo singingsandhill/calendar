@@ -150,6 +150,7 @@
 | 2026-11-27 | common/seo | [0017 /guides 12편→5편 301 통합·개편](common/seo/0017-guides-consolidation-and-301-redirects.md) | AdSense 저가치 콘텐츠 대응 — 일반론 7편을 대표 문서로 301 통합, 정선 5편을 DateDate 실측 데이터·WebP 스크린샷 기반으로 개편 |
 | 2026-11-27 | datedate/domain | [0015 날짜 계산기 2025~2027 한국 관공서 공휴일 SSOT · D-Day · SERP](datedate/domain/0015-korean-public-holidays-date-diff-ssot.md) | GSC 90일 `/tools/date-diff` 1,353노출 0클릭 — 평일 46일 공휴일 SSOT(`stock` KRX 휴장과 분리)·D-Day 배지·프리셋·SERP 제목 강화 |
 | 2026-11-27 | datedate/ux | [0007 활용 사례 읽기 전용 예시 달력 + 도구→콘텐츠 맥락 링크](datedate/ux/0007-use-case-sample-calendar-and-tool-context-links.md) | GA4 90일 도구 화면 82.9% 체류·활용 사례 텍스트 단일화 — 서버 렌더 읽기 전용 예시 달력(DB/쓰기 0건) 및 하단 맥락 링크 연결 |
+| 2026-12-19 | datedate/ux | [0008 일정 화면 카톡 공유·응답 현황·결과 보내기·만들기 유도](datedate/ux/0008-schedule-kakao-share-summary-and-create-prompt.md) | 일정당 참여자 2.8명 — 카톡 공유 버튼(SDK·SRI, 키 없으면 복사만) + OG 브랜드·설명 + 응답 현황 한 줄 + 저장 직후 만들기 유도 |
 | 2026-11-30 | common/analytics | [0001 GA4 BigQuery export 샌드박스 유지 — 59일 만료 + 주간 요약 마트](common/analytics/0001-ga4-bigquery-sandbox-pipeline.md) | 무료 체험 종료 후 08-08 부터 GA4 적재 1,554건 `billingNotEnabled` 실패(샌드박스 60일 미만 만료 요구) — 무료 플랜 유지 조건에서 복구 |
 | 2026-11-30 | common/analytics | [0002 도메인 DB 집계 스냅샷만 REST 로 직접 적재](common/analytics/0002-domain-snapshot-export-without-pii.md) | GCS 경로는 결제 필요·원본 미러링은 이름·자유 텍스트 유출 — 일정 단위 숫자만, java-jwt 서명 토큰으로 새 의존성 없이 |
 | 2026-11-30 | common/analytics | [0003 GTM {{Page URL}} 이벤트 태그 삭제 + 업무 이벤트 13종 매핑](common/analytics/0003-gtm-business-event-mapping.md) | 이벤트 이름 2,265종(URL)·전체의 30% 쓰레기, 코드의 dataLayer 이벤트는 GA4 도착 0건 |
@@ -160,6 +161,7 @@
 | 2026-12-13 | common/seo | [0019 전용 `/contact` 페이지 신설 · 브랜드 이메일 통일(`contact@datedate.site`) · `adsense.client` 플레이스홀더](common/seo/0019-contact-page-brand-email-and-adsense-client-placeholder.md) | AdSense 5차 재심사 준비 — 익명 401 Google Forms 링크·타서비스 이메일 제거, 신뢰 4종 페이지 완성, 승인 후 무배포 활성화를 위한 `ADSENSE_CLIENT` 플레이스홀더 복원 |
 | 2026-12-13 | common/seo | [0020 `/tools` 모임 유틸리티 4종 허브 확장 · 공개 페이지 UI/용어 통일 · 신규 가이드 주간 순차 발행 분리](common/seo/0020-tools-suite-and-staged-guide-rollout.md) | AdSense 5차 재심사 준비 — 도구 축 확장(`/tools` 허브 + 공휴일·디데이·더치페이 3종) + 전 페이지 브레드크럼·CTA·용어 통일 + 1주차 황금연휴 가이드 1편 반영·잔여 4편 주간 순차 발행(`docs/seo/drafts/`) 분리로 H2 대량 게시 회피 |
 | 2026-12-19 | common/seo | [0021 러너 크루·주식/트레이딩 관리 영역 서브도메인 분리](common/seo/0021-runners-and-admin-subdomain-split.md) | AdSense 5차 재심사 준비 — `/runners` 301→`runners.`, `/stock`·`/trading` 메인 404·`admin.` 이동, 서브도메인 noindex·robots 전체 차단 (0018 §2 대체) |
+| 2026-12-19 | common/seo | [0022 업데이트 소식 페이지와 가이드 FAQPage](common/seo/0022-updates-page-and-guide-faqpage.md) | `/updates` 변경 이력(ReleaseNotes SSOT, KO 단독 색인·광고 OFF) + 가이드 FAQ 3문항 FAQPage JSON-LD |
 | 2026-12-13 | stock/algorithm | [0012 눌림 기준 고점은 장중 최고가(거래소 당일고가)를 따라간다](stock/algorithm/0012-pullback-high-tracks-intraday-high.md) | PAPER 실측 22건(승률 13.6%, TP 0건) — 기준 고점이 09:20 첫 틱 가격으로 고정돼 당일고가 대비 5~11% 밀린 종목을 1.5% 눌림으로 오인 |
 | 2026-12-13 | stock/observability | [0004 포지션 보유 중 가격 경로(MFE/MAE) 기록](stock/observability/0004-position-price-excursion.md) | 손절·익절 폭 재보정 데이터원 부재 — 캔들 미저장, 손절 17건 중 7건이 10분 내 |
 | 2026-12-13 | stock/algorithm | [0013 눌림 지속시간을 진입 필수 조건으로](stock/algorithm/0013-pullback-duration-required.md) | 통과 253건 중 64% 가 3분 미만 눌림 — PAPER 해당 12건 0승 12패 |
@@ -176,7 +178,7 @@
 - [common/analytics/](common/analytics/) — 3 ADRs
 - [datedate/domain/](datedate/domain/) — 15 ADRs
 - [datedate/frontend/](datedate/frontend/) — 4 ADRs
-- [datedate/ux/](datedate/ux/) — 7 ADRs
+- [datedate/ux/](datedate/ux/) — 8 ADRs
 - [runner/](runner/) — 2 ADRs
 - [trading/strategy/](trading/strategy/) — 11 ADRs
 - [trading/modes/](trading/modes/) — 3 ADRs
