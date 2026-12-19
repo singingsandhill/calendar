@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | Accepted (ADR-0005 의 `/runners` robots 처리 부분 정련 — 후속 확장: [ADR-0019](0019-contact-page-brand-email-and-adsense-client-placeholder.md) 이메일 `contact@datedate.site`·`${ADSENSE_CLIENT:}`·코어 7페이지, [ADR-0020](0020-tools-suite-and-staged-guide-rollout.md) `/tools` 4종·전 페이지 UI/브레드크럼 통일) |
+| 상태 | Accepted — §2 `/runners` robots 차단은 [ADR-0021](0021-runners-and-admin-subdomain-split.md) 서브도메인 분리로 대체 (ADR-0005 의 `/runners` robots 처리 부분 정련 — 후속 확장: [ADR-0019](0019-contact-page-brand-email-and-adsense-client-placeholder.md) 이메일 `contact@datedate.site`·`${ADSENSE_CLIENT:}`·코어 7페이지, [ADR-0020](0020-tools-suite-and-staged-guide-rollout.md) `/tools` 4종·전 페이지 UI/브레드크럼 통일) |
 | 날짜 | 2026-11-30 |
 | 도메인 | common |
 | 관심사 | SEO |

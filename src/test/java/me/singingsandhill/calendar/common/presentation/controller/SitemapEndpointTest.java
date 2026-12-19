@@ -114,32 +114,12 @@ class SitemapEndpointTest {
     }
 
     @Test
-    @DisplayName("robots.txt 가 /stock·/trading 루트(슬래시 없음)와 하위 경로를 모두 크롤 차단한다")
-    void robotsTxtBlocksBareAndSubpathTradingAndStock() throws Exception {
-        String robots = readRobotsTxt();
-        List<String> disallow = directives(robots, "Disallow:");
-        List<String> allow = directives(robots, "Allow:");
-
-        for (String path : List.of("/stock", "/stock/history", "/trading", "/trading/portfolio")) {
-            assertThat(isBlocked(path, disallow, allow))
-                    .as("robots.txt 가 %s 를 차단해야 한다", path)
-                    .isTrue();
-        }
-    }
-
-    @Test
-    @DisplayName("robots.txt 가 비관련 러닝 크루 영역(/runners 및 하위 경로)을 크롤 차단한다 (ADR common/seo/0018)")
-    void robotsTxtBlocksRunnersPaths() throws Exception {
-        String robots = readRobotsTxt();
-        List<String> disallow = directives(robots, "Disallow:");
-        List<String> allow = directives(robots, "Allow:");
-
-        for (String path : List.of("/runners", "/runners/runs", "/runners/runs/7",
-                "/runners/members", "/runners/announce", "/runners/admin/login")) {
-            assertThat(isBlocked(path, disallow, allow))
-                    .as("robots.txt 가 %s 를 차단해야 한다", path)
-                    .isTrue();
-        }
+    @DisplayName("robots.txt 가 별도 호스트로 분리된 러너·관리 경로 이름을 노출하지 않는다 (ADR common/seo/0021)")
+    void robotsTxtDoesNotNamePrivateAreas() throws Exception {
+        // 메인 호스트에서 /runners/** 는 301, /stock·/trading 은 404 (HostRoutingFilterTest).
+        // robots.txt 에 Disallow 로 남기면 오히려 비공개 경로 목록을 공개하는 셈이다.
+        assertThat(directives(readRobotsTxt(), "Disallow:"))
+                .noneMatch(d -> d.startsWith("/runners") || d.startsWith("/stock") || d.startsWith("/trading"));
     }
 
     @Test
