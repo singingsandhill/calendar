@@ -31,6 +31,8 @@ public class SeoService {
     private static final String DEFAULT_OG_IMAGE = "/og-image.jpg";
     /** 가이드 템플릿의 FAQ 반복 수(#numbers.sequence(1, 3))와 같아야 한다. */
     private static final int GUIDE_FAQ_COUNT = 3;
+    /** 일정 미리보기(og:description) 최대 글자 수 — 카톡 미리보기 설명은 2줄 안팎에서 잘린다. */
+    private static final int SCHEDULE_PREVIEW_MAX = 80;
     /** Organization·publisher 로고. Google 로고 가이드(정사각형, 112px 이상)에 맞춘 512×512 — 가로형 OG 이미지를 로고로 쓰지 않는다. */
     private static final String LOGO_IMAGE = "/logo.png";
     private static final String BRAND_NAME = "DateDate";
@@ -370,7 +372,19 @@ public class SeoService {
 
     /** 일정 뷰 (UGC, noindex). */
     public SeoMetadata getScheduleSeo(String ownerId, int year, int month) {
+        return getScheduleSeo(ownerId, year, month, null);
+    }
+
+    /**
+     * 일정 화면. 색인하지 않지만 카톡·메신저 미리보기(OG)가 공유의 첫인상이라 og:title 에 브랜드를 넣고,
+     * 일정 설명이 있으면 og:description 으로 쓴다. 카카오가 미리보기를 캐시하므로 참여 인원처럼 바뀌는 값은 넣지 않는다.
+     */
+    public SeoMetadata getScheduleSeo(String ownerId, int year, int month, String scheduleDescription) {
         String path = "/" + ownerId + "/" + year + "/" + month;
+        String ogDescription = previewText(scheduleDescription);
+        if (ogDescription.isEmpty()) {
+            ogDescription = m("seo.schedule.ogDescription", ownerId, year, month);
+        }
         return SeoMetadata.builder()
             .title(m("seo.schedule.title", ownerId, year, month))
             .description(m("seo.schedule.description", ownerId, year, month))
@@ -380,7 +394,7 @@ public class SeoService {
             .canonicalEn(canonicalEn(path))
             .ogType("article")
             .ogTitle(m("seo.schedule.ogTitle", ownerId, year, month))
-            .ogDescription(m("seo.schedule.ogDescription", ownerId, year, month))
+            .ogDescription(ogDescription)
             .ogImage(baseUrl + DEFAULT_OG_IMAGE)
             .ogLocale(ogLocale())
             .hreflangEnabled(false)
@@ -696,6 +710,13 @@ public class SeoService {
                     %s
                 ]
             }""".formatted(buildFaqMainEntity(GUIDE_FAQ_COUNT, prefix));
+    }
+
+    /** 미리보기용 한 줄 — 공백·줄바꿈을 하나로 접고 80자에서 자른다. */
+    private static String previewText(String text) {
+        if (text == null) return "";
+        String oneLine = text.replaceAll("\\s+", " ").trim();
+        return oneLine.length() <= SCHEDULE_PREVIEW_MAX ? oneLine : oneLine.substring(0, SCHEDULE_PREVIEW_MAX - 1) + "…";
     }
 
     /** 활용 사례 (슬러그별). */

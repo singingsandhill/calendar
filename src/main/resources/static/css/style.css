@@ -6030,3 +6030,78 @@ a:focus-visible {
 
 
 
+
+
+/* ===== 일정 화면 공유·응답 현황·만들기 유도 (docs/seo/2026-12-19-kakao-share-feasibility.md) ===== */
+.btn-share-kakao {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: var(--text-sm);
+    border: none;
+}
+.btn-share-kakao[hidden] { display: none; }
+
+/* 응답 현황 — 모바일에서 달력을 밀어내지 않도록 두 줄 이내: [현황 · 결과 보내기] / [가장 많이 되는 날] */
+.response-summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+    max-width: 640px;
+    margin: 0.75rem auto;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--radius-md);
+    background: var(--primary-light);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    text-align: left;
+}
+.response-summary-status { grid-column: 1; grid-row: 1; }
+.response-summary-share { grid-column: 2; grid-row: 1; }
+.response-summary-best { grid-column: 1 / -1; grid-row: 2; justify-self: start; text-align: left; }
+.response-summary[hidden] { display: none; }
+.response-summary-best {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--primary-dark);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.response-summary-best:disabled {
+    cursor: default;
+    text-decoration: none;
+    font-weight: 400;
+    color: var(--text-light);
+}
+.response-summary .response-summary-share {
+    min-height: 32px;
+    padding: 0 0.25rem;
+    color: var(--primary-color);
+}
+
+/* 저장 직후 "나도 일정 만들기" — 고정 바가 아니라 흐름 속 카드 */
+.create-own-cta {
+    max-width: 640px;
+    margin: 0.75rem auto 0;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    background: var(--bg-white);
+    box-shadow: var(--shadow);
+    text-align: center;
+}
+.create-own-cta[hidden] { display: none; }
+.create-own-cta p {
+    margin: 0 0 0.5rem;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+}
+.create-own-cta-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+}

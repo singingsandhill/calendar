@@ -46,7 +46,7 @@ function fallbackCopy(text) {
     document.body.removeChild(textarea);
 }
 
-function pushLinkShared(method) {
+export function pushLinkShared(method) {
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({
         event: 'link_shared',

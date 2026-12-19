@@ -187,3 +187,6 @@ base64 까지 새로 떠야 하는 경우는 인스턴스 재생성·OS 재설�
 - **AdSense 심사 전 배포 시 서버 `.env` 의 `ADSENSE_CLIENT` 미설정 유지:** `application.yaml` 이
   `${ADSENSE_CLIENT:}` 를 바인딩하므로([ADR common/seo/0019](../adr/common/seo/0019-contact-page-brand-email-and-adsense-client-placeholder.md)),
   심사 통과 전에는 서버 `.env` 에 `ADSENSE_CLIENT` 가 비어 있거나 없어야 `adsbygoogle.js` 미로드가 유지된다.
+- **카카오톡 공유 키 `KAKAO_JAVASCRIPT_KEY`:** 서버 `.env` 에 넣으면 일정 화면에 카카오 공유 버튼·SDK 가 켜진다(비우면 링크 복사만,
+  [ADR datedate/ux/0008](../adr/datedate/ux/0008-schedule-kakao-share-summary-and-create-prompt.md)). 앱 기동 시 읽으므로 넣은 뒤
+  배포(또는 앱 재시작)해야 반영. 발급·카카오 콘솔 도메인 등록 절차는 [docs/guides/kakao-javascript-key.md](../guides/kakao-javascript-key.md).
