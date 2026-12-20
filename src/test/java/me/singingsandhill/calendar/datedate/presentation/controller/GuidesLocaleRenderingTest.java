@@ -40,14 +40,15 @@ class GuidesLocaleRenderingTest {
     private static final int KO_MIN_VISIBLE_CHARS = 3_800;
     private static final int EN_MIN_VISIBLE_WORDS = 1_100;
 
-    /** slug → {고유 ko 마커, 고유 en 마커}. 6개 정선 기사 간 서로 겹치지 않는 문구여야 한다. */
+    /** slug → {고유 ko 마커, 고유 en 마커}. 7개 정선 기사 간 서로 겹치지 않는 문구여야 한다. */
     private static final Map<String, String[]> MARKERS = Map.ofEntries(
             Map.entry("how-to-pick-a-date", new String[] {"리드타임", "lead time"}),
             Map.entry("scheduling-methods-compared", new String[] {"준비 비용", "spreadsheet"}),
             Map.entry("wedding-invitation-gathering", new String[] {"D-30 골든타임", "D-30 window"}),
             Map.entry("calendar-vs-poll-comparison", new String[] {"폐쇄형 캘린더", "closed calendar ecosystem"}),
             Map.entry("last-minute-cancellation-etiquette", new String[] {"대안 일시 3개", "three alternative slots"}),
-            Map.entry("golden-holidays-meetup-planning", new String[] {"징검다리 연차", "bridge-leave"})
+            Map.entry("golden-holidays-meetup-planning", new String[] {"징검다리 연차", "bridge-leave"}),
+            Map.entry("meetup-budget-and-noshow-rules", new String[] {"100원 단위 올림", "100-KRW rounding"})
     );
 
     @Autowired

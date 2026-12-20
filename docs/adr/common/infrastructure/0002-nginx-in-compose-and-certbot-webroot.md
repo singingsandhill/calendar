@@ -33,7 +33,14 @@
 - **Docker DNS 재해석**: `resolver 127.0.0.11 valid=10s` + 변수 경유 `proxy_pass` —
   변수 없는 `proxy_pass http://app:8081` 은 기동 시 1회만 해석해 배포로 app 컨테이너가
   재생성되면 죽은 IP 로 영구 502 를 낸다(헬스 게이트는 localhost 직결이라 통과 —
-  "사이트는 죽고 파이프라인은 초록"). deploy.sh 의 엣지 게이트 + 배포 후 reload 가 이중 방어.
+  "사이트는 죽고 파이프라인은 초록"). deploy.sh 의 엣지 게이트 + nginx 동기화·reload 가 이중 방어.
+  > **보완 (2026-12-20):** `datedate.conf`·`maintenance.html` 을 단일 파일 바인드 마운트로 걸었을 때
+  > `rsync` 원자적 교체로 호스트 inode 가 바뀌면서, 실행 중인 nginx 컨테이너가 구 inode(서브도메인 미등록)를
+  > 계속 물고 `nginx -s reload` 후에도 새 설정을 읽지 못하는 사고가 발생했다(`runners.`·`admin.` 무한 301).
+  > `compose.yaml` 의 두 볼륨을 **디렉터리 마운트**(`./deploy/nginx:/etc/nginx/conf.d:ro`,
+  > `./deploy/nginx:/usr/share/nginx/html/maintenance:ro`)로 전환하고, `deploy.sh` 는 `preflight` 에서
+  > 디렉터리 마운트·`nginx -t` 를 검증하며 `edge_gate` **앞**에서 `sync_nginx`(`up -d --no-deps nginx` +
+  > 무중단 `reload`)를 실행한 뒤 서브도메인(`/robots.txt` 200)까지 함께 검증한다 (`DeployEdgeGateContractTest`).
 - **certbot webroot 전환**: `certbot reconfigure --authenticator webroot
   --webroot-path /var/www/certbot --installer null` — **installer 제거가 필수**다. nginx
   installer 가 남으면 호스트 nginx 비활성화 후 갱신이 installer 단계에서 실패해, 인증서가

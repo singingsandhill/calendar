@@ -15,7 +15,7 @@ AdSense 4차 기각 진단 H2("하루에 여러 편을 일괄 게시해 대량 �
 | 주차 | 상태 | 폴더 | 슬러그 | 연계 도구·주제 | 커밋 슬롯 (`git-commit.md`) |
 |---|---|---|---|---|---|
 | **Week 1** | ✅ 반영 완료 (`2026-12-13`) | *(라이브 편입 완료)* | `golden-holidays-meetup-planning` | `/tools/korean-holidays`, `/tools/d-day` 직결 (중복 0) | Commit 235 통합 |
-| **Week 2** | ✅ 편입 완료 (`2026-12-18`, 초안 폴더는 배포 후 삭제) | [`week-2-meetup-budget/`](week-2-meetup-budget/) | `meetup-budget-and-noshow-rules` | `/tools/split-bill` 직결 (차수별 차등 정산·노쇼 기준) | Commit 236 |
+| **Week 2** | ✅ 편입 완료 (`2026-12-20`, 초안 폴더는 배포 후 삭제) | [`week-2-meetup-budget/`](week-2-meetup-budget/) | `meetup-budget-and-noshow-rules` | `/tools/split-bill` 직결 (차수별 차등 정산·노쇼 기준) | Commit 236 |
 | **Week 3** | ⏳ 대기 (12-19 검색어 맞춤) | [`week-3-family-gathering/`](week-3-family-gathering/) | `family-gathering-scheduling` | 검색어 "가족 모임 날짜 정하기" · 부모님 세대 링크 공유·단톡방 문구 3종 | Commit 237 |
 | **Week 4** | ⏳ 대기 (12-19 검색어 맞춤) | [`week-4-large-group/`](week-4-large-group/) | `large-group-scheduling-guide` | 검색어 "단체 모임·회식 날짜 정하기" · 10인 이상 단체 모임 (DateDate 10인 한계 솔직 안내 + 조별 분할) | Commit 238 |
 | **Week 5** | ⏳ 대기 (선택, 12-19 검색어 맞춤) | [`week-5-midpoint-meeting/`](week-5-midpoint-meeting/) | `midpoint-meeting-planning` | 검색어 "중간 지점 약속 장소" · 타지역·장거리 중간 지점·교통 거점 표 (선택 발행) | Commit 239 |

@@ -55,4 +55,4 @@ Use explicit attribute selector `[th:fragment='name']` to avoid conflicts with H
 | `/tools/*` (도구 4종) | infeed | 날짜·공휴일·디데이·더치페이 실용 도구 — 본문/FAQ 뒤, CTA 앞 (KO-only, ADR common/seo/0020) |
 | `/guide`, `/faq` | leaderboard | Post-content, pre-CTA (양방향) |
 | `/guides` (허브) | None | 내비게이션 페이지 — `adsEnabled=false` (ADR common/seo/0011) |
-| `/guides/*` (정선 6편) | infeed | 장문 에디토리얼 — 본문 뒤, CTA 앞 (KO-only, ADR common/seo/0017·0020; 잔여 4편은 `docs/seo/drafts/` 주간 순차 발행) |
+| `/guides/*` (정선 7편) | infeed | 장문 에디토리얼 — 본문 뒤, CTA 앞 (KO-only, ADR common/seo/0017·0020; 잔여 3편은 `docs/seo/drafts/` 주간 순차 발행) |

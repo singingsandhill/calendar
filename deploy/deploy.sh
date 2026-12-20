@@ -13,6 +13,8 @@ HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-900}"   # 실측(2026-10-17): 컨테이너 첫
 EDGE_TIMEOUT="${EDGE_TIMEOUT:-180}"       # 실측(2026-12-01): health UP 직후 첫 GET / 가 25s+(워밍업), 이후 3~5s — 회당 30s 로 기한 안 재시도
 DOMAIN="datedate.site"
 EDGE_PROTECTED_PATH="/me"                 # 비로그인 시 /login 으로 302 되는 메인 호스트 보호 경로 (edge_gate 참고)
+EDGE_SUBDOMAINS=("runners.$DOMAIN" "admin.$DOMAIN")   # 서브도메인 nginx server_name·HostRoutingFilter 도달 검증 (2026-12-20 inode 사고 재발 방지)
+EDGE_SUBDOMAIN_PATH="/robots.txt"                     # 비매칭 시 nginx www 블록이 301 반환, 정상 시 필터가 200 직접 응답
 
 log() { echo "[deploy $(date -u +%H:%M:%SZ)] $*"; }
 
@@ -24,12 +26,24 @@ if [[ ! "$TAG" =~ ^([0-9a-f]{40}|latest)$ ]]; then
   log "REFUSED: invalid tag '$TAG' (40-hex git sha or 'latest')"; exit 2
 fi
 
-# ---------- preflight: 상태 경로·볼륨 해석 검증 (빈 DB 로 새 기동하는 조용한 유실 차단) ----------
+# ---------- preflight: 상태 경로·볼륨 해석·nginx 설정 검증 (빈 DB 기동·단일 파일 마운트 회귀·nginx 오타 차단) ----------
 [[ -f "$APP_DIR/.env" ]] || { log "REFUSED: $APP_DIR/.env missing"; exit 2; }
 [[ -f "$APP_DIR/data/scheduledb.mv.db" ]] || { log "REFUSED: H2 file missing at $APP_DIR/data (path regression?)"; exit 2; }
 [[ -f "$DEPLOY_STATE/env" ]] || { log "REFUSED: $DEPLOY_STATE/env missing (HOST_TZ/JAVA_OPTS/APP_GID — see runbook)"; exit 2; }
-if ! APP_REF="$IMAGE:$TAG" "${COMPOSE[@]}" config 2>/dev/null | grep -Eq "source: $APP_DIR/data$"; then
+COMPOSE_CONFIG=$(APP_REF="$IMAGE:$TAG" "${COMPOSE[@]}" config 2>/dev/null) || {
+  log "REFUSED: docker compose config failed"; exit 2
+}
+if ! grep -Eq "source: $APP_DIR/data$" <<< "$COMPOSE_CONFIG"; then
   log "REFUSED: compose does not resolve ./data to $APP_DIR/data — volume path regression"; exit 2
+fi
+if ! grep -Eq "source: $APP_DIR/deploy/nginx$" <<< "$COMPOSE_CONFIG"; then
+  log "REFUSED: compose does not mount ./deploy/nginx as directory — single-file inode trap regression"; exit 2
+fi
+NGINX_PREFLIGHT_CID=$("${COMPOSE[@]}" ps -q nginx 2>/dev/null || true)
+if [[ -n "$NGINX_PREFLIGHT_CID" ]]; then
+  "${COMPOSE[@]}" exec -T nginx nginx -t || {
+    log "REFUSED: nginx -t failed (invalid nginx config)"; exit 2
+  }
 fi
 
 # ---------- 가드 1: 주식 봇 LIVE 시간창 (평일 09:15~11:25 KST) ----------
@@ -71,7 +85,9 @@ health_gate() {  # 상태 기반: 컨테이너 사망은 즉시 실패, 아니�
         log "health gate: container crashed (state=$state restarts=$restarts)"; return 1
       fi
     fi
-    if curl -fsS --max-time 3 "$HEALTH_URL" 2>/dev/null | grep -q '"UP"'; then
+    local health_body
+    health_body=$(curl -fsS --max-time 3 "$HEALTH_URL" 2>/dev/null || true)
+    if grep -q '"UP"' <<< "$health_body"; then
       return 0
     fi
     sleep 5
@@ -79,11 +95,29 @@ health_gate() {  # 상태 기반: 컨테이너 사망은 즉시 실패, 아니�
   log "health gate: timeout ${HEALTH_TIMEOUT}s"; return 1
 }
 
-edge_gate() {  # nginx 경유 검증 — 앱만 살아있고 사이트가 죽은 상태(DNS 캐싱류)를 성공으로 오보하지 않게.
+sync_nginx() {  # compose nginx 정의 변경 반영 + 설정 검증·무중단 reload (ADR common/infrastructure/0002).
+  # compose 의 nginx 정의가 안 바뀌었으면 `up -d --no-deps nginx` 는 no-op(TCP 중단 0) → reload 로 새 datedate.conf 반영.
+  # 정의가 바뀌었으면(예: 볼륨 마운트·이미지 변경) nginx 를 재생성해 새 마운트와 설정을 즉시 기동한다(재생성 직후 reload 생략 → pid 레이스 방지).
+  local cid_before cid_after
+  cid_before=$("${COMPOSE[@]}" ps -q nginx 2>/dev/null || true)
+  "${COMPOSE[@]}" up -d --no-deps nginx || { log "nginx sync: up failed"; return 1; }
+  cid_after=$("${COMPOSE[@]}" ps -q nginx 2>/dev/null || true)
+  if [[ -z "$cid_after" ]]; then
+    log "nginx sync: container missing after up"; return 1
+  fi
+  if [[ "$cid_before" == "$cid_after" ]]; then
+    "${COMPOSE[@]}" exec -T nginx nginx -t || { log "nginx sync: nginx -t failed"; return 1; }
+    "${COMPOSE[@]}" exec -T nginx nginx -s reload || { log "nginx sync: reload failed"; return 1; }
+  else
+    log "nginx sync: container recreated ($cid_after) — fresh config loaded"
+  fi
+}
+
+edge_gate() {  # nginx 경유 검증 — 앱만 살아있고 사이트가 죽은 상태(DNS 캐싱·nginx 설정 미반영)를 성공으로 오보하지 않게.
   # 단발 10s 였을 때 health UP 직후 워밍업 중인 첫 GET / 가 시간 초과 → 정상 이미지를 롤백, 구 이미지도 같은 이유로
-  # 실패해 exit 4 (2026-12-01). 기한(EDGE_TIMEOUT) 안에서 두 검사를 함께 재시도한다.
+  # 실패해 exit 4 (2026-12-01). 기한(EDGE_TIMEOUT) 안에서 메인·보호 경로·서브도메인 검사를 함께 재시도한다.
   local deadline=$(( $(date +%s) + EDGE_TIMEOUT ))
-  local code="" loc=""
+  local code="" loc="" sub="" sub_code="" sub_ok=0
   while (( $(date +%s) < deadline )); do
     code=$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 30 \
            --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" || true)
@@ -93,14 +127,27 @@ edge_gate() {  # nginx 경유 검증 — 앱만 살아있고 사이트가 죽은
       # admin. 서브도메인으로 옮겨져 메인에선 404 라 리다이렉트가 없다 (ADR common/seo/0021, 2026-12-19 배포 실패).
       loc=$(curl -ksS -o /dev/null -w '%{redirect_url}' --max-time 30 \
             --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN$EDGE_PROTECTED_PATH" || true)
-      if [[ "$loc" == https://* ]]; then return 0; fi
-      log "edge gate: $EDGE_PROTECTED_PATH redirect is '$loc' (X-Forwarded-Proto broken?) — retrying"
+      if [[ "$loc" == https://* ]]; then
+        sub_ok=1
+        for sub in "${EDGE_SUBDOMAINS[@]}"; do
+          sub_code=$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 30 \
+                     --resolve "$sub:443:127.0.0.1" "https://$sub$EDGE_SUBDOMAIN_PATH" || true)
+          if [[ "$sub_code" != "200" ]]; then
+            log "edge gate: GET https://$sub$EDGE_SUBDOMAIN_PATH via nginx returned ${sub_code:-none} (stale nginx server_name?) — retrying"
+            sub_ok=0
+            break
+          fi
+        done
+        if (( sub_ok == 1 )); then return 0; fi
+      else
+        log "edge gate: $EDGE_PROTECTED_PATH redirect is '$loc' (X-Forwarded-Proto broken?) — retrying"
+      fi
     else
       log "edge gate: GET / via nginx returned ${code:-none} — retrying"
     fi
     sleep 5
   done
-  log "edge gate: timeout ${EDGE_TIMEOUT}s (last GET / ${code:-none}, $EDGE_PROTECTED_PATH '${loc}')"; return 1
+  log "edge gate: timeout ${EDGE_TIMEOUT}s (last GET / ${code:-none}, $EDGE_PROTECTED_PATH '${loc}', sub '${sub}:${sub_code:-none}')"; return 1
 }
 
 start_app() {  # $1 = image ref
@@ -123,7 +170,7 @@ ls -1dt "$DEPLOY_STATE/backup"/data-* 2>/dev/null | tail -n +6 | xargs -r rm -rf
 log "starting app with $DIGEST"
 start_app "$DIGEST"
 
-if health_gate && edge_gate; then
+if health_gate && sync_nginx && edge_gate; then
   :
 else
   log "deployment FAILED — dumping last logs"
@@ -141,9 +188,7 @@ else
   exit 4
 fi
 
-# ---------- nginx 재해석 belt-and-braces + 상태 기록 ----------
-"${COMPOSE[@]}" exec -T nginx nginx -s reload || log "warn: nginx reload failed (resolver 재해석이 커버)"
-
+# ---------- 상태 기록 ----------
 [[ -n "$PREV_REF" ]] && echo "$PREV_REF" > "$DEPLOY_STATE/previous"
 echo "$DIGEST" > "$DEPLOY_STATE/current"
 

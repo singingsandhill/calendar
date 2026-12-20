@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="ko" th:with="extraStylesheets=${ {'/css/runners.css'} }">
+<!-- Pretendard 는 공용 head 가 preload→onload 로 비동기 적용한다. 캔버스는 글꼴이 등록되기 전에 그리면
+     시스템 글꼴로 찍히므로, 이 페이지만 같은 CSS 를 렌더 차단 stylesheet 로 한 번 더 건다 (RunnerAnnouncePageTest) -->
+<html xmlns:th="http://www.thymeleaf.org" lang="ko"
+      th:with="extraStylesheets=${ {'/css/runners.css', 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css'} }">
 <head th:replace="~{fragments/head :: head(${seo})}"></head>
 <body class="runners-body">
     <nav th:replace="~{runners/fragments/header :: navbar}"></nav>
@@ -10,47 +13,110 @@
                 <h1 class="runners-hero-title">
                     <span class="runners-gradient-text">공지 이미지</span> 생성기
                 </h1>
-                <p class="runners-section-subtitle">러닝 공지 이미지를 만들어보세요</p>
+                <p class="runners-section-subtitle">템플릿을 고르고 내용을 입력하면 미리보기에 바로 반영됩니다</p>
             </div>
 
             <div class="runners-announce-grid">
                 <!-- 입력 폼 카드 -->
                 <div class="runners-announce-form-card">
+                    <h2>템플릿</h2>
+                    <!-- data-bg 는 콘텐츠 해시가 붙는 경로라 JS 가 여기서 읽는다. data-layout 은 그릴 글씨 배치 -->
+                    <div class="runners-announce-templates" role="radiogroup" aria-label="템플릿 선택">
+                        <label class="runners-announce-template">
+                            <input type="radio" name="announceTemplate" value="poster-green" data-layout="poster" checked
+                                   th:data-bg="@{/image/announce/poster-green.webp}">
+                            <img th:src="@{/image/announce/poster-green.webp}" alt="" width="1080" height="1350">
+                            <span>포스터 (초록)</span>
+                        </label>
+                        <label class="runners-announce-template">
+                            <input type="radio" name="announceTemplate" value="poster-purple" data-layout="poster"
+                                   th:data-bg="@{/image/announce/poster-purple.webp}">
+                            <img th:src="@{/image/announce/poster-purple.webp}" alt="" width="1080" height="1350">
+                            <span>포스터 (보라)</span>
+                        </label>
+                        <label class="runners-announce-template">
+                            <input type="radio" name="announceTemplate" value="detail" data-layout="detail"
+                                   th:data-bg="@{/image/announce/detail.webp}">
+                            <img th:src="@{/image/announce/detail.webp}" alt="" width="1080" height="1350">
+                            <span>상세 안내</span>
+                        </label>
+                        <label class="runners-announce-template">
+                            <input type="radio" name="announceTemplate" value="calendar" data-layout="calendar"
+                                   th:data-bg="@{/image/announce/calendar.webp}">
+                            <img th:src="@{/image/announce/calendar.webp}" alt="" width="1080" height="1350">
+                            <span>월간 일정표</span>
+                        </label>
+                    </div>
+
                     <h2>정보 입력</h2>
-                    <form id="announceForm">
-                        <div class="runners-form-group">
+                    <!-- data-layouts: 이 입력칸을 보여 줄 배치 (공백 구분) -->
+                    <form id="announceForm" novalidate>
+                        <div class="runners-form-group" data-layouts="poster">
+                            <label for="announceTitle">제목</label>
+                            <input type="text" id="announceTitle" class="runners-input"
+                                   value="정기런" maxlength="20">
+                        </div>
+                        <div class="runners-form-group" data-layouts="poster detail">
                             <label for="announceDate">날짜</label>
-                            <input type="date" id="announceDate"
-                                   class="runners-input" required>
+                            <input type="date" id="announceDate" class="runners-input">
                         </div>
-                        <div class="runners-form-group">
+                        <div class="runners-form-group" data-layouts="poster detail">
                             <label for="announceTime">시간</label>
-                            <input type="time" id="announceTime"
-                                   class="runners-input" required>
+                            <input type="time" id="announceTime" class="runners-input" value="19:30">
                         </div>
-                        <div class="runners-form-group">
+                        <div class="runners-form-group" data-layouts="detail" hidden>
+                            <label for="announceNote">안내 문구</label>
+                            <input type="text" id="announceNote" class="runners-input"
+                                   value="(간단한 몸풀기 후 시작합니다)" maxlength="40">
+                        </div>
+                        <div class="runners-form-group" data-layouts="poster detail">
                             <label for="announceLocation">장소</label>
-                            <input type="text" id="announceLocation"
-                                   class="runners-input"
-                                   placeholder="예: 잠실 종합운동장"
-                                   required maxlength="50">
+                            <input type="text" id="announceLocation" class="runners-input"
+                                   placeholder="예: 여의도공원" maxlength="30">
                         </div>
-                        <button type="button" id="generateBtn"
-                                class="runners-btn runners-btn-primary"
-                                style="width: 100%;">
-                            이미지 생성
-                        </button>
+                        <div class="runners-form-group" data-layouts="detail" hidden>
+                            <label for="announcePace">페이스</label>
+                            <input type="text" id="announcePace" class="runners-input"
+                                   value="600~630/km" maxlength="20">
+                        </div>
+                        <div class="runners-form-group" data-layouts="detail" hidden>
+                            <label for="announceJoin">참여 방법</label>
+                            <input type="text" id="announceJoin" class="runners-input"
+                                   value="인스타그램dm" maxlength="20">
+                        </div>
+                        <div class="runners-form-group" data-layouts="calendar" hidden>
+                            <label for="announceMonth">월</label>
+                            <select id="announceMonth" class="runners-select"></select>
+                        </div>
+                        <div class="runners-form-group" data-layouts="calendar" hidden
+                             role="group" aria-labelledby="announceEventsLabel">
+                            <span class="runners-announce-label" id="announceEventsLabel">일정 (날짜 · 문구)</span>
+                            <div id="announceEvents" class="runners-announce-events"></div>
+                            <button type="button" id="addEventBtn" class="runners-btn runners-btn-secondary">
+                                + 일정 추가
+                            </button>
+                        </div>
                     </form>
+
+                    <template id="announceEventRow">
+                        <div class="runners-announce-event">
+                            <input type="number" class="runners-input" data-field="day"
+                                   min="1" max="31" placeholder="일" aria-label="날짜 (일)">
+                            <input type="text" class="runners-input" data-field="text"
+                                   maxlength="20" placeholder="예: 여의도공원" aria-label="일정 문구">
+                            <button type="button" class="runners-announce-event-remove" aria-label="이 일정 삭제">✕</button>
+                        </div>
+                    </template>
                 </div>
 
                 <!-- 미리보기 카드 -->
                 <div class="runners-announce-preview-card">
                     <h2>미리보기</h2>
                     <div class="runners-announce-canvas-wrapper">
-                        <canvas id="announceCanvas" width="1080" height="1080"></canvas>
+                        <canvas id="announceCanvas" width="1080" height="1350"></canvas>
                     </div>
                     <button type="button" id="downloadBtn"
-                            class="runners-btn runners-btn-secondary"
+                            class="runners-btn runners-btn-primary"
                             style="width: 100%; margin-top: 1rem;"
                             disabled>
                         이미지 다운로드
