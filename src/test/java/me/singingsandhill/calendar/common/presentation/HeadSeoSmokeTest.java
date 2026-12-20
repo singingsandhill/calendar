@@ -57,6 +57,7 @@ class HeadSeoSmokeTest {
             "/guides",
             "/guides/how-to-pick-a-date",
             "/guides/golden-holidays-meetup-planning",
+            "/guides/meetup-budget-and-noshow-rules",
             "/login",
             "/smoke-owner-guard",          // 미존재 owner: 404 + 빈 대시보드 렌더 (ADR datedate/domain/0004)
             "/smoke-owner-guard/2026/8",   // 미존재 일정: schedule/create 렌더

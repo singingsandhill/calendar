@@ -36,7 +36,7 @@
   [ADR 0012](../../../../../../../../docs/adr/common/seo/0012-breadcrumb-hub-hierarchy.md),
   [ADR 0020](../../../../../../../../docs/adr/common/seo/0020-tools-suite-and-staged-guide-rollout.md)).
   guides 계열: `getGuidesIndexSeo()`(CollectionPage, 광고 없음) + `getGuideArticleSeo(slug)`
-  (Article JSON-LD — datePublished/dateModified 는 `GuideSlugs` SSOT 정선 6편[기존 5편 + 1주차 황금연휴], 저자 Organization,
+  (Article JSON-LD — datePublished/dateModified 는 `GuideSlugs` SSOT 정선 7편[기존 5편 + 1주차 황금연휴 + 2주차 회비·정산], 저자 Organization,
   [ADR 0011](../../../../../../../../docs/adr/common/seo/0011-guides-editorial-hub.md),
   [ADR 0017](../../../../../../../../docs/adr/common/seo/0017-guides-consolidation-and-301-redirects.md),
   [ADR 0020](../../../../../../../../docs/adr/common/seo/0020-tools-suite-and-staged-guide-rollout.md)).

@@ -50,6 +50,7 @@ class SitemapServiceWhitelistTest {
             "/guides/calendar-vs-poll-comparison",
             "/guides/last-minute-cancellation-etiquette",
             "/guides/golden-holidays-meetup-planning",
+            "/guides/meetup-budget-and-noshow-rules",
             "/use-cases/friend-meetup", "/use-cases/team-meeting",
             "/use-cases/travel-planning", "/use-cases/study-group",
             "/use-cases/club-activity");
