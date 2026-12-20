@@ -1042,6 +1042,107 @@
     display: block;
 }
 
+/* 공지 이미지 캔버스 전용 글꼴 (OFL, css/fonts/*-OFL.txt) — 앱과 함께 배포해 기기·CDN 과 무관하게 같은 모양으로 그린다.
+   /css/ 아래라 runners. 서브도메인에서도 같은 출처로 받는다 (HostRoutingFilter 정적 경로) */
+@font-face {
+    font-family: 'Anton';
+    src: url('fonts/anton-latin.woff2') format('woff2');
+    font-weight: 400;
+    font-display: block;
+}
+
+@font-face {
+    font-family: 'Alumni Sans';
+    src: url('fonts/alumni-sans-900-latin.woff2') format('woff2');
+    font-weight: 900;
+    font-display: block;
+}
+
+/* 템플릿 선택 — 썸네일 라디오 (선택 = 강조 테두리) */
+.runners-announce-templates {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+}
+
+.runners-announce-template {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    color: var(--runners-text-secondary);
+    font-size: 0.8125rem;
+    text-align: center;
+    cursor: pointer;
+}
+
+.runners-announce-template input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.runners-announce-template img {
+    width: 100%;
+    height: auto;
+    border: 2px solid var(--runners-border);
+    border-radius: 8px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.runners-announce-template input:checked + img {
+    border-color: var(--runners-accent-primary);
+    box-shadow: var(--runners-shadow);
+}
+
+.runners-announce-template input:checked ~ span {
+    color: var(--runners-text-primary);
+    font-weight: 600;
+}
+
+.runners-announce-template input:focus-visible + img {
+    outline: 2px solid var(--runners-accent-primary);
+    outline-offset: 2px;
+}
+
+/* 월간 일정표 일정 목록 — [일][문구][삭제] 한 줄 */
+.runners-announce-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--runners-text-secondary);
+    font-weight: 500;
+}
+
+.runners-announce-events {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.runners-announce-event {
+    display: grid;
+    grid-template-columns: 5rem 1fr auto;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.runners-announce-event-remove {
+    width: 2.75rem;
+    height: 2.75rem;
+    background: transparent;
+    border: 2px solid var(--runners-border);
+    border-radius: 8px;
+    color: var(--runners-text-secondary);
+    cursor: pointer;
+}
+
+.runners-announce-event-remove:hover {
+    border-color: var(--runners-accent-secondary);
+    color: var(--runners-accent-secondary);
+}
+
 /* ==================== Responsive ==================== */
 @media (max-width: 768px) {
     .runners-container {
