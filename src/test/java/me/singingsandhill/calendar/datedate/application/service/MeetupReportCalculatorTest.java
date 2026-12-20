@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.MonthCount;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.Share;
+import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.WeekdayBlock;
 import me.singingsandhill.calendar.datedate.domain.participant.ParticipantAvailability;
 
 /** 모임 데이터 리포트 계산 (ADR datedate/domain/0013). 입력은 손으로 만들고 기대값도 손으로 계산했다. */
@@ -168,5 +169,63 @@ class MeetupReportCalculatorTest {
     @DisplayName("기준일은 넘겨받은 오늘")
     void asOfIsToday() {
         assertThat(MeetupReportCalculator.calculate(List.of(), List.of(), TODAY).asOf()).isEqualTo(TODAY);
+    }
+
+    /**
+     * 합의 블록 fixture — 전원 가능 18개(2명 {1,2,3}), 1명 빠짐 9개(3명 {1},{1},{2}), 2명 이상 빠짐 3개(4명 {1,4},{1,5},{2,6},{3,7}).
+     * 일정 하나당 날짜를 안 고른 참여자 1명과, 혼자만 고른 일정 1개를 섞어 둔다 — 둘 다 세지 않아야 한다.
+     */
+    private static List<ParticipantAvailability> consensusFixture(int allSchedules) {
+        List<ParticipantAvailability> list = new ArrayList<>();
+        long id = 1;
+        for (int i = 0; i < allSchedules; i++, id++) {
+            list.add(oct(id, OCT_1, 1, 2, 3));
+            list.add(oct(id, OCT_1, 1, 2, 3));
+            list.add(oct(id, OCT_1));   // 날짜 안 고름 — 제외
+        }
+        for (int i = 0; i < 9; i++, id++) {
+            list.add(oct(id, OCT_1, 1));
+            list.add(oct(id, OCT_1, 1));
+            list.add(oct(id, OCT_1, 2));
+        }
+        for (int i = 0; i < 3; i++, id++) {
+            list.add(oct(id, OCT_1, 1, 4));
+            list.add(oct(id, OCT_1, 1, 5));
+            list.add(oct(id, OCT_1, 2, 6));
+            list.add(oct(id, OCT_1, 3, 7));
+        }
+        list.add(oct(id, OCT_1, 1, 2));   // 혼자 고른 일정 — 제외
+        return list;
+    }
+
+    @Test
+    @DisplayName("합의 — 30개 일정: 전원 가능 60%, 1명 빠짐 30%, 2명 이상 10%, 1명이 고른 날짜 중앙값 2일 (ADR datedate/domain/0016)")
+    void consensusBuckets() {
+        MeetupReportDto r = MeetupReportCalculator.calculate(consensusFixture(18), List.of(), TODAY);
+
+        assertThat(r.consensus().sampleSize()).isEqualTo(30);
+        assertThat(r.consensus().buckets()).containsExactly(
+                new Share("ALL", 60), new Share("MISSING_ONE", 30), new Share("MISSING_TWO_PLUS", 10));
+        // 고른 날짜 수: 1개 27명, 2개 12명, 3개 36명 → 75명 중 아래쪽 중앙값(38번째) = 2
+        assertThat(r.consensus().medianPickedDates()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("합의 — 일정 29개(< 30)면 블록 없음")
+    void consensusBelowThreshold() {
+        assertThat(MeetupReportCalculator.calculate(consensusFixture(17), List.of(), TODAY).consensus()).isNull();
+    }
+
+    @Test
+    @DisplayName("요일 블록 — 최대·최소 차 3%p 이하면 평평(isFlat), 넘으면 막대 (ADR datedate/domain/0016)")
+    void weekdayFlatness() {
+        WeekdayBlock live = new WeekdayBlock(64659, List.of(new Share("SUNDAY", 14), new Share("MONDAY", 14),
+                new Share("TUESDAY", 14), new Share("WEDNESDAY", 14), new Share("THURSDAY", 14),
+                new Share("FRIDAY", 15), new Share("SATURDAY", 15)));
+        assertThat(live.isFlat()).isTrue();
+        assertThat(live.minPercent()).isEqualTo(14);
+        assertThat(live.maxPercent()).isEqualTo(15);
+
+        assertThat(MeetupReportCalculator.calculate(weekdayFixture(60), List.of(), TODAY).weekdays().isFlat()).isFalse();
     }
 }

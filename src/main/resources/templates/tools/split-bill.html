@@ -106,10 +106,25 @@
         </ul>
     </section>
 
+    <section class="tool-content animate-on-scroll" aria-labelledby="split-examples-heading">
+        <h2 id="split-examples-heading" th:text="#{tool.split.section.examples.title}">계산 예시</h2>
+        <p th:text="#{tool.split.section.examples.body}">Body</p>
+        <ul class="tool-examples">
+            <li>
+                <span th:utext="#{tool.split.section.examples.ex1}">ex1</span>
+                <button type="button" class="btn btn-outline btn-sm tool-example-btn" data-example="0" th:text="#{tool.split.section.examples.try}">이 예시로 계산</button>
+            </li>
+            <li>
+                <span th:utext="#{tool.split.section.examples.ex2}">ex2</span>
+                <button type="button" class="btn btn-outline btn-sm tool-example-btn" data-example="1" th:text="#{tool.split.section.examples.try}">이 예시로 계산</button>
+            </li>
+        </ul>
+    </section>
+
     <section class="tool-content animate-on-scroll" aria-labelledby="split-faq-heading">
         <h2 id="split-faq-heading" th:text="#{tool.split.section.faq.title}">자주 묻는 질문</h2>
         <div class="faq-list">
-            <div class="faq-item" th:each="i : ${#numbers.sequence(1, 4)}">
+            <div class="faq-item" th:each="i : ${#numbers.sequence(1, 6)}">
                 <button class="faq-question" aria-expanded="false" th:attr="aria-controls='split-faq-' + ${i}">
                     <span th:text="#{'tool.split.faq.q' + ${i}}">Q</span>
                     <span class="faq-toggle" aria-hidden="true">+</span>
@@ -384,6 +399,36 @@ function copySplitSummary() {
 }
 
 document.addEventListener('DOMContentLoaded', renderSplitUI);
+
+// 계산 예시 버튼 — 본문 예시와 같은 값으로 입력란을 바꾼다 (ADR common/seo/0023)
+const SPLIT_EXAMPLES = [
+    {
+        participants: ['A', 'B', 'C', 'D', 'E', 'F'],
+        rounds: [
+            { name: SPLIT_IS_EN ? 'Round 1 (BBQ)' : '1차 (고깃집)', amount: 312000, members: ['A', 'B', 'C', 'D', 'E', 'F'] },
+            { name: SPLIT_IS_EN ? 'Round 2 (Pub)' : '2차 (호프)', amount: 87500, members: ['A', 'B', 'C', 'D'] }
+        ]
+    },
+    {
+        participants: ['A', 'B', 'C', 'D', 'E'],
+        rounds: [
+            { name: SPLIT_IS_EN ? 'Food' : '식사', amount: 180000, members: ['A', 'B', 'C', 'D', 'E'] },
+            { name: SPLIT_IS_EN ? 'Drinks' : '주류', amount: 64000, members: ['A', 'B', 'C'] }
+        ]
+    }
+];
+document.querySelectorAll('.tool-example-btn[data-example]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        const ex = SPLIT_EXAMPLES[Number(btn.dataset.example)];
+        splitState.participants = ex.participants.slice();
+        splitState.rounds = ex.rounds.map(function(r) {
+            return { name: r.name, amount: r.amount, members: new Set(r.members) };
+        });
+        document.getElementById('splitUnitSelect').value = '100';
+        renderSplitUI();
+        document.getElementById('split-calc-heading').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+});
 </script>
 <script defer th:src="@{/js/faq-toggle.js}"></script>
 </body>

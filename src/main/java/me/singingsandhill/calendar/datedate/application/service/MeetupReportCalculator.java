@@ -15,6 +15,7 @@ import java.util.TreeMap;
 import java.util.stream.IntStream;
 
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto;
+import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.ConsensusBlock;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.LeadTimeBlock;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.MonthCount;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.MonthlyBlock;
@@ -23,7 +24,7 @@ import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.Week
 import me.singingsandhill.calendar.datedate.domain.participant.ParticipantAvailability;
 
 /**
- * 모임 데이터 리포트 계산 — 스프링 의존 없는 순수 계산 (ADR datedate/domain/0013).
+ * 모임 데이터 리포트 계산 — 스프링 의존 없는 순수 계산 (ADR datedate/domain/0013, 0016).
  * 표본 하한 미달 블록은 null. 비율은 최대 잉여 반올림으로 합계 100.
  */
 public final class MeetupReportCalculator {
@@ -31,12 +32,14 @@ public final class MeetupReportCalculator {
     static final int WEEKDAY_MIN_DATES = 300;
     static final int MONTHLY_MIN_SCHEDULES = 30;
     static final int LEAD_TIME_MIN_SCHEDULES = 30;
+    static final int CONSENSUS_MIN_SCHEDULES = 30;
     static final int MONTHS_SHOWN = 12;
 
     private static final List<DayOfWeek> WEEK_ORDER = List.of(
             DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
             DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY);
     private static final List<String> LEAD_BUCKETS = List.of("D0_6", "D7_13", "D14_27", "D28_PLUS");
+    private static final List<String> CONSENSUS_BUCKETS = List.of("ALL", "MISSING_ONE", "MISSING_TWO_PLUS");
 
     private MeetupReportCalculator() {
     }
@@ -47,7 +50,8 @@ public final class MeetupReportCalculator {
         return new MeetupReportDto(today,
                 weekdays(availabilities),
                 monthly(scheduleCreatedAts, today),
-                leadTime(availabilities));
+                leadTime(availabilities),
+                consensus(availabilities));
     }
 
     private static WeekdayBlock weekdays(List<ParticipantAvailability> availabilities) {
@@ -144,6 +148,46 @@ public final class MeetupReportCalculator {
         List<Integer> sorted = leads.stream().sorted().toList();
         int median = sorted.get((sorted.size() - 1) / 2);   // 짝수 개면 아래쪽 중앙값
         return new LeadTimeBlock(leads.size(), median, shares);
+    }
+
+    /**
+     * 일정마다 날짜를 고른 참여자(2명 이상) 중 최다 겹침일에 몇 명이 빠졌는지 센다 — 전원 가능 / 1명 빠짐 / 2명 이상.
+     * 표본 = 리드타임과 같은 일정 집합(날짜를 고른 참여자 2명 이상).
+     */
+    private static ConsensusBlock consensus(List<ParticipantAvailability> availabilities) {
+        Map<Long, List<List<LocalDate>>> bySchedule = new LinkedHashMap<>();
+        for (ParticipantAvailability a : availabilities) {
+            if (!a.availableDates().isEmpty()) {
+                bySchedule.computeIfAbsent(a.scheduleId(), k -> new ArrayList<>()).add(a.availableDates());
+            }
+        }
+        int[] buckets = new int[CONSENSUS_BUCKETS.size()];
+        List<Integer> pickedCounts = new ArrayList<>();
+        int schedules = 0;
+        for (List<List<LocalDate>> picked : bySchedule.values()) {
+            if (picked.size() < 2) {
+                continue;
+            }
+            schedules++;
+            Map<LocalDate, Integer> overlap = new HashMap<>();
+            for (List<LocalDate> dates : picked) {
+                pickedCounts.add((int) dates.stream().distinct().count());
+                dates.stream().distinct().forEach(d -> overlap.merge(d, 1, Integer::sum));
+            }
+            int best = overlap.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+            int missing = picked.size() - best;
+            buckets[Math.min(missing, 2)]++;
+        }
+        if (schedules < CONSENSUS_MIN_SCHEDULES) {
+            return null;
+        }
+        int[] percents = percentages(buckets);
+        List<Share> shares = IntStream.range(0, CONSENSUS_BUCKETS.size())
+                .mapToObj(i -> new Share(CONSENSUS_BUCKETS.get(i), percents[i]))
+                .toList();
+        List<Integer> sorted = pickedCounts.stream().sorted().toList();
+        int median = sorted.get((sorted.size() - 1) / 2);   // 짝수 개면 아래쪽 중앙값 — 리드타임과 같은 규칙
+        return new ConsensusBlock(schedules, median, shares);
     }
 
     /** 최대 잉여 반올림 — 정수 % 합계가 정확히 100. 잉여가 같으면 앞 항목부터. */

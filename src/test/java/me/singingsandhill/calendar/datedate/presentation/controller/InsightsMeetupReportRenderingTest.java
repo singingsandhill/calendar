@@ -22,6 +22,7 @@ import org.springframework.web.util.HtmlUtils;
 
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.LeadTimeBlock;
+import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.ConsensusBlock;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.MonthCount;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.MonthlyBlock;
 import me.singingsandhill.calendar.datedate.application.dto.MeetupReportDto.Share;
@@ -51,7 +52,14 @@ class InsightsMeetupReportRenderingTest {
                     new Share("WEDNESDAY", 0), new Share("THURSDAY", 20), new Share("FRIDAY", 20), new Share("SATURDAY", 40))),
             new MonthlyBlock(30, List.of(new MonthCount(2026, 9, 10, 50, false), new MonthCount(2026, 10, 20, 100, true))),
             new LeadTimeBlock(30, 9, List.of(new Share("D0_6", 34), new Share("D7_13", 33),
-                    new Share("D14_27", 20), new Share("D28_PLUS", 13))));
+                    new Share("D14_27", 20), new Share("D28_PLUS", 13))),
+            new ConsensusBlock(1135, 5, List.of(new Share("ALL", 61), new Share("MISSING_ONE", 27),
+                    new Share("MISSING_TWO_PLUS", 12))));
+
+    /** 라이브(2026-12-20)처럼 요일 차이가 1%p 뿐인 블록. */
+    private static final WeekdayBlock FLAT_WEEKDAYS = new WeekdayBlock(64659, List.of(new Share("SUNDAY", 14),
+            new Share("MONDAY", 14), new Share("TUESDAY", 14), new Share("WEDNESDAY", 14), new Share("THURSDAY", 14),
+            new Share("FRIDAY", 15), new Share("SATURDAY", 15)));
 
     @BeforeEach
     void stats() {
@@ -105,7 +113,7 @@ class InsightsMeetupReportRenderingTest {
     void englishMedianSingular() throws Exception {
         when(insightsService.getMeetupReport(any())).thenReturn(new MeetupReportDto(LocalDate.of(2026, 10, 14), null, null,
                 new LeadTimeBlock(30, 1, List.of(new Share("D0_6", 100), new Share("D7_13", 0),
-                        new Share("D14_27", 0), new Share("D28_PLUS", 0)))));
+                        new Share("D14_27", 0), new Share("D28_PLUS", 0))), null));
         assertThat(visibleText(render("en"))).contains("Median 1 day").doesNotContain("Median 1 days");
         assertThat(visibleText(render("ko"))).contains("중앙값 1일");
     }
@@ -113,9 +121,32 @@ class InsightsMeetupReportRenderingTest {
     @Test
     @DisplayName("블록이 모두 null 이면 모임 데이터 섹션이 없다")
     void hiddenWhenNoBlocks() throws Exception {
-        when(insightsService.getMeetupReport(any())).thenReturn(new MeetupReportDto(LocalDate.of(2026, 10, 14), null, null, null));
+        when(insightsService.getMeetupReport(any())).thenReturn(new MeetupReportDto(LocalDate.of(2026, 10, 14), null, null, null, null));
         String text = visibleText(render("ko"));
         assertThat(text).doesNotContain("요일별 가능 비율").doesNotContain("기준: 2026-10-14");
+    }
+
+    @Test
+    @DisplayName("합의 블록 — 제목·표본·중앙값·세 구간이 ko/en 으로 그려진다 (ADR datedate/domain/0016)")
+    void consensusBlock() throws Exception {
+        when(insightsService.getMeetupReport(any())).thenReturn(FULL);
+        assertThat(visibleText(render("ko"))).contains("모두 되는 날이 있었을까").contains("일정 1,135개")
+                .contains("가능 날짜 중앙값 5일").contains("전원 가능한 날 있음 61%").contains("1명 빠지는 날이 최선 27%")
+                .contains("2명 이상 빠짐 12%");
+        assertThat(visibleText(render("en"))).contains("Was there a day that worked for everyone?")
+                .contains("Median dates picked per participant: 5").contains("A day worked for everyone 61%");
+    }
+
+    @Test
+    @DisplayName("요일 차이 3%p 이하 — 7개 막대 대신 한 문장 요약 (ADR datedate/domain/0016)")
+    void flatWeekdaysRenderAsSentence() throws Exception {
+        when(insightsService.getMeetupReport(any())).thenReturn(new MeetupReportDto(LocalDate.of(2026, 12, 20),
+                FLAT_WEEKDAYS, null, null, null));
+        String ko = visibleText(render("ko"));
+        assertThat(ko).contains("요일별 가능 비율").contains("날짜 64,659개").contains("모두 14~15%로 거의 같습니다")
+                .doesNotContain("일요일 14%").doesNotContain("토요일 15%");
+        String en = visibleText(render("en"));
+        assertThat(en).contains("gets 14–15%").doesNotContain("Saturday 15%");
     }
 
     private String render(String lang) throws Exception {

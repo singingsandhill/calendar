@@ -58,12 +58,17 @@
   화면과 같은 `faq.q1~q14/a1~a14` 키로 빌드. use-case 의 FAQPage·HowTo 도 화면의 FAQ·진행 순서와 같은 키다 —
   마크업한 질문·답·단계 이름이 화면 텍스트에 없으면 `StructuredDataVisibilityTest`(사이트맵 전 URL 렌더)가 실패한다.
   가이드 기사도 화면 FAQ 3문항(`guides.article.<slug>.faq.q1~q3`)으로 FAQPage 를 JSON-LD 끝에 붙인다(`GUIDE_FAQ_COUNT` = 템플릿 반복 수).
+  도구 3종(date-diff·d-day·split-bill)도 화면 FAQ 키로 FAQPage 를 붙인다 — 문항 수 상수(`DATE_DIFF_FAQ_COUNT`·`D_DAY_FAQ_COUNT`·`SPLIT_BILL_FAQ_COUNT`)
+  = 템플릿 `#numbers.sequence` 상한, 계산 예시 숫자는 `ToolExamplesAndFaqTest` 가 재계산해 대조
+  ([ADR 0023](../../../../../../../../docs/adr/common/seo/0023-tool-worked-examples-and-faqpage.md)).
   `getUpdatesSeo()` — `/updates` 업데이트 소식(WebPage `dateModified` = `ReleaseNotes.latestDate()`, KO 단독 색인, 광고 없음).
   소식 SSOT 는 `datedate/domain/release/ReleaseNotes`(최신순, 배포된 사용자 체감 변경만)
   ([ADR 0022](../../../../../../../../docs/adr/common/seo/0022-updates-page-and-guide-faqpage.md)).
 - **InsightsService** - 집계 인기 통계 (`/insights/trends`) + 모임 데이터 리포트 `getMeetupReport(today)` — 참여자+일정 `JOIN FETCH` 1회·일정 생성 시각 1회를
-  `MeetupReportCalculator`(순수 계산, 표본 하한 요일 300/월별 30/리드타임 30, 최근 12개월)에 넘긴다
-  ([ADR 0013](../../../../../../../../docs/adr/datedate/domain/0013-meetup-data-report.md)).
+  `MeetupReportCalculator`(순수 계산, 표본 하한 요일 300/월별 30/리드타임 30/합의 30, 최근 12개월)에 넘긴다
+  ([ADR 0013](../../../../../../../../docs/adr/datedate/domain/0013-meetup-data-report.md)). 합의 블록 = 최다 겹침일에 빠진 인원
+  (전원/1명/2명 이상)·1명이 고른 날짜 중앙값, 요일 비율 차 ≤ 3%p 면 화면은 막대 대신 한 문장
+  ([ADR 0016](../../../../../../../../docs/adr/datedate/domain/0016-meetup-report-consensus-and-flat-weekday.md)).
 - **AppUserService** - 카카오 프로필 upsert (`kakaoId` unique, 재로그인 시 닉네임·프로필·lastLoginAt 갱신).
 - **UserActivityService** - 로그인 사용자 활동 이벤트(참여·투표·일정생성) append-only 기록,
   (userId, type, targetId) 중복 방지, REQUIRES_NEW + 예외 삼킴으로 본 동작 무영향

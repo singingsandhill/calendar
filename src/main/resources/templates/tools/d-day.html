@@ -110,10 +110,29 @@
         </ul>
     </section>
 
+    <section class="tool-content animate-on-scroll" aria-labelledby="dday-examples-heading">
+        <h2 id="dday-examples-heading" th:text="#{tool.dday.section.examples.title}">계산 예시</h2>
+        <p th:text="#{tool.dday.section.examples.body}">Body</p>
+        <ul class="tool-examples">
+            <li>
+                <span th:utext="#{tool.dday.section.examples.ex1}">ex1</span>
+                <button type="button" class="btn btn-outline btn-sm tool-example-btn" data-mode="dday" data-target="2026-12-25" th:text="#{tool.dday.section.examples.try}">이 예시로 계산</button>
+            </li>
+            <li>
+                <span th:utext="#{tool.dday.section.examples.ex2}">ex2</span>
+                <button type="button" class="btn btn-outline btn-sm tool-example-btn" data-mode="dday" data-target="2027-11-18" data-offset="100" data-dir="before" th:text="#{tool.dday.section.examples.try}">이 예시로 계산</button>
+            </li>
+            <li>
+                <span th:utext="#{tool.dday.section.examples.ex3}">ex3</span>
+                <button type="button" class="btn btn-outline btn-sm tool-example-btn" data-mode="prep" data-event="2027-12-17" data-type="meetup" th:text="#{tool.dday.section.examples.try}">이 예시로 계산</button>
+            </li>
+        </ul>
+    </section>
+
     <section class="tool-content animate-on-scroll" aria-labelledby="dday-faq-heading">
         <h2 id="dday-faq-heading" th:text="#{tool.dday.section.faq.title}">자주 묻는 질문</h2>
         <div class="faq-list">
-            <div class="faq-item" th:each="i : ${#numbers.sequence(1, 4)}">
+            <div class="faq-item" th:each="i : ${#numbers.sequence(1, 6)}">
                 <button class="faq-question" aria-expanded="false" th:attr="aria-controls='dday-faq-' + ${i}">
                     <span th:text="#{'tool.dday.faq.q' + ${i}}">Q</span>
                     <span class="faq-toggle" aria-hidden="true">+</span>
@@ -388,6 +407,28 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('prepEventDate').value = fmtIso(plus45);
     renderDDay();
     renderPrepTimeline();
+});
+
+// 계산 예시 버튼 — 예시 값을 계산기에 넣고 결과를 보여 준다 (ADR common/seo/0023)
+document.querySelectorAll('.tool-example-btn[data-mode]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        const mode = btn.dataset.mode;
+        switchDDayMode(mode);
+        if (mode === 'prep') {
+            document.getElementById('prepEventDate').value = btn.dataset.event;
+            document.getElementById('prepEventType').value = btn.dataset.type;
+            renderPrepTimeline();
+        } else {
+            document.getElementById('ddayTargetDate').value = btn.dataset.target;
+            document.getElementById('includeFirstDay').checked = true;
+            if (btn.dataset.offset) {
+                document.getElementById('ddayOffsetInput').value = btn.dataset.offset;
+                document.getElementById('ddayOffsetDir').value = btn.dataset.dir;
+            }
+            renderDDay();
+        }
+        document.getElementById('dday-calc-heading').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 });
 </script>
 <script defer th:src="@{/js/faq-toggle.js}"></script>

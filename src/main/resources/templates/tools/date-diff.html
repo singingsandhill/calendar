@@ -116,10 +116,29 @@
         <p class="tool-note" th:utext="#{tool.datediff.section.workdays.note}">Note</p>
     </section>
 
+    <section class="tool-content animate-on-scroll" aria-labelledby="datediff-examples-heading">
+        <h2 id="datediff-examples-heading" th:text="#{tool.datediff.section.examples.title}">계산 예시</h2>
+        <p th:text="#{tool.datediff.section.examples.body}">Body</p>
+        <ul class="tool-examples">
+            <li>
+                <span th:utext="#{tool.datediff.section.examples.ex1}">ex1</span>
+                <button type="button" class="btn btn-outline btn-sm tool-example-btn" data-start="2027-01-04" data-end="2027-04-01" data-workday="true" data-holiday="true" th:text="#{tool.datediff.section.examples.try}">이 예시로 계산</button>
+            </li>
+            <li>
+                <span th:utext="#{tool.datediff.section.examples.ex2}">ex2</span>
+                <button type="button" class="btn btn-outline btn-sm tool-example-btn" data-start="2026-12-24" data-end="2027-12-24" data-workday="false" data-holiday="false" th:text="#{tool.datediff.section.examples.try}">이 예시로 계산</button>
+            </li>
+            <li>
+                <span th:utext="#{tool.datediff.section.examples.ex3}">ex3</span>
+                <button type="button" class="btn btn-outline btn-sm tool-example-btn" data-start="2027-09-01" data-end="2027-10-01" data-workday="true" data-holiday="true" th:text="#{tool.datediff.section.examples.try}">이 예시로 계산</button>
+            </li>
+        </ul>
+    </section>
+
     <section class="tool-content animate-on-scroll" aria-labelledby="datediff-faq-heading">
         <h2 id="datediff-faq-heading" th:text="#{tool.datediff.section.faq.title}">자주 묻는 질문</h2>
         <div class="faq-list">
-            <div class="faq-item" th:each="i : ${#numbers.sequence(1, 3)}">
+            <div class="faq-item" th:each="i : ${#numbers.sequence(1, 5)}">
                 <button class="faq-question" aria-expanded="false" th:attr="aria-controls='datediff-faq-' + ${i}">
                     <span th:text="#{'tool.datediff.section.faq.q' + ${i}}">Q</span>
                     <span class="faq-toggle" aria-hidden="true">+</span>
@@ -333,6 +352,18 @@ function setPreset(startType, endVal) {
 (function() {
     document.getElementById('startDate').value = toDateInputValue(new Date());
 })();
+
+// 계산 예시 버튼 — 예시 값을 계산기에 넣고 결과를 보여 준다 (ADR common/seo/0023)
+document.querySelectorAll('.tool-example-btn[data-start]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        document.getElementById('startDate').value = btn.dataset.start;
+        document.getElementById('endDate').value = btn.dataset.end;
+        document.getElementById('workingDaysOnly').checked = btn.dataset.workday === 'true';
+        document.getElementById('excludeKrHolidays').checked = btn.dataset.holiday === 'true';
+        calculateDiff();
+        document.getElementById('calc-heading').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+});
 </script>
 <script defer th:src="@{/js/faq-toggle.js}"></script>
 </body>
