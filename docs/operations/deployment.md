@@ -38,13 +38,14 @@ Actions 수동 버튼 ──► deploy.yml: 태그검증 → manifest 선검증 
 
 | 단계 | 내용 |
 |---|---|
-| preflight | `.env`·`data/scheduledb.mv.db`·`.deploy/env` 존재 + `docker compose config` 로 data 볼륨이 정확히 `~/apps/calendar/data` 로 해석되는지 기계 검증 (경로 회귀 → 빈 DB 기동 차단) |
+| preflight | `.env`·`data/scheduledb.mv.db`·`.deploy/env` 존재 + `docker compose config` 로 `./data` 와 `./deploy/nginx`(디렉터리 마운트) 볼륨 해석 기계 검증 + 기동 중인 nginx 에서 `nginx -t` 선검증 (빈 DB 기동·단일 파일 inode 회귀·설정 오타 차단) |
 | 가드 1 | 평일 09:15~11:25 KST(주식 봇 LIVE 창) 배포 거부 — `--force` 로만 우회 |
 | pull → 다이제스트 | 구 컨테이너 가동 중 선-pull, `RepoDigests` 로 다이제스트 고정 |
 | 가드 2 | 크립토 매분 :05 틱 회피 — 초가 20~50 구간까지 대기 (정지 직전) |
 | stop → 백업 → up | SIGTERM(graceful 30s + 스케줄러 대기 25s, grace 60s) → **정지 상태** `data/` 백업 5세대 → 새 다이제스트로 기동 |
 | 헬스 게이트 | 컨테이너 사망(exited/재시작 증가) 즉시 실패, 아니면 `/actuator/health/deploy` UP 폴링 (기본 900s — 실측 첫 기동 303s(2026-10-17). 크래시는 즉시 실패라 이 값은 느린 부팅의 상한) |
-| 엣지 게이트 | nginx 경유 `GET /` 200 + `/me`(비로그인 → `/login`) 리다이렉트가 `https://` 로 시작(X-Forwarded-Proto 계약). 2026-12-19 까지는 `/trading` 이었으나 admin 서브도메인 분리(ADR common/seo/0021)로 메인에선 404 가 돼 교체 → 통과 후 nginx reload |
+| nginx 동기화 | `edge_gate` **앞**에서 `up -d --no-deps nginx`(compose 정의 미변경 시 no-op, 변경 시 재생성) + 동일 컨테이너 유지 시 `nginx -t`·`nginx -s reload` 로 새 `datedate.conf` 무중단 반영 |
+| 엣지 게이트 | nginx 경유 `GET /` 200 + `/me`(비로그인 → `/login`) 리다이렉트가 `https://` 로 시작(X-Forwarded-Proto 계약) + `runners.`·`admin.` `/robots.txt` 200 (nginx `server_name` 반영 검증). 2026-12-19 까지는 `/trading` 이었으나 admin 서브도메인 분리(ADR common/seo/0021)로 메인에선 404 가 돼 교체 |
 | 기록·GC | `.deploy/current`/`previous` 에 다이제스트 기록, current/previous 보존 목록 기반 이미지 GC |
 
 **종료코드**: 0 성공 / 2 가드·preflight 거부 / 3 헬스 실패 + 롤백 성공(조사 필요 — Actions
@@ -180,6 +181,10 @@ base64 까지 새로 떠야 하는 경우는 인스턴스 재생성·OS 재설�
   가 산다.
 - **compose.yaml 은 `~/apps/calendar/compose.yaml`** (deploy/ 하위 아님) — 상대 볼륨 경로가
   compose 파일 위치 기준으로 해석되기 때문. deploy.sh preflight 가 매 배포 검증한다.
+- **`deploy/nginx` 는 단일 파일이 아닌 디렉터리 바인드 마운트 유지** (`./deploy/nginx:/etc/nginx/conf.d:ro`,
+  `./deploy/nginx:/usr/share/nginx/html/maintenance:ro`). 단일 파일 마운트는 `rsync` 원자적 교체로 호스트
+  inode 가 바뀔 때 실행 중인 nginx 컨테이너가 구 inode 를 계속 물어 `nginx -s reload` 가 새 설정을 못 읽는다
+  (2026-12-20 사고). `deploy.sh` preflight 와 `DeployEdgeGateContractTest` 가 회귀를 차단한다.
 - nginx 컨테이너 자체를 재시작하는 배포(설정 변경)는 수 초의 TCP 거부 창이 있다 —
   유지보수 페이지로 가릴 수 없으므로 트래픽 적은 시간대에.
 - 인증서 갱신은 호스트 certbot(webroot). 훅·dry-run 검증 절차는 런북 8단계 — 파손 증상은

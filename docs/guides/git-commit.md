@@ -27,7 +27,7 @@
 # build/commit-24x-*.patch 5개는 해당 커밋이 끝나 더 이상 쓰지 않는다.
 # 어느 커밋에도 없는 미추적 파일: docs/stock/todo.md(주식 봇 재보정 백로그), package-lock.json(87B, 루트 npm 실수 산물로 보임 — 커밋하지 말 것).
 
-# 권장 실행 순서: 245 -> 249 -> 250 -> 251 -> 252 -> 236 (236 은 배포 시점에 맞춰). 문서 커밋끼리는 순서 무관이고,
+# 권장 실행 순서: 245 -> 249 -> 250 -> 251 -> 252 -> 253 -> 236 (236 은 배포 시점에 맞춰). 문서 커밋끼리는 순서 무관이고,
 #   git-commit.md 는 먼저 실행한 커밋에 들어간다.
 
 # Commit 245 — complete() feat(runners): 공지 이미지 생성기를 크루 템플릿 4종 위 글씨 입력으로 교체 — 236 과 파일 겹침 없음(git-commit.md 제외)이라 순서 무관, 236 보다 먼저 실행하면 git-commit.md 는 여기에 들어간다
@@ -57,7 +57,13 @@ git commit -m "docs(seo): GitHub Pages 자기소개 DateDate 카드 교체안 �
 # 2026-12-20: velog 게시 완료(사용자). 원고 파일은 기록용으로 커밋한다.
 # 게시(velog 업로드)는 사용자가 원고 하단 [확인 필요] 질문을 정리한 뒤 직접 한다.
 git add docs/seo/external-posts/velog/B-host-header-subdomain-split.md docs/guides/git-commit.md
-git commit -m "docs(seo): velog 기술 글 원고 - Host 헤더로 서브도메인 분리" -m "docs/prompts/external-posts/05-velog.md 주제 B 로 docs/seo/external-posts/velog/B-host-header-subdomain-split.md 를 작성했다. 서버비를 아끼려고 e2-micro 한 대에 nginx(80·443)·Spring Boot 앱(127.0.0.1:8081)·다른 프로젝트(/reading/ 8080)를 함께 운영하는 상황을 도입으로, 분리 전 라이브 응답(2026-12-19 curl: 메인 /runners 200, /stock -> 로그인 302)을 증상으로, ADR common/seo/0021 의 선택지 표, nginx server_name·Host 전달, HostRoutingFilter(보안 필터보다 먼저, 호스트 한정 세션 쿠키, 모르는 호스트 통과, 호스트별 robots.txt) 줄인 코드, HostRoutingFilterTest 의 setServerName 도우미와 배포 게이트 함정(b8b7fc1), 남은 한계와 체크리스트 10항목을 담았다. 본문 산문 약 5,400자(코드 제외), 소제목 7개, 제목 후보 3개, 태그 5개, 시리즈명 제안, [확인 필요] 질문 5건(서버비 숫자, 배포 후 응답, 다른 프로젝트 언급 범위, 주제 A 와 겹침, /reading/ 서브도메인 노출). datedate 링크는 도입부 1회(UTM·nofollow 없음), 그 외는 공개 저장소 파일과 푸시된 커밋만. 서버 계정명·IP·인스턴스 이름·내부 경로 미포함."
+git commit -m "docs(seo): velog 기술 글 원고 - Host 헤더로 서브도메인 분리" -m "docs/prompts/external-posts/05-velog.md 주제 B 로 docs/seo/external-posts/velog/B-host-header-subdomain-split.md 를 작성했다. 서버비를 아끼려고 e2-micro 한 대에 nginx(80·443)·Spring Boot 앱(127.0.0.1:8081)·다른 프로젝트(/reading/ 8080)를 함께 운영하는 상황을 도입으로, 분리 전 라이브 응답(2026-12-19 curl: 메인 /runners 200, /stock -> 로그인 302)을 증상으로, ADR common/seo/0021 의 선택지 표, nginx server_name·Host 전달, HostRoutingFilter(보안 필터보다 먼저, 호스트 한정 세션 쿠키, 모르는 호스트 통과, 호스트별 robots.txt) 줄인 코드, HostRoutingFilterTest 의 setServerName 도우미와 배포 게이트 함정(b8b7fc1), 남은 한계와 체크리스트 10항목을 담았다. 2026-12-20 1차 개고로 역피라미드 도입, GCP 실측 서버비(7개월 합계 33,204원·월 약 4,700원), 호스트 정책 요약표, forward-headers-strategy·필터 순서(-100) 보강, 배포 후 실측 curl -sI(메인·runners·admin·robots.txt), nginx 단일 파일 바인드 마운트 함정 콜아웃 및 추천 이미지 5종을 반영했다. datedate 링크는 도입부 1회(UTM·nofollow 없음), 그 외는 공개 저장소 파일과 푸시된 커밋만. 서버 계정명·IP·인스턴스 이름·내부 경로 미포함."
+
+# Commit 253 — ⏳ TODO fix(deploy): nginx 디렉터리 바인드 마운트 전환·게이트 전 nginx 동기화·서브도메인 엣지 프로브 — 다른 커밋과 파일 겹침 없음(git-commit.md 제외)
+# 배경: 2026-12-20 서브도메인 분리 배포 후 메인(/runners 301·/stock 404)만 반영되고 runners./admin. 은 nginx 가 메인으로 301 을 돌려주는 무한 루프 발생.
+#   원인은 compose.yaml 단일 파일 마운트(datedate.conf) + deploy.yml rsync 원자적 교체(호스트 inode 변경) + deploy.sh 의 app 단독 재기동 후 reload 조합.
+git add deploy/compose.yaml deploy/deploy.sh src/test/java/me/singingsandhill/calendar/common/infrastructure/config/DeployEdgeGateContractTest.java docs/adr/common/infrastructure/0002-nginx-in-compose-and-certbot-webroot.md docs/operations/deployment.md docs/troubleshooting/deploy-cicd.md docs/guides/git-commit.md
+git commit -m "fix(deploy): nginx 디렉터리 마운트 전환 및 edge gate 서브도메인·동기화 가드 추가" -m "2026-12-20 서브도메인 분리 배포 직후 runners.datedate.site 와 admin.datedate.site 가 nginx 에서 메인으로 301 무한 루프를 일으킨 사고를 재발 방지했다. 원인: deploy/compose.yaml 의 datedate.conf·maintenance.html 단일 파일 바인드 마운트가 deploy.yml rsync 원자적 교체(inode 변경) 뒤에도 구 inode 를 계속 물고 있어 nginx -s reload 가 새 server_name 을 못 읽었고, deploy.sh 도 edge_gate 뒤에 reload 를 두며 서브도메인을 검증하지 않았다. 수정: (1) deploy/compose.yaml 의 nginx 볼륨을 ./deploy/nginx 디렉터리 마운트(/etc/nginx/conf.d:ro, /usr/share/nginx/html/maintenance:ro)로 전환해 rsync 교체 뒤에도 새 inode 를 즉시 읽게 했다. (2) deploy/deploy.sh preflight 에서 docker compose config 의 deploy/nginx 디렉터리 마운트 해석과 기동 중 nginx 의 nginx -t 를 선검증한다. (3) sync_nginx 함수를 추가해 edge_gate 앞에서 up -d --no-deps nginx(compose 변경 시 재생성, 미변경 시 no-op)와 동일 컨테이너 시 nginx -t·reload 를 수행한다. (4) edge_gate 에 runners./admin. /robots.txt 200 프로브를 추가하고, 부수 수정으로 health_gate 의 curl 파이프 grep -q 를 here-string 으로 바꿔 ShellCheck v0.12.0 SC2337 pipefail 경고도 해소했다. (5) DeployEdgeGateContractTest 에 마운트·동기화·서브도메인 계약 테스트 3건을 추가해 RED 선확인(3 failed) 후 GREEN(4 passed)을 확인했다. ADR common/infrastructure/0002 보완·deployment.md·deploy-cicd.md(15번) 동기화. 검증: bash -n exit 0, npx shellcheck@4.1.0 -S warning exit 0(경고 0), docker compose config 디렉터리 마운트 해석 확인, DeployEdgeGateContractTest 4/4 GREEN. 전체 ./gradlew build --no-daemon 은 1,261/1,262 통과 — 유일한 실패 1건은 범위 밖 기존 테스트(SchedulePageShareTest WithoutKakaoKey)가 로컬 .env 의 KAKAO_JAVASCRIPT_KEY 를 읽어 발생한 환경 의존 이슈로 별도 보고."
 
 # =====================================================================
 # ⏳ SCHEDULED — /guides 잔여 주간 순차 발행 커밋 예약 (Week 2 ~ Week 5, 주 1편)
@@ -69,7 +75,7 @@ git commit -m "docs(seo): velog 기술 글 원고 - Host 헤더로 서브도메�
 #     -> 허브 편수 문구·테스트 3종(GuideSlugsTest, GuidesLocaleRenderingTest, SitemapServiceWhitelistTest) 동기화
 #     -> ./gradlew cleanTest test --no-daemon 통과 확인 -> 아래 해당 주차 커밋 실행 -> 주말·장외 윈도우 배포.
 
-# Commit 236 — ⏳ TODO (Week 2, 게시일 2026-12-20 기준·커밋 대기) feat(guides): 모임 회비·더치페이 차등 정산 및 노쇼 취소비 기준 가이드 발행 (정선 6->7편)
+# Commit 236 — complete() (게시일 2026-12-20 기준·커밋 대기) feat(guides): 모임 회비·더치페이 차등 정산 및 노쇼 취소비 기준 가이드 발행 (정선 6->7편)
 # 2026-12-20: 공유 파일을 먼저 쓰던 244·246·248 이 모두 커밋돼 패치(git apply --cached) 없이 아래 git add 로 그대로 올리면 된다.
 # 2026-12-20: 라이브에 2주차 가이드로 가는 링크가 없던 원인은 이 커밋 미배포. /guides 목록·홈 가이드 카드·푸터·/tools 관련 가이드 링크는 모두 GuideSlugs 에서 만들어지므로 이 커밋을 배포하면 함께 생긴다. GuideSlugs 날짜를 2026-12-20 으로 갱신함.
 # 운영 게이트(docs/seo/drafts/README.md §2): AdSense 5차 재심사를 이미 요청했다면 판정 전 배포 금지(트랙 A). 배포일이 2026-12-20 이 아니면 GuideSlugs 의 published/modified 를 실제 배포일로 고친 뒤 커밋(미래 날짜는 GuideSlugsTest 가 막음).

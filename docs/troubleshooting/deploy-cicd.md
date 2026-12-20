@@ -555,6 +555,37 @@ timedatectl show -p Timezone --value
 
 ---
 
+## 15. `rsync` + Docker 단일 파일 바인드 마운트로 `nginx -s reload` 가 구 설정을 계속 읽는다 (2026-12-20)
+
+### 증상
+서브도메인 분리(`runners.datedate.site`, `admin.datedate.site`, ADR common/seo/0021) 배포가 `DEPLOYED`(exit 0)로 끝났지만,
+메인 도메인(`/runners` → 301, `/stock` → 404)만 반영되고 **두 서브도메인은 nginx 가 메인 도메인으로 301 을 돌려주는 무한 루프**에 걸렸다.
+
+### 진단
+```bash
+grep server_name ~/apps/calendar/deploy/nginx/datedate.conf
+# → server_name datedate.site runners.datedate.site admin.datedate.site;
+docker compose --project-directory ~/apps/calendar -f ~/apps/calendar/compose.yaml \
+  --env-file ~/apps/calendar/.deploy/env exec nginx grep server_name /etc/nginx/conf.d/default.conf
+# → server_name datedate.site;   (구 설정!)
+```
+
+### 원인
+1. `deploy/compose.yaml` 이 `./deploy/nginx/datedate.conf:/etc/nginx/conf.d/default.conf:ro` 로 **단일 파일 바인드 마운트**를 쓰고 있었다.
+2. `deploy.yml` 의 `rsync` 는 임시 파일을 만든 뒤 `rename()` 으로 원자적 교체하므로 호스트 파일의 **inode 가 바뀐다.**
+3. `deploy.sh` 는 `app` 만 재기동(`up -d app`)하고 `nginx` 는 `nginx -s reload` 만 실행했다. 컨테이너는 여전히 **이전 inode** 를 마운트한 상태라 `reload` 를 해도 구 `datedate.conf` 를 계속 읽었고, 매칭되지 않는 서브도메인 443 요청이 첫 번째 443 블록(`www.datedate.site` → `301 https://datedate.site$request_uri`)으로 떨어졌다.
+4. `edge_gate` 도 메인 도메인(`/`·`/me`)만 확인하고 `nginx reload` 가 게이트 **뒤**에 있어 배포가 초록으로 통과해 버렸다.
+
+### 해결방법 (즉시 복구 + 재발 방지)
+- **즉시 복구:** `docker compose ... up -d --force-recreate nginx` 로 새 inode 마운트 반영.
+- **재발 방지 4중 가드:**
+  1. `deploy/compose.yaml`: `datedate.conf`·`maintenance.html` 을 **디렉터리 마운트**(`./deploy/nginx:/etc/nginx/conf.d:ro`, `./deploy/nginx:/usr/share/nginx/html/maintenance:ro`)로 전환. `rsync` 원자적 교체 뒤에도 컨테이너가 새 inode 를 즉시 본다.
+  2. `deploy/deploy.sh` `preflight`: `docker compose config` 에서 `$APP_DIR/deploy/nginx` 디렉터리 마운트 해석과 기동 중 nginx 의 `nginx -t` 선검증.
+  3. `deploy/deploy.sh` `sync_nginx`: `edge_gate` **앞**에서 `up -d --no-deps nginx`(compose 정의 미변경 시 no-op, 변경 시 재생성) + 동일 컨테이너일 때 `nginx -t`·`nginx -s reload`.
+  4. `deploy/deploy.sh` `edge_gate` + `DeployEdgeGateContractTest`: `runners.`·`admin.` `/robots.txt` 200 프로브 및 마운트·게이트 순서 계약 테스트 고정. (부수 수정: `health_gate` 의 `curl | grep -q` 를 here-string 으로 바꿔 ShellCheck v0.12.0 `SC2337` pipefail 경고도 함께 해소.)
+
+---
+
 # 3부. 미해결 · 범위 밖 (보고만)
 
 이번 작업 범위가 아니어서 고치지 않았다. 별도 판단이 필요하다.
