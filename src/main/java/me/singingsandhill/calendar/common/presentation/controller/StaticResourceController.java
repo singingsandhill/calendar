@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
@@ -20,6 +21,8 @@ import java.util.Map;
  */
 @RestController
 public class StaticResourceController {
+
+    private static final MediaType TEXT_PLAIN_UTF8 = new MediaType("text", "plain", StandardCharsets.UTF_8);
 
     private final SitemapService sitemapService;
     private final MessageSource messageSource;
@@ -33,7 +36,7 @@ public class StaticResourceController {
     public ResponseEntity<Resource> robotsTxt() {
         Resource resource = new ClassPathResource("static/robots.txt");
         return ResponseEntity.ok()
-                .contentType(MediaType.TEXT_PLAIN)
+                .contentType(TEXT_PLAIN_UTF8)
                 .cacheControl(CacheControl.maxAge(Duration.ofHours(24)))
                 .body(resource);
     }
@@ -42,7 +45,7 @@ public class StaticResourceController {
     public ResponseEntity<Resource> adsTxt() {
         Resource resource = new ClassPathResource("static/ads.txt");
         return ResponseEntity.ok()
-                .contentType(MediaType.TEXT_PLAIN)
+                .contentType(TEXT_PLAIN_UTF8)
                 .cacheControl(CacheControl.maxAge(Duration.ofHours(24)))
                 .body(resource);
     }
@@ -51,7 +54,7 @@ public class StaticResourceController {
     public ResponseEntity<Resource> indexNowKey() {
         Resource resource = new ClassPathResource("static/1dfcb4404e1d4f6fae3423fd163f97b8.txt");
         return ResponseEntity.ok()
-                .contentType(MediaType.TEXT_PLAIN)
+                .contentType(TEXT_PLAIN_UTF8)
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(7)))
                 .body(resource);
     }

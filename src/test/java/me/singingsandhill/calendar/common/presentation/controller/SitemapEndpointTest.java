@@ -136,6 +136,47 @@ class SitemapEndpointTest {
         assertThat(readRobotsTxt()).doesNotContainIgnoringCase("Crawl-delay");
     }
 
+    @Test
+    @DisplayName("robots.txt·ads.txt·IndexNow 키 응답은 UTF-8 charset 이 포함된 text/plain 헤더를 반환한다")
+    void staticTextEndpointsServeUtf8Charset() throws Exception {
+        for (String path : List.of("/robots.txt", "/ads.txt", "/1dfcb4404e1d4f6fae3423fd163f97b8.txt")) {
+            MvcResult result = mockMvc.perform(get(path))
+                    .andExpect(status().isOk())
+                    .andReturn();
+
+            String contentType = result.getResponse().getContentType();
+            assertThat(contentType)
+                    .as("%s Content-Type 은 text/plain;charset=UTF-8 이어야 한다", path)
+                    .isNotNull()
+                    .startsWith(MediaType.TEXT_PLAIN_VALUE)
+                    .containsIgnoringCase("charset=utf-8");
+        }
+
+        String robotsBody = mockMvc.perform(get("/robots.txt"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(robotsBody).contains("공개 경로의 미러");
+    }
+
+    @Test
+    @DisplayName("robots.txt Allow 목록이 /updates 를 포함한 sitemap 공개 경로를 미러링한다")
+    void robotsTxtAllowListMirrorsSitemapUrls() throws Exception {
+        List<String> allow = directives(readRobotsTxt(), "Allow:");
+        assertThat(allow).contains("/updates");
+
+        for (String loc : fetchLocs()) {
+            String pathAndQuery = loc.substring(baseUrl.length());
+            int q = pathAndQuery.indexOf('?');
+            String path = q < 0 ? pathAndQuery : pathAndQuery.substring(0, q);
+            if (path.isEmpty()) {
+                path = "/";
+            }
+            assertThat(longestMatch(path, allow))
+                    .as("robots.txt Allow 목록에 %s 미러 패턴이 없다", path)
+                    .isGreaterThanOrEqualTo(0);
+        }
+    }
+
     private List<String> fetchLocs() throws Exception {
         String xml = mockMvc.perform(get("/sitemap.xml"))
                 .andReturn().getResponse().getContentAsString();

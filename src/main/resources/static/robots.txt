@@ -17,6 +17,7 @@ Allow: /use-cases
 Allow: /use-cases/
 Allow: /guides
 Allow: /guides/
+Allow: /updates
 
 # Block API endpoints
 Disallow: /api/

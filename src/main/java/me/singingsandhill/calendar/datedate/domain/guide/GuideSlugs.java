@@ -23,19 +23,19 @@ public final class GuideSlugs {
 
     public static final List<GuideSlug> ALL = List.of(
             new GuideSlug("how-to-pick-a-date",
-                    LocalDate.of(2026, 9, 19), REVAMP_DATE),
+                    LocalDate.of(2026, 9, 19), REVAMP_DATE, "step6.webp"),
             new GuideSlug("scheduling-methods-compared",
-                    LocalDate.of(2026, 9, 19), REVAMP_DATE),
+                    LocalDate.of(2026, 9, 19), REVAMP_DATE, "step3.webp"),
             new GuideSlug("wedding-invitation-gathering",
-                    LocalDate.of(2026, 10, 4), REVAMP_DATE),
+                    LocalDate.of(2026, 10, 4), REVAMP_DATE, "step2-description.webp"),
             new GuideSlug("calendar-vs-poll-comparison",
-                    LocalDate.of(2026, 10, 4), REVAMP_DATE),
+                    LocalDate.of(2026, 10, 4), REVAMP_DATE, "step4.webp"),
             new GuideSlug("last-minute-cancellation-etiquette",
-                    LocalDate.of(2026, 10, 4), REVAMP_DATE),
+                    LocalDate.of(2026, 10, 4), REVAMP_DATE, "step4.webp"),
             new GuideSlug("golden-holidays-meetup-planning",
-                    LocalDate.of(2026, 12, 13), LocalDate.of(2026, 12, 13)),
+                    LocalDate.of(2026, 12, 13), LocalDate.of(2026, 12, 13), "step2-description.webp"),
             new GuideSlug("meetup-budget-and-noshow-rules",
-                    LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 20))
+                    LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 20), "step5.webp")
     );
 
     /**

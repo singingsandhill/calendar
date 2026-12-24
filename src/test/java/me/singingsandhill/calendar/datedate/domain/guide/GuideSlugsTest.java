@@ -95,4 +95,25 @@ class GuideSlugsTest {
         assertThat(GuideSlugs.redirectTarget("how-to-pick-a-date")).isEmpty();
         assertThat(GuideSlugs.redirectTarget("does-not-exist")).isEmpty();
     }
+
+    @Test
+    @DisplayName("모든 기사 imageFile 은 ko/en 정적 WebP 리소스가 실존하며 잘못된 파일명은 생성 단계에서 거부한다")
+    void imageFilesExistForBothLocales() {
+        for (GuideSlug g : GuideSlugs.ALL) {
+            assertThat(g.imageFile()).as(g.slug() + " imageFile").endsWith(".webp");
+            assertThat(new org.springframework.core.io.ClassPathResource("static/image/guide/ko/" + g.imageFile()).exists())
+                    .as(g.slug() + " ko screenshot exists: " + g.imageFile())
+                    .isTrue();
+            assertThat(new org.springframework.core.io.ClassPathResource("static/image/guide/en/" + g.imageFile()).exists())
+                    .as(g.slug() + " en screenshot exists: " + g.imageFile())
+                    .isTrue();
+        }
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                new GuideSlug("sample", LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 20), "og-image.jpg"))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                new GuideSlug("sample", LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 20), "../step4.webp"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

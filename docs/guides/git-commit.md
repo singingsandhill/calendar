@@ -38,7 +38,7 @@
 #   문서 5건(순서 무관, 코드 커밋 사이 어느 날 끼워 넣어도 무방): 258, 259, 260, 261, 262
 #   git-commit.md 변경분은 먼저 실행한 커밋에 들어간다.
 
-# Commit 254 — ⏳ TODO (구 257) feat(seo,datedate): 모임 데이터 합의 블록·평평한 요일 분포 한 문장 + 도구 3종 계산 예시·FAQ 보강·FAQPage — 255·256·257·237 보다 먼저 실행할 것
+# Commit 254 — ✅ DONE (구 257) feat(seo,datedate): 모임 데이터 합의 블록·평평한 요일 분포 한 문장 + 도구 3종 계산 예시·FAQ 보강·FAQPage — 255·256·257·237 보다 먼저 실행할 것
 # 배경: 2026-12-20 AdSense 재심사 전 개선(사용자 요청): /insights/trends 요일별 비율이 일~토 14~15% 로 정보가 없고, 유입 1위 도구 3종 본문이 가이드의 절반·FAQPage 없음.
 # 공유 파일 4건(trends.html·messages.properties·messages_en.properties = 256 소유, docs/adr/README.md = 257 소유)은 254 변경분만 담은 패치(기존 파일명 build/commit-257-shared.patch 유지)로 올린다.
 #   패치는 HEAD(232899c) 기준. 256·257·237 이 먼저 커밋되면 패치가 안 맞으니 254 를 가장 먼저 실행한다(재생성: python build/patchgen/c257.py).

@@ -426,6 +426,44 @@ class SeoServiceI18nTest {
         }
     }
 
+    @Test
+    @DisplayName("Guide Article JSON-LD — image 는 공용 og-image 대신 기사별 로케일 WebP 스크린샷을 쓰고 og:image 는 기본 카드를 유지한다")
+    void guideArticleSeo_articleJsonLdUsesPerGuideWebpImage() throws Exception {
+        for (Locale locale : new Locale[] { Locale.KOREAN, Locale.ENGLISH }) {
+            LocaleContextHolder.setLocale(locale);
+            String langDir = Locale.ENGLISH.equals(locale) ? "en" : "ko";
+            java.util.Set<String> distinctImages = new java.util.HashSet<>();
+
+            for (GuideSlug g : GuideSlugs.ALL) {
+                SeoMetadata seo = service.getGuideArticleSeo(g.slug());
+                assertThat(seo.ogImage())
+                        .as("[%s] %s og:image 는 기본 1200x630 카드 유지", locale, g.slug())
+                        .isEqualTo(BASE_URL + "/og-image.jpg");
+
+                JsonNode root = json.readTree(seo.jsonLd());
+                JsonNode article = null;
+                for (JsonNode node : root) {
+                    if ("Article".equals(node.path("@type").asText())) {
+                        article = node;
+                    }
+                }
+                assertThat(article).as(g.slug() + " 의 Article 노드").isNotNull();
+
+                String imageUrl = article.path("image").asText();
+                assertThat(imageUrl)
+                        .as("[%s] %s Article JSON-LD image", locale, g.slug())
+                        .startsWith(BASE_URL + "/image/guide/" + langDir + "/")
+                        .endsWith(".webp")
+                        .doesNotEndWith("/og-image.jpg");
+                distinctImages.add(imageUrl);
+            }
+
+            assertThat(distinctImages.size())
+                    .as("[%s] 기사별 Article JSON-LD image 가 단일 이미지로 중복되지 않아야 한다", locale)
+                    .isGreaterThanOrEqualTo(4);
+        }
+    }
+
     // ===== 모든 공개 페이지 JSON-LD 유효성 =====
 
     @Test

@@ -96,7 +96,7 @@ class GuidesLocaleRenderingTest {
 
         // 각 기사는 실제 DateDate WebP 스크린샷을 1장 이상 포함하고 서빙 가능해야 한다
         Matcher img = Pattern.compile("<img[^>]*class=\"guide-shot-img\"[^>]*src=\"([^\"]+)\"[^>]*>").matcher(html);
-        int shotCount = 0;
+        java.util.List<String> renderedShots = new java.util.ArrayList<>();
         while (img.find()) {
             String src = img.group(1);
             assertThat(src).contains("/image/guide/ko/step");
@@ -104,9 +104,26 @@ class GuidesLocaleRenderingTest {
                     .andExpect(status().isOk())
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
                             .content().contentType("image/webp"));
-            shotCount++;
+            renderedShots.add(src.replaceFirst("-[0-9a-f]{32}\\.webp$", ".webp"));
         }
-        assertThat(shotCount).as("%s ko 스크린샷 수", slug).isGreaterThanOrEqualTo(1);
+        assertThat(renderedShots).as("%s ko 스크린샷 수", slug).isNotEmpty();
+
+        // Article JSON-LD image 는 해당 기사 본문에 실제로 렌더되는 WebP 스크린샷을 가리키며 og:image 는 유지한다
+        Matcher jsonLdImage = Pattern.compile("\"image\":\\s*\"(https://datedate\\.site([^\"]+))\"").matcher(html);
+        assertThat(jsonLdImage.find()).as("%s Article JSON-LD image 존재", slug).isTrue();
+        assertThat(jsonLdImage.group(1))
+                .as("%s ko Article JSON-LD image", slug)
+                .startsWith("https://datedate.site/image/guide/ko/")
+                .endsWith(".webp");
+        String koImagePath = jsonLdImage.group(2);
+        assertThat(renderedShots)
+                .as("%s ko Article JSON-LD image 경로가 본문 스크린샷과 일치해야 한다", slug)
+                .contains(koImagePath);
+        mockMvc.perform(get(koImagePath))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .content().contentType("image/webp"));
+        assertThat(html).contains("<meta property=\"og:image\" content=\"https://datedate.site/og-image.jpg\">");
 
         String text = visibleText(html);
         assertThat(text.length())
@@ -140,6 +157,34 @@ class GuidesLocaleRenderingTest {
         assertThat(html).contains("<meta name=\"robots\" content=\"noindex, follow\">");
         assertThat(html).doesNotContain("hreflang=\"en\"");
         assertThat(html).doesNotContain("property=\"og:locale:alternate\"");
+
+        Matcher img = Pattern.compile("<img[^>]*class=\"guide-shot-img\"[^>]*src=\"([^\"]+)\"[^>]*>").matcher(html);
+        java.util.List<String> renderedShots = new java.util.ArrayList<>();
+        while (img.find()) {
+            String src = img.group(1);
+            assertThat(src).contains("/image/guide/en/step");
+            mockMvc.perform(get(src))
+                    .andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                            .content().contentType("image/webp"));
+            renderedShots.add(src.replaceFirst("-[0-9a-f]{32}\\.webp$", ".webp"));
+        }
+        assertThat(renderedShots).as("%s en 스크린샷 수", slug).isNotEmpty();
+
+        Matcher jsonLdImage = Pattern.compile("\"image\":\\s*\"(https://datedate\\.site([^\"]+))\"").matcher(html);
+        assertThat(jsonLdImage.find()).as("%s en Article JSON-LD image 존재", slug).isTrue();
+        assertThat(jsonLdImage.group(1))
+                .as("%s en Article JSON-LD image", slug)
+                .startsWith("https://datedate.site/image/guide/en/")
+                .endsWith(".webp");
+        String enImagePath = jsonLdImage.group(2);
+        assertThat(renderedShots)
+                .as("%s en Article JSON-LD image 경로가 본문 스크린샷과 일치해야 한다", slug)
+                .contains(enImagePath);
+        mockMvc.perform(get(enImagePath))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .content().contentType("image/webp"));
 
         String text = visibleText(html);
         int words = text.split("\\s+").length;
