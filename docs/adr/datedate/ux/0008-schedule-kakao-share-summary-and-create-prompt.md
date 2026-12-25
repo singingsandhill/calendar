@@ -19,7 +19,7 @@
 2. 카카오톡 공유 버튼(Kakao JS SDK 2.8.5, SRI 고정, 일정 화면에서만): 키(`KAKAO_JAVASCRIPT_KEY`)가 있고 SDK 초기화에 성공할 때만 노출. 터치 기기는 카카오 버튼이 먼저, PC 는 링크 복사가 먼저. GA `link_shared` share_method `kakao`.
 3. 응답 현황(참여자 2명 이상): `N명 중 M명 골랐어요`/`추가된 N명 모두 골랐어요` + 2명 이상 겹친 최다 날짜(최대 2개, 탭하면 그 칸으로 이동). 새 입력 칸 없이 기존 selections 로 계산.
 4. 결과 보내기: 터치 기기+SDK 는 카톡 텍스트 메시지, 그 외는 문장+링크를 클립보드로. share_method `kakao_result`/`clipboard_result`.
-5. 만들기 유도: 저장 성공 직후 일정마다 한 번, 이 기기에서 만든 일정이면 숨김. 헤더의 일정 만들기 모달을 연다. GA `create_cta_shown`/`create_cta_clicked`.
+5. 만들기 유도: 저장 성공 직후 일정마다 한 번, 이 기기에서 만든 일정이면 숨김. 헤더의 일정 만들기 모달을 연다. GA `create_cta_shown`/`create_cta_clicked`. — **이동 대상은 [0009](0009-post-vote-create-cta-to-home-start-form.md) 로 대체**(홈 시작 폼 + `schedule_created` `entry_point`).
 
 ## Consequences
 - 외부 스크립트가 일정 화면에 하나 늘어난다(키가 없으면 0). SRI 로 변조를 막고, 차단되면 기능 저하 없이 링크 복사만 남는다.

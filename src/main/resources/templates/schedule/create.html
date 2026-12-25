@@ -51,7 +51,8 @@
                 if (!res.ok) throw new Error('create failed: ' + res.status);
                 window.DDAnalytics?.markOwnedSchedule(ownerId);
                 window.dataLayer = window.dataLayer || [];
-                window.dataLayer.push({ event: 'schedule_created', owner_id: ownerId, year: year, month: month });
+                const entryPoint = window.DDAnalytics?.takeCreateEntryPoint();
+                window.dataLayer.push({ event: 'schedule_created', owner_id: ownerId, year: year, month: month, entry_point: entryPoint || undefined });
                 const target = '/' + encodeURIComponent(ownerId) + '/' + year + '/' + month;
                 window.location.href = window.localeUrl ? window.localeUrl(target) : target;
             } catch (e) {

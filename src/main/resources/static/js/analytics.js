@@ -5,6 +5,8 @@
 
 (function (global) {
     var OWNED_SCHEDULES_KEY = 'dd_owned_schedules';
+    // 어디서 시작한 생성인지 — 같은 탭 안에서 페이지를 넘어 schedule_created 까지 들고 간다 (한 번 쓰면 지움)
+    var CREATE_ENTRY_POINT_KEY = 'dd_create_entry_point';
 
     async function sha256Hex(input) {
         if (!input || !global.crypto || !global.crypto.subtle) return null;
@@ -43,9 +45,27 @@
         }
     }
 
+    function setCreateEntryPoint(entryPoint) {
+        try {
+            sessionStorage.setItem(CREATE_ENTRY_POINT_KEY, entryPoint);
+        } catch (_) { /* sessionStorage 비활성 → 표시 없이 생성 */ }
+    }
+
+    function takeCreateEntryPoint() {
+        try {
+            var value = sessionStorage.getItem(CREATE_ENTRY_POINT_KEY);
+            sessionStorage.removeItem(CREATE_ENTRY_POINT_KEY);
+            return value;
+        } catch (_) {
+            return null;
+        }
+    }
+
     global.DDAnalytics = {
         sha256Hex: sha256Hex,
         markOwnedSchedule: markOwnedSchedule,
-        isOwnedSchedule: isOwnedSchedule
+        isOwnedSchedule: isOwnedSchedule,
+        setCreateEntryPoint: setCreateEntryPoint,
+        takeCreateEntryPoint: takeCreateEntryPoint
     };
 })(typeof window !== 'undefined' ? window : globalThis);

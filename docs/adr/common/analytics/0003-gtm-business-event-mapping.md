@@ -25,6 +25,7 @@
 - 구성은 `docs/data-analysis/gtm/business-events-import.json` 으로 버전 관리하고 GTM "컨테이너 가져오기 → 병합(충돌 시 이름 변경)" 으로 반영한다. 이벤트·매개변수를 추가하면 이 파일과 정규식을 같이 고친다.
 - GA4 맞춤 정의는 분석에 쓰는 것만: 측정기준 7(schedule_id, target, action, share_method, is_owner, category, owner_id_hash), 측정항목 3(days_count, participant_count, participant_count_after).
   **owner_id 원문은 등록하지 않는다** — 이벤트 매개변수로는 BigQuery 에 남는다(이미 page_location 에 있는 값).
+- 후속 추가(2026-12-20): 이벤트 `create_cta_shown`·`create_cta_clicked`(정규식 15개), 매개변수·측정기준 `entry_point`(DLV 22) — [datedate/ux/0009](../../datedate/ux/0009-post-vote-create-cta-to-home-start-form.md).
 
 ## Rationale — 왜 이 선택인가
 

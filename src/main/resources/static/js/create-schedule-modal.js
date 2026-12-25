@@ -73,7 +73,8 @@
             await api.createSchedule(ownerId, year, month);
             window.DDAnalytics?.markOwnedSchedule(ownerId);
             window.dataLayer = window.dataLayer || [];
-            window.dataLayer.push({ event: 'schedule_created', owner_id: ownerId, year, month });
+            const entryPoint = window.DDAnalytics?.takeCreateEntryPoint();
+            window.dataLayer.push({ event: 'schedule_created', owner_id: ownerId, year, month, entry_point: entryPoint || undefined });
             const target = `/${ownerId}/${year}/${month}`;
             window.location.href = window.localeUrl ? window.localeUrl(target) : target;
         } catch (error) {

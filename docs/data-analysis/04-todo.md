@@ -73,6 +73,21 @@ P0 (즉시) → P1 (단기, 1~2주) → P2 (중기, 1~2개월) → P3 (장기). 
 
 **검증**: 등록 24~48시간 후 Explorations 에서 측정기준 사용 가능.
 
+### P0-4. 투표 후 만들기 카드 귀속 (entry_point) — 🟡 일부 완료
+
+> 2026-12-20: 운영 GTM 정규식에 `create_cta_shown`·`create_cta_clicked` 를 추가해 버전 5 로 게시했다(기존 13종 → 15종).
+> 코드는 Commit 255 대기 — 카드를 홈 시작 폼으로 보내고 `schedule_created` 에 `entry_point=post_vote_cta` 를 싣는다
+> ([ADR datedate/ux/0009](../adr/datedate/ux/0009-post-vote-create-cta-to-home-start-form.md)). `gtm/business-events-import.json` 은 이미 동기화.
+
+**왜**: 카드 노출·클릭만으로는 클릭이 실제 일정 생성으로 이어졌는지 알 수 없다(ADR datedate/ux/0008 의 "CTA 클릭→생성" 측정).
+
+**작업** (Commit 255 배포 뒤):
+1. GTM 작업공간: 데이터 영역 변수 `DLV - entry_point`(이름 `entry_point`, 버전 2) 생성 → 태그 `GA4 - Business Events` 이벤트 매개변수에 `entry_point` = `{{DLV - entry_point}}` 추가 → 게시.
+   또는 `gtm/business-events-import.json` 을 병합(충돌 시 이름 변경) 가져오기.
+2. GA4 관리 > 맞춤 정의 > 맞춤 측정기준: 이름 `Entry Point`, 매개변수 `entry_point`, 범위 이벤트.
+
+**검증**: DebugView 에서 카드 클릭 → 홈 → 생성 흐름의 `schedule_created` 에 `entry_point=post_vote_cta`. 등록 24~48시간 뒤 탐색 보고서에서 측정기준 사용 가능(소급 없음).
+
 ### P0-3. troubleshooting 문서 정정 — ✅ 완료
 
 **왜**: `G-ERBDZ6V6VN` 을 stale GA4 측정 ID 로 본 오진을 바로잡아야 했음.

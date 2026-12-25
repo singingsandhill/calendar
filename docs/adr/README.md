@@ -151,7 +151,9 @@
 | 2026-11-27 | datedate/domain | [0015 날짜 계산기 2025~2027 한국 관공서 공휴일 SSOT · D-Day · SERP](datedate/domain/0015-korean-public-holidays-date-diff-ssot.md) | GSC 90일 `/tools/date-diff` 1,353노출 0클릭 — 평일 46일 공휴일 SSOT(`stock` KRX 휴장과 분리)·D-Day 배지·프리셋·SERP 제목 강화 |
 | 2026-11-27 | datedate/ux | [0007 활용 사례 읽기 전용 예시 달력 + 도구→콘텐츠 맥락 링크](datedate/ux/0007-use-case-sample-calendar-and-tool-context-links.md) | GA4 90일 도구 화면 82.9% 체류·활용 사례 텍스트 단일화 — 서버 렌더 읽기 전용 예시 달력(DB/쓰기 0건) 및 하단 맥락 링크 연결 |
 | 2026-12-19 | datedate/ux | [0008 일정 화면 카톡 공유·응답 현황·결과 보내기·만들기 유도](datedate/ux/0008-schedule-kakao-share-summary-and-create-prompt.md) | 일정당 참여자 2.8명 — 카톡 공유 버튼(SDK·SRI, 키 없으면 복사만) + OG 브랜드·설명 + 응답 현황 한 줄 + 저장 직후 만들기 유도 |
+| 2026-12-20 | datedate/ux | [0009 투표 후 만들기 카드 → 홈 시작 폼 + entry_point](datedate/ux/0009-post-vote-create-cta-to-home-start-form.md) | 카드가 연 모달이 주최자 ID 로 일정을 만들고 CTA 클릭→생성 귀속 수단 없음 — 홈 시작 폼으로 보내고 schedule_created 에 entry_point |
 | 2026-12-20 | datedate/domain | [0016 모임 데이터 — 합의 블록 추가·평평한 요일 분포는 한 문장](datedate/domain/0016-meetup-report-consensus-and-flat-weekday.md) | 라이브 요일 비율 일~토 14~15% — 막대에 정보 없음, 일정 단위 '모두 되는 날' 비율로 보강 |
+| 2026-12-24 | datedate/domain | [0017 참여자 이름 수정·삭제와 투표 항목 삭제 — 편집 모드·이름 기반 표 동기화](datedate/domain/0017-edit-mode-rename-delete.md) | 오타·잘못 만든 항목을 화면에서 못 고침 — 평소엔 "편집" 글자만, 이름 변경·참여자 삭제 시 표도 함께 처리 |
 | 2026-12-20 | common/seo | [0023 도구 3종 계산 예시·FAQ 보강·FAQPage](common/seo/0023-tool-worked-examples-and-faqpage.md) | 유입 1위 도구 페이지 본문이 가이드의 절반·FAQPage 없음 — 고정값 예시(버튼으로 계산기 입력)·FAQ 2문항씩·화면 키 공유 FAQPage |
 | 2026-11-30 | common/analytics | [0001 GA4 BigQuery export 샌드박스 유지 — 59일 만료 + 주간 요약 마트](common/analytics/0001-ga4-bigquery-sandbox-pipeline.md) | 무료 체험 종료 후 08-08 부터 GA4 적재 1,554건 `billingNotEnabled` 실패(샌드박스 60일 미만 만료 요구) — 무료 플랜 유지 조건에서 복구 |
 | 2026-11-30 | common/analytics | [0002 도메인 DB 집계 스냅샷만 REST 로 직접 적재](common/analytics/0002-domain-snapshot-export-without-pii.md) | GCS 경로는 결제 필요·원본 미러링은 이름·자유 텍스트 유출 — 일정 단위 숫자만, java-jwt 서명 토큰으로 새 의존성 없이 |
@@ -167,6 +169,9 @@
 | 2026-12-13 | stock/algorithm | [0012 눌림 기준 고점은 장중 최고가(거래소 당일고가)를 따라간다](stock/algorithm/0012-pullback-high-tracks-intraday-high.md) | PAPER 실측 22건(승률 13.6%, TP 0건) — 기준 고점이 09:20 첫 틱 가격으로 고정돼 당일고가 대비 5~11% 밀린 종목을 1.5% 눌림으로 오인 |
 | 2026-12-13 | stock/observability | [0004 포지션 보유 중 가격 경로(MFE/MAE) 기록](stock/observability/0004-position-price-excursion.md) | 손절·익절 폭 재보정 데이터원 부재 — 캔들 미저장, 손절 17건 중 7건이 10분 내 |
 | 2026-12-13 | stock/algorithm | [0013 눌림 지속시간을 진입 필수 조건으로](stock/algorithm/0013-pullback-duration-required.md) | 통과 253건 중 64% 가 3분 미만 눌림 — PAPER 해당 12건 0승 12패 |
+| 2026-12-24 | stock/algorithm | [0014 반등 확인 0.2%→0.5% + 초저가(500원 미만) 배제](stock/algorithm/0014-bounce-confirmation-and-min-price.md) | 12/14~24 PAPER 32건 — 손절 16건 중 14건 MFE < +0.5%(진입 직후 하락), 107원 ETF 1틱=0.9% |
+| 2026-12-24 | stock/algorithm | [0015 일일 손절 한도 + ETF·ETN 거래세 면제 반영](stock/algorithm/0015-daily-stop-limit-and-etf-tax-exemption.md) | 손절이 특정일에 몰림(12/17·12/24 SSS 동시 진입) + ETF 매도에 주식 거래세 0.2% 를 매기던 비용 모델 |
+| 2026-12-25 | stock/observability | [0005 분봉 수집(장부 방식 중복 방지)·판정 로직 순수 함수 분리·분봉 리플레이](stock/observability/0005-minute-bar-collection-and-replay.md) | PAPER 54건 누적 적자 — 새 진입·출구 규칙을 실거래 전에 비교할 가격 경로 부재(STOCK_CANDLES 0건), KIS 과거 1분봉 1년 백필 가능 |
 
 ---
 
@@ -178,9 +183,9 @@
 - [common/security/](common/security/) — 8 ADRs
 - [common/infrastructure/](common/infrastructure/) — 5 ADRs
 - [common/analytics/](common/analytics/) — 3 ADRs
-- [datedate/domain/](datedate/domain/) — 16 ADRs
+- [datedate/domain/](datedate/domain/) — 17 ADRs
 - [datedate/frontend/](datedate/frontend/) — 4 ADRs
-- [datedate/ux/](datedate/ux/) — 8 ADRs
+- [datedate/ux/](datedate/ux/) — 9 ADRs
 - [runner/](runner/) — 2 ADRs
 - [trading/strategy/](trading/strategy/) — 11 ADRs
 - [trading/modes/](trading/modes/) — 3 ADRs
@@ -190,7 +195,7 @@
 - [stock/algorithm/](stock/algorithm/) — 11 ADRs
 - [stock/infrastructure/](stock/infrastructure/) — 9 ADRs
 - [stock/modes/](stock/modes/) — 5 ADRs
-- [stock/observability/](stock/observability/) — 3 ADRs
+- [stock/observability/](stock/observability/) — 5 ADRs
 
 ---
 
