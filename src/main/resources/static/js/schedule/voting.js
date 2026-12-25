@@ -144,8 +144,9 @@ function addMenuToList(menu) {
 
     const item = document.createElement('div');
     item.className = 'location-item';
-    const urlLink = menu.url
-        ? `<a href="${escapeHtml(menu.url)}" target="_blank" rel="noopener noreferrer" class="menu-link">🔗</a>`
+    const safeUrl = menu.url && /^https?:\/\/[^\s/][^\s]*$/i.test(menu.url.trim()) ? menu.url.trim() : null;
+    const urlLink = safeUrl
+        ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="nofollow ugc noopener noreferrer" class="menu-link">🔗</a>`
         : '';
     item.innerHTML = `
         <div class="location-info">

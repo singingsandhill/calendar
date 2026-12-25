@@ -154,8 +154,28 @@ class HomeControllerTest {
         assertThat(html)
                 .doesNotContain("japan-trip-2025")
                 .doesNotContain("my-team-2025")
-                .contains("japan-trip-2026")
-                .contains("my-team-2026");
+                .contains("japan-trip-2026");
+    }
+
+    @Test
+    @DisplayName("홈 FAQ 는 핵심 3문항만 요약 노출하고 전체 /faq 로 연결해 내부 중복을 줄인다")
+    void homeFaqShowsTopThreeAndLinksToFaqPage() throws Exception {
+        String html = mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        int faqStart = html.indexOf("class=\"faq-section\"");
+        assertThat(faqStart).as("홈에 faq-section 이 있어야 한다").isPositive();
+        String faqSection = html.substring(faqStart, html.indexOf("</section>", faqStart));
+
+        assertThat(faqSection)
+                .contains("id=\"faq-answer-1\"")
+                .contains("id=\"faq-answer-2\"")
+                .contains("id=\"faq-answer-3\"")
+                .doesNotContain("id=\"faq-answer-4\"")
+                .doesNotContain("id=\"faq-answer-5\"")
+                .doesNotContain("id=\"faq-answer-6\"")
+                .contains("href=\"/faq\"");
     }
 
     @Test

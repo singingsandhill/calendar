@@ -49,9 +49,9 @@
             }
         });
 
-        // Close menu on window resize (above tablet breakpoint)
+        // Close menu on window resize (above tablet drawer breakpoint)
         window.addEventListener('resize', function() {
-            if (window.innerWidth > 768 && navMenu.classList.contains('open')) {
+            if (window.innerWidth > 1024 && navMenu.classList.contains('open')) {
                 closeMenu();
             }
         });

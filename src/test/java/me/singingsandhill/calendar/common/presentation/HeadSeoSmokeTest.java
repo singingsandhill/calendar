@@ -218,6 +218,24 @@ class HeadSeoSmokeTest {
     }
 
     @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("활성 언어 토글은 자기 링크(?lang=ko/?lang=en)를 내지 않아 불필요한 ?lang=ko 중복 크롤·색인을 차단한다")
+    void activeLanguageToggleOmitsSelfQueryLink() throws Exception {
+        for (String path : java.util.List.of("/", "/tools/korean-holidays", "/guides/how-to-pick-a-date")) {
+            String ko = mockMvc.perform(get(path)).andReturn().getResponse().getContentAsString();
+            assertThat(ko).as("KO %s must not emit redundant ?lang=ko link", path)
+                    .doesNotContain("href=\"?lang=ko\"")
+                    .contains("href=\"?lang=en\"")
+                    .contains("aria-current=\"true\"");
+
+            String en = mockMvc.perform(get(path).param("lang", "en")).andReturn().getResponse().getContentAsString();
+            assertThat(en).as("EN %s emits ?lang=ko switch link and omits self ?lang=en", path)
+                    .contains("href=\"?lang=ko\"")
+                    .doesNotContain("href=\"?lang=en\"")
+                    .contains("aria-current=\"true\"");
+        }
+    }
+
+    @org.junit.jupiter.api.Test
     @org.junit.jupiter.api.DisplayName("모든 공개 콘텐츠·정책·도구·허브 페이지는 공통 breadcrumb 와 main-content 랜드마크를 일관되게 렌더한다")
     void allPublicSubPagesShareBreadcrumbAndMainContentLandmark() throws Exception {
         for (String path : java.util.List.of(

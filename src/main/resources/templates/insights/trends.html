@@ -98,13 +98,13 @@
                                       th:text="${iter.index + 1}">1</span>
                             </td>
                             <td class="name-col">
-                                <a th:if="${menu.url != null and !menu.url.isEmpty()}"
-                                   th:href="${menu.url}"
+                                <a th:if="${menu.safeUrl() != null}"
+                                   th:href="${menu.safeUrl()}"
                                    th:text="${menu.name}"
                                    target="_blank"
-                                   rel="noopener noreferrer"
+                                   rel="nofollow ugc noopener noreferrer"
                                    class="menu-link">메뉴명</a>
-                                <span th:if="${menu.url == null or menu.url.isEmpty()}"
+                                <span th:if="${menu.safeUrl() == null}"
                                       th:text="${menu.name}">메뉴명</span>
                             </td>
                             <td class="votes-col">

@@ -119,26 +119,11 @@ h1, h2, h3 {
     100% { transform: scale(1); }
 }
 
-/* Animation utility classes */
-.fade-in-up {
-    opacity: 0;
-    animation: fadeInUp var(--duration-normal) var(--ease-smooth) forwards;
-}
-
-.fade-in-up[style*="--delay"] {
-    animation-delay: var(--delay);
-}
-
+/* Animation utility classes — 초기 렌더 가시성·LCP·크롤러 스냅샷 보호를 위해 opacity: 0 숨김 미사용 */
+.fade-in-up,
 .animate-on-scroll {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity var(--duration-normal) var(--ease-smooth),
-                transform var(--duration-normal) var(--ease-smooth);
-}
-
-.animate-on-scroll.animate-in {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
 }
 
 /* Reduce motion for accessibility */
@@ -230,6 +215,7 @@ a:focus-visible {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 1.5rem;
     padding: 1rem 2rem;
 }
 
@@ -239,13 +225,15 @@ a:focus-visible {
     font-weight: 600;
     color: var(--primary-color);
     text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
     z-index: 1001;
 }
 
 /* Navigation Menu */
 .nav-menu {
     display: flex;
-    gap: 2rem;
+    gap: 1.75rem;
     align-items: center;
 }
 
@@ -255,6 +243,8 @@ a:focus-visible {
     text-decoration: none;
     font-family: var(--font-sans);
     font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
     padding: 0.5rem 0;
     transition: color var(--duration-fast);
 }
@@ -1683,8 +1673,15 @@ a:focus-visible {
 }
 
 /* Responsive */
-@media (max-width: 768px) {
-    /* Navigation - Mobile */
+@media (max-width: 1140px) {
+    .nav-menu {
+        gap: 1.25rem;
+    }
+}
+
+/* Navigation drawer — 메뉴 6개·카카오 버튼·언어 토글이 한 줄에 여유 있게 들어가도록 1024px 이하에서 햄버거 전환 */
+@media (max-width: 1024px) {
+    /* Navigation - Mobile / Tablet */
     .navbar-toggle {
         display: flex;
     }
@@ -1767,7 +1764,9 @@ a:focus-visible {
         text-align: left;
         width: 100%;
     }
+}
 
+@media (max-width: 768px) {
     .hero h1 {
         font-size: 2rem;
     }
@@ -4280,7 +4279,9 @@ a:focus-visible {
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    margin-left: 1rem;
+    margin-left: 0.5rem;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .lang-btn {
@@ -4308,7 +4309,7 @@ a:focus-visible {
     user-select: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .lang-toggle {
         margin-left: 0;
         margin-top: 1rem;
@@ -4800,6 +4801,8 @@ a:focus-visible {
     font-weight: 600;
     text-decoration: none;
     font-family: var(--font-sans);
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .btn-kakao:hover { filter: brightness(0.96); }
@@ -4821,10 +4824,10 @@ a:focus-visible {
     font-size: 1rem;
 }
 
-/* 모바일 빠른 접근 버튼 — 햄버거 밖 상시 노출 (데스크톱 숨김) */
+/* 모바일·태블릿 빠른 접근 버튼 — 햄버거 밖 상시 노출 (데스크톱 숨김) */
 .nav-kakao-quick { display: none; }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .nav-kakao-quick {
         display: inline-flex;
         align-items: center;
