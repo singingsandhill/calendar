@@ -451,6 +451,114 @@ public class KisRestClient {
     }
 
     /**
+     * 주식일별분봉조회 (FHKST03010230) — 과거 날짜의 1분봉, 호출당 최대 120건, KIS 보관 최대 1년
+     * (ADR stock/observability/0005). {@code hhmmss} 시각부터 거꾸로 120분을 준다.
+     *
+     * 과거 데이터 포함 여부는 N — 요청한 날짜만 받는다(전일 분봉 혼입 방지). 실패(rt_cd≠0·네트워크)는 null,
+     * 성공했는데 행이 없으면 빈 리스트 — 호출측이 FAILED 와 NO_DATA 를 구분한다.
+     */
+    public List<KisMinuteBar> getMinuteBarsOfDay(String stockCode, LocalDate date, String hhmmss) {
+        if (!authService.isConfigured()) {
+            return null;
+        }
+        String yyyymmdd = date.format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
+        Map<String, String> headers = authService.buildAuthHeaders("FHKST03010230");
+
+        Map<String, Object> response = executeGetWithRetry("getMinuteBarsOfDay(" + stockCode + "," + yyyymmdd + "," + hhmmss + ")",
+            client -> client.get()
+                .uri(uriBuilder -> uriBuilder
+                    .path("/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice")
+                    .queryParam("FID_COND_MRKT_DIV_CODE", "J")
+                    .queryParam("FID_INPUT_ISCD", stockCode)
+                    .queryParam("FID_INPUT_HOUR_1", hhmmss)
+                    .queryParam("FID_INPUT_DATE_1", yyyymmdd)
+                    .queryParam("FID_PW_DATA_INCU_YN", "N")
+                    .queryParam("FID_FAKE_TICK_INCU_YN", "")
+                    .build())
+                .headers(h -> headers.forEach(h::set))
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {}));
+
+        if (response == null || !"0".equals(response.get("rt_cd"))) {
+            log.warn("[{}] 일별분봉 조회 실패 date={} hour={} rt_cd={} msg={}", stockCode, yyyymmdd, hhmmss,
+                response != null ? response.get("rt_cd") : "null", response != null ? response.get("msg1") : "");
+            return null;
+        }
+        if (!(response.get("output2") instanceof List<?> rows)) {
+            return Collections.emptyList();
+        }
+        List<KisMinuteBar> bars = new java.util.ArrayList<>(rows.size());
+        for (Object row : rows) {
+            if (!(row instanceof Map<?, ?> m)) {
+                continue;
+            }
+            String d = asString(m.get("stck_bsop_date"));
+            String t = asString(m.get("stck_cntg_hour"));
+            if (d == null || t == null || d.isBlank() || t.isBlank()) {
+                continue;
+            }
+            bars.add(new KisMinuteBar(d.trim(), t.trim(),
+                parseInteger(m.get("stck_oprc")),
+                parseInteger(m.get("stck_hgpr")),
+                parseInteger(m.get("stck_lwpr")),
+                parseInteger(m.get("stck_prpr")),
+                parseLong(m.get("cntg_vol"))));
+        }
+        return bars;
+    }
+
+    /**
+     * 국내주식기간별시세 일봉 (FHKST03010100) — 기간 지정, 호출당 최대 100건 (ADR stock/observability/0005).
+     *
+     * 백필·유니버스 기록의 시가 갭 계산용: 종목당 한 번으로 여러 날짜의 시가/전일 종가를 얻는다.
+     * {@link #getDailyPrices} (FHKST01010400) 는 최근 30일만 준다. 결과는 날짜 오름차순. 실패는 null.
+     */
+    public List<KisDailyPriceResponse> getDailyChart(String stockCode, LocalDate from, LocalDate to) {
+        if (!authService.isConfigured()) {
+            return null;
+        }
+        java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.BASIC_ISO_DATE;
+        Map<String, String> headers = authService.buildAuthHeaders("FHKST03010100");
+
+        Map<String, Object> response = executeGetWithRetry("getDailyChart(" + stockCode + ")",
+            client -> client.get()
+                .uri(uriBuilder -> uriBuilder
+                    .path("/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice")
+                    .queryParam("FID_COND_MRKT_DIV_CODE", "J")
+                    .queryParam("FID_INPUT_ISCD", stockCode)
+                    .queryParam("FID_INPUT_DATE_1", from.format(f))
+                    .queryParam("FID_INPUT_DATE_2", to.format(f))
+                    .queryParam("FID_PERIOD_DIV_CODE", "D")
+                    .queryParam("FID_ORG_ADJ_PRC", "0")
+                    .build())
+                .headers(h -> headers.forEach(h::set))
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {}));
+
+        if (response == null || !"0".equals(response.get("rt_cd"))) {
+            log.warn("[{}] 기간별 일봉 조회 실패 rt_cd={} msg={}", stockCode,
+                response != null ? response.get("rt_cd") : "null", response != null ? response.get("msg1") : "");
+            return null;
+        }
+        if (!(response.get("output2") instanceof List<?> rows)) {
+            return Collections.emptyList();
+        }
+        List<KisDailyPriceResponse> days = new java.util.ArrayList<>(rows.size());
+        for (Object row : rows) {
+            if (row instanceof Map<?, ?> m) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> mm = (Map<String, Object>) m;
+                String d = asString(mm.get("stck_bsop_date"));
+                if (d != null && !d.isBlank()) {
+                    days.add(mapToDailyPriceResponse(mm));
+                }
+            }
+        }
+        days.sort(java.util.Comparator.comparing(KisDailyPriceResponse::tradingDate));
+        return days;
+    }
+
+    /**
      * 거래량 순위 상위 종목코드 조회 (국내주식 순위분석 &gt; 거래량순위, FHPST01710000).
      *
      * Gap &amp; Pullback 유니버스의 동적 소스. 거래일 1회(스크리닝 09:20) 호출되어 스냅샷 캐시되며,

@@ -206,7 +206,12 @@ trading:
     mode: ${TRADING_BOT_MODE:PAPER}
     # 재시작 후 자동 시작 (ADR stock/modes/0005) — 기본 false. 오픈 포지션이 있으면 보호 전용 복구가 우선한다.
     auto-start: ${TRADING_BOT_AUTO_START:false}
-    market: KRW-ADA
+    # BTC 전환 (ADR trading/strategy/0012) — ADA 는 호가 1원이 0.56% 라 왕복 비용이 BTC 의 약 5배
+    market: ${TRADING_BOT_MARKET:KRW-BTC}
+    # DAILY_TREND: 일봉 추세(trading.trend) / MINUTE_SIGNAL: 기존 1분봉 8지표 신호 (아래 thresholds·risk 의 손절·익절은 이쪽 전용)
+    strategy: ${TRADING_BOT_STRATEGY:DAILY_TREND}
+    # PAPER 체결가를 현재가보다 불리하게 잡는 비율 — BTC 반 스프레드 약 0.02% + 여유. 비우면 risk.slippage-buffer(0.5%)
+    paper-slippage: 0.0005
     max-positions: 2
     order-ratio: 0.25
     signal-cooldown-minutes: 30    # [P2-9] 10→30: 1분봉 과회전·수수료 churn 억제 (감사 권장 ≥60, PAPER 백테스트로 조정)
@@ -249,8 +254,8 @@ trading:
     take-profit: 0.03     # [P1-2] +15%→+3%: 1분봉 알트 인트라데이에서 실현 가능한 익절
     trailing-stop: 0.008  # [P1-2] -3%→-0.8%: 트레일링을 주 승자 출구로 (손익분기 floor 유지)
     trailing-activation: 0.015 # [P1-2] +10%→+1.5%: 의미있는 이익에서 트레일링 활성
-    # [P1-9] 수수료율. Bithumb maker=taker=0.25%(limit 로는 못 줄임). 0.04% 쿠폰 보유 시 0.0004 로 설정.
-    taker-fee-rate: 0.0025
+    # [P1-9] 수수료율. Bithumb maker=taker=0.25%(limit 로는 못 줄임). 0.04% 쿠폰 적용 중 — 쿠폰이 끝나면 0.0025 로 되돌린다.
+    taker-fee-rate: ${TRADING_TAKER_FEE_RATE:0.0004}
     # [P1-8] 매도 게이트 순수 net 마진. 왕복 수수료/슬리피지는 PnL 계산에서 이미 차감(이중계상 제거).
     # 쿠폰(taker-fee-rate 0.0004) 적용 시 더 낮춰도 됨.
     min-profit-threshold: 0.001
@@ -267,6 +272,14 @@ trading:
     atr-period: 14
     atr-multiplier: 2.0
     atr-bar-minutes: 15
+  # 일봉 추세 전략 (ADR trading/strategy/0012) — 이동평균마다 자금 한 몫. 전날 종가가 MA +1% 위면 매수, -1% 아래면 매도.
+  trend:
+    ma-days: 20,30,40,50,60
+    hysteresis-pct: 0.01
+    min-days: 1
+    max-exposure: 0.8            # 모든 몫이 보유일 때 총자본 대비 BTC 비중
+    # LIVE 여도 이 값이 true 가 아니면 추세 매수를 하지 않는다. PAPER 8주 검증 후에만 켠다.
+    live-approved: ${TRADING_TREND_LIVE_APPROVED:false}
   rebalancing:
     # 기본 OFF (ADR trading/risk/0007) — 수익 원천은 신호 매수→신호 매도뿐이고, 6/5 포지션화 뒤 리밸런싱은 손절 루프가
     # 됐다(10/11~10/20 진입 17건 -4,407원). 엔진은 비교 대상으로 남긴다. 재활성화는 2년 일봉 리플레이(작업 6-C)가
@@ -334,6 +347,8 @@ stock:
     max-watchlist-size: 10
     floor-gap-percent: 0.5
     floor-trade-strength: 95
+    # 1틱이 주가의 0.2%를 넘는 초저가 배제 (ADR stock/algorithm/0014). 0 이면 비활성.
+    min-price: ${STOCK_SCREENING_MIN_PRICE:500}
   scoring:
     enabled: true
     gap-weight: 30
@@ -352,7 +367,8 @@ stock:
     # 최소수익)를 못 넘어 손절·본전만 가능 — 게이트를 넘을 수 있는 깊이부터 진입 (ADR algorithm/0009).
     pullback-min-percent: 1.5
     pullback-max-percent: 5.0
-    bounce-threshold-percent: 0.2
+    # 0.2% 는 틱 노이즈와 구분 안 됨 — 12/14~24 손절 16건 중 14건이 진입 후 +0.5%도 못 감 (ADR stock/algorithm/0014)
+    bounce-threshold-percent: ${STOCK_ENTRY_BOUNCE_THRESHOLD_PERCENT:0.5}
     min-pullback-minutes: 3
     max-pullback-minutes: 15
     entry-min-strength: 100
@@ -383,6 +399,8 @@ stock:
     # 3.8% 트레일은 진입가 +4.4% 위에서만 본전보다 위로 올라가 러너 기여가 0 에 수렴 —
     # +2.5% 부터 이익을 잠그도록 축소 (ADR algorithm/0009).
     trailing-stop-percent: 2.0
+    # 당일 손절 N건 후 신규 진입 중단, 0 = 비활성 (ADR stock/algorithm/0015)
+    max-daily-stop-losses: ${STOCK_RISK_MAX_DAILY_STOP_LOSSES:1}
     position-size-ratio: 0.1
     time-decay-enabled: true
     min-profit-threshold-late: 0.001

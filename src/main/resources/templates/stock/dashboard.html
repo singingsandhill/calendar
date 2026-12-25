@@ -199,7 +199,7 @@
                             th:text="${pos.averageExitPrice != null} ? ${#numbers.formatInteger(pos.averageExitPrice, 0, 'COMMA')} : '-'">76,500</td>
                         <td class="num"
                             th:classappend="${pos.realizedPnl.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'pnl-positive' : 'pnl-negative'"
-                            th:text="${pos.realizedPnl.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? '+₩' + #numbers.formatInteger(pos.realizedPnl, 0, 'COMMA') : '-₩' + #numbers.formatInteger(pos.realizedPnl.abs(), 0, 'COMMA')">+₩100,000</td>
+                            th:text="${pos.realizedPnl.compareTo(T(java.math.BigDecimal).ZERO) >= 0 ? '+₩' + #numbers.formatInteger(pos.realizedPnl, 0, 'COMMA') : '-₩' + #numbers.formatInteger(pos.realizedPnl.abs(), 0, 'COMMA')}">+₩100,000</td>
                         <td>
                             <span class="state-badge"
                                   th:classappend="${pos.closeReason != null && (pos.closeReason.name() == 'TP1' or pos.closeReason.name() == 'TP2' or pos.closeReason.name() == 'TP3')} ? 'state-entered' : (${pos.closeReason != null && pos.closeReason.name() == 'STOP_LOSS'} ? 'state-filtered_out' : 'state-exited')"

@@ -46,9 +46,9 @@ class PullbackEntryValidationTest {
         return stock;
     }
 
-    /** 반등 +0.2% 충족(99800→100000), 체결강도 PASS, 호가 불균형 FAIL(orderbook null). */
+    /** 반등 +0.5% 충족(99800→100300), 체결강도 PASS, 호가 불균형 FAIL(orderbook null). */
     private void stubBounceTick() {
-        when(kisApiClient.getQuote("005930")).thenReturn(quoteAt(new BigDecimal("100000")));
+        when(kisApiClient.getQuote("005930")).thenReturn(quoteAt(new BigDecimal("100300")));
         when(kisApiClient.getTradeStrength("005930")).thenReturn(new BigDecimal("120"));
         when(kisApiClient.getOrderbook("005930")).thenReturn(null);
     }

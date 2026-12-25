@@ -160,7 +160,24 @@ public class StockMailService {
             sb.append("</table>");
         }
 
-        if (!r.pnlByStock().isEmpty()) {
+        if (r.positionLines() != null && !r.positionLines().isEmpty()) {
+            // 포지션별 MFE/MAE — 손절 건의 MFE 가 거의 0 이면 진입 신호, 크면 출구 문제 (docs/stock/todo.md P1-1)
+            sb.append("<h3>포지션별 (MFE=보유 중 최고, MAE=보유 중 최저, 진입가 대비 %)</h3>");
+            sb.append("<table border='1' cellpadding='4' style='border-collapse:collapse;'>");
+            sb.append("<tr><th>종목</th><th>청산 사유</th><th>실현손익</th><th>손익률</th><th>MFE</th><th>MAE</th>"
+                + "<th>보유(분)</th><th>진입 통과 조건</th></tr>");
+            for (DailyPerformanceReportService.PositionLine l : r.positionLines()) {
+                sb.append("<tr><td>").append(l.stockCode())
+                    .append("</td><td>").append(l.closeReason() != null ? l.closeReason() : "-")
+                    .append("</td><td>").append(formatWon(l.realizedPnl())).append("원")
+                    .append("</td><td>").append(formatPct(l.realizedPnlPercent()))
+                    .append("</td><td>").append(formatPct(l.mfePercent()))
+                    .append("</td><td>").append(formatPct(l.maePercent()))
+                    .append("</td><td>").append(l.holdMinutes() != null ? l.holdMinutes() : "-")
+                    .append("</td><td>").append(l.entryConditions()).append("</td></tr>");
+            }
+            sb.append("</table>");
+        } else if (!r.pnlByStock().isEmpty()) {
             sb.append("<h3>종목별 실현손익</h3><ul>");
             r.pnlByStock().forEach((code, pnl) ->
                 sb.append("<li>").append(code).append(": ").append(formatWon(pnl)).append("원</li>"));
@@ -180,6 +197,11 @@ public class StockMailService {
         sb.append("<h3>").append(title).append("</h3><ul>");
         counts.forEach((k, v) -> sb.append("<li>").append(k).append(": ").append(v).append("건</li>"));
         sb.append("</ul>");
+    }
+
+    private String formatPct(BigDecimal value) {
+        if (value == null) return "-";
+        return value.setScale(2, RoundingMode.HALF_UP).toPlainString() + "%";
     }
 
     private String formatWon(BigDecimal value) {

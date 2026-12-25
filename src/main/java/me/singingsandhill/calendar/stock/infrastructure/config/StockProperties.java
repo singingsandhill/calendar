@@ -126,6 +126,11 @@ public class StockProperties {
         private BigDecimal floorGapPercent = new BigDecimal("0.5");
         private BigDecimal floorTradeStrength = new BigDecimal("95");
         /**
+         * 최소 주가(원) — 호가 1틱이 주가의 0.2%를 넘는 초저가 종목 배제 (ADR stock/algorithm/0014).
+         * 107원 ETF 는 1틱=0.93% 라 손절폭(약 1.6%) 안에 2틱도 안 들어간다. 0 이면 비활성.
+         */
+        private BigDecimal minPrice = new BigDecimal("500");
+        /**
          * KIS quote 가 체결강도=0 (장 초반 미집계)을 반환했을 때 동작.
          * true (기본): 데이터 부족으로 스킵 (현행), 안전.
          * false: 0 도 그냥 통과시키고 점수 계산은 floorStrength 로 보정.
@@ -151,6 +156,8 @@ public class StockProperties {
         public BigDecimal getFloorTradeStrength() { return floorTradeStrength; }
         public void setFloorTradeStrength(BigDecimal floorTradeStrength) { this.floorTradeStrength = floorTradeStrength; }
         public boolean isSkipZeroStrength() { return skipZeroStrength; }
+        public BigDecimal getMinPrice() { return minPrice; }
+        public void setMinPrice(BigDecimal minPrice) { this.minPrice = minPrice; }
         public void setSkipZeroStrength(boolean skipZeroStrength) { this.skipZeroStrength = skipZeroStrength; }
     }
 
@@ -236,7 +243,7 @@ public class StockProperties {
         private BigDecimal highThresholdPercent = new BigDecimal("1.5");
         private BigDecimal pullbackMinPercent = new BigDecimal("1.5");
         private BigDecimal pullbackMaxPercent = new BigDecimal("5.0");
-        private BigDecimal bounceThresholdPercent = new BigDecimal("0.2");
+        private BigDecimal bounceThresholdPercent = new BigDecimal("0.5");
         private int minPullbackMinutes = 3;
         private int maxPullbackMinutes = 15;
         private BigDecimal entryMinStrength = new BigDecimal("100");
@@ -317,6 +324,11 @@ public class StockProperties {
          * 코스닥·K-OTC = 0.20%(농특세 없음) → 두 시장 모두 0.20%.
          */
         private BigDecimal sellTaxRate = new BigDecimal("0.0020");
+        /**
+         * 당일 손절 N건 이후 신규 진입 중단 (ADR stock/algorithm/0015). 0 이면 비활성.
+         * 12/14~24 손절 16건 중 9건이 하루 2~3연속 손절(12/17·12/24 SSS) — 같은 시각 동반 하락.
+         */
+        private int maxDailyStopLosses = 1;
         private BigDecimal slippageBuffer = new BigDecimal("0.002");      // 시장가 왕복 슬리피지 0.2%
         private BigDecimal minProfitThreshold = new BigDecimal("0.005");  // 최소 수익률 0.5%
         private boolean timeDecayEnabled = true;
@@ -350,6 +362,18 @@ public class StockProperties {
         public BigDecimal getCommissionRate() { return commissionRate; }
         public void setCommissionRate(BigDecimal commissionRate) { this.commissionRate = commissionRate; }
         public BigDecimal getSellTaxRate() { return sellTaxRate; }
+        /**
+         * 상품 유형별 매도 세금 — ETF·ETN 은 증권거래세 면제라 0 (ADR stock/algorithm/0015).
+         * 유형 모름(null)·주식은 sellTaxRate.
+         */
+        public BigDecimal sellTaxRateFor(StockProductType type) {
+            if (type == StockProductType.ETF || type == StockProductType.ETN) {
+                return BigDecimal.ZERO;
+            }
+            return sellTaxRate;
+        }
+        public int getMaxDailyStopLosses() { return maxDailyStopLosses; }
+        public void setMaxDailyStopLosses(int maxDailyStopLosses) { this.maxDailyStopLosses = maxDailyStopLosses; }
         public void setSellTaxRate(BigDecimal sellTaxRate) { this.sellTaxRate = sellTaxRate; }
         public BigDecimal getSlippageBuffer() { return slippageBuffer; }
         public void setSlippageBuffer(BigDecimal slippageBuffer) { this.slippageBuffer = slippageBuffer; }

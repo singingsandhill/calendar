@@ -89,6 +89,32 @@ class DailyPerformanceReportServiceTest {
                 .add(closedPosition("035420", "100000", "100500", StockCloseReason.TIME_EXIT).getRealizedPnl()));
     }
 
+    /** ADR stock/observability/0004 — 메일만으로 손절 건의 MFE 를 볼 수 있어야 한다 (docs/stock/todo.md P1-1). */
+    @Test
+    void positionLinesCarryExcursionAndAcceptedConditions() {
+        EntryAttempt accepted = EntryAttempt.of(TODAY, "000660", true, 2, 2, true, false, true,
+            new BigDecimal("100000"), new BigDecimal("99500"), null);
+        StockPosition o = StockPosition.open("000660", TODAY, new BigDecimal("100000"), 10,
+            new BigDecimal("98000"), new BigDecimal("101000"));
+        StockPosition opened = StockPosition.reconstitute(null, null, "000660", TODAY, o.getStatus(),
+            o.getEntryPrice(), o.getEntryQuantity(), o.getEntryAmount(), o.getEnteredAt(),
+            o.getRemainingQuantity(), null, false, false, false, o.getDayHighPrice(),
+            o.getStopLossPrice(), null, null, false, BigDecimal.ZERO, null, null, null,
+            null, null, null, null, StockTradeMode.PAPER);
+        opened.recordPriceExcursion(new BigDecimal("100100"));
+        opened.recordPriceExcursion(new BigDecimal("98000"));
+        opened.closeRemaining(new BigDecimal("98000"), StockCloseReason.STOP_LOSS, FEE, TAX);
+        when(positionRepository.findByTradingDate(TODAY)).thenReturn(List.of(opened));
+        when(entryAttemptRepository.findByTradingDate(TODAY)).thenReturn(List.of(accepted));
+
+        DailyPerformanceReportService.PositionLine line = service.buildReport(TODAY).positionLines().get(0);
+
+        assertThat(line.closeReason()).isEqualTo("STOP_LOSS");
+        assertThat(line.mfePercent()).isEqualByComparingTo("0.1");
+        assertThat(line.maePercent()).isEqualByComparingTo("-2.0");
+        assertThat(line.entryConditions()).isEqualTo("체결강도 시간");
+    }
+
     /** ADR stock/algorithm/0011 — ETF·ETN 제외 판단(보류)의 근거를 매일 쌓는다. 유형 모름은 UNKNOWN. */
     @Test
     void breaksDownByProductType() {

@@ -139,7 +139,34 @@ public class DailyPerformanceReportService {
             winRate, totalPnl, attempts.size(), closeReasons, rejectReasons, entryFailures,
             closed.stream().collect(Collectors.toMap(StockPosition::getStockCode,
                 p -> p.getRealizedPnl() != null ? p.getRealizedPnl() : BigDecimal.ZERO,
-                (a, b) -> a, LinkedHashMap::new)), productTypeBreakdown(stocks, attempts, closed));
+                (a, b) -> a, LinkedHashMap::new)), productTypeBreakdown(stocks, attempts, closed),
+            positionLines(closed, attempts));
+    }
+
+    /**
+     * 포지션별 한 줄 — 청산 사유·손익률·보유 중 MFE/MAE·보유 시간·진입 통과 조건 (ADR stock/observability/0004).
+     * 메일만으로 "손절 건이 진입 후 오르기는 했나(MFE)" 를 판정할 수 있게 한다 (docs/stock/todo.md P1-1).
+     */
+    private static List<PositionLine> positionLines(List<StockPosition> closed, List<EntryAttempt> attempts) {
+        return closed.stream().map(p -> {
+            EntryAttempt accepted = attempts.stream()
+                .filter(a -> a.isAccepted() && a.getStockCode().equals(p.getStockCode()))
+                .filter(a -> p.getEnteredAt() == null || a.getAttemptedAt() == null
+                    || !a.getAttemptedAt().isAfter(p.getEnteredAt()))
+                .reduce((first, second) -> second)
+                .orElse(null);
+            String conditions = accepted == null ? "?"
+                : (accepted.isStrengthPassed() ? "체결강도 " : "")
+                    + (accepted.isImbalancePassed() ? "호가 " : "")
+                    + (accepted.isTimePassed() ? "시간" : "");
+            Long holdMinutes = p.getEnteredAt() != null && p.getClosedAt() != null
+                ? java.time.Duration.between(p.getEnteredAt(), p.getClosedAt()).toMinutes() : null;
+            return new PositionLine(p.getStockCode(),
+                p.getCloseReason() != null ? p.getCloseReason().name() : null,
+                p.getRealizedPnl() != null ? p.getRealizedPnl() : BigDecimal.ZERO,
+                p.getRealizedPnlPercent(), p.maxFavorableExcursionPct(), p.maxAdverseExcursionPct(),
+                holdMinutes, conditions.trim());
+        }).toList();
     }
 
     /**
@@ -185,6 +212,12 @@ public class DailyPerformanceReportService {
     public record ProductTypeBreakdown(int watched, int attempts, int closed, int wins, BigDecimal realizedPnl) {
     }
 
+    /** 포지션 한 줄 — 손익률·MFE/MAE 는 % (기록 없으면 null), 보유 시간은 분. */
+    public record PositionLine(String stockCode, String closeReason, BigDecimal realizedPnl,
+                               BigDecimal realizedPnlPercent, BigDecimal mfePercent, BigDecimal maePercent,
+                               Long holdMinutes, String entryConditions) {
+    }
+
     /** 하루치 실적 스냅샷. */
     public record DailyReport(
         LocalDate tradingDate,
@@ -201,8 +234,21 @@ public class DailyPerformanceReportService {
         Map<String, Long> entryFailureCounts,
         Map<String, BigDecimal> pnlByStock,
         /** 상품 유형(STOCK/ETF/ETN/UNKNOWN) → 감시·시도·청산·손익 (ADR stock/algorithm/0011) */
-        Map<String, ProductTypeBreakdown> productTypeBreakdown
+        Map<String, ProductTypeBreakdown> productTypeBreakdown,
+        /** 포지션별 MFE/MAE·진입 조건 (ADR stock/observability/0004) */
+        List<PositionLine> positionLines
     ) {
+        /** 포지션 상세 없는 스냅샷 (기존 호출부·테스트 호환). */
+        public DailyReport(LocalDate tradingDate, int closedCount, int openCount, int winCount, int lossCount,
+                           BigDecimal winRatePercent, BigDecimal totalRealizedPnl, int entryAttemptCount,
+                           Map<String, Long> closeReasonCounts, Map<String, Long> rejectReasonCounts,
+                           Map<String, Long> entryFailureCounts, Map<String, BigDecimal> pnlByStock,
+                           Map<String, ProductTypeBreakdown> productTypeBreakdown) {
+            this(tradingDate, closedCount, openCount, winCount, lossCount, winRatePercent, totalRealizedPnl,
+                entryAttemptCount, closeReasonCounts, rejectReasonCounts, entryFailureCounts, pnlByStock,
+                productTypeBreakdown, List.of());
+        }
+
         public boolean hasActivity() {
             return closedCount > 0 || openCount > 0 || entryAttemptCount > 0 || !entryFailureCounts.isEmpty();
         }

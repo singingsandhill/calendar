@@ -48,10 +48,10 @@ class PullbackDurationRequiredTest {
         return stock;
     }
 
-    /** 반등 +0.2% 충족, 체결강도 PASS, 호가 불균형 PASS(매수잔량 2배). */
+    /** 반등 +0.5% 충족, 체결강도 PASS, 호가 불균형 PASS(매수잔량 2배). */
     private void stubStrongBounce() {
         when(kisApiClient.getQuote("005930")).thenReturn(new KisQuoteResponse("005930",
-            new BigDecimal("100000"), new BigDecimal("98000"), new BigDecimal("101000"),
+            new BigDecimal("100300"), new BigDecimal("98000"), new BigDecimal("101000"),
             new BigDecimal("97000"), new BigDecimal("97500"), BigDecimal.ZERO, BigDecimal.ZERO,
             1_000_000L, new BigDecimal("1000000000"), new BigDecimal("300000000000"), BigDecimal.ONE));
         when(kisApiClient.getTradeStrength("005930")).thenReturn(new BigDecimal("130"));

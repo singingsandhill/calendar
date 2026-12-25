@@ -79,6 +79,20 @@ public class KoreaInvestmentApiClient {
     }
 
     /**
+     * 과거 날짜의 1분봉 (FHKST03010230) — hhmmss 부터 거꾸로 최대 120분. 실패 null, 빈 응답 빈 리스트.
+     */
+    public List<KisMinuteBar> getMinuteBarsOfDay(String stockCode, LocalDate date, String hhmmss) {
+        return restClient.getMinuteBarsOfDay(stockCode, date, hhmmss);
+    }
+
+    /**
+     * 기간 일봉 (FHKST03010100, 최대 100건, 날짜 오름차순). 실패 null.
+     */
+    public List<KisDailyPriceResponse> getDailyChart(String stockCode, LocalDate from, LocalDate to) {
+        return restClient.getDailyChart(stockCode, from, to);
+    }
+
+    /**
      * 거래량 순위 상위 종목코드 (유니버스 동적 소스). 실패 시 빈 리스트.
      */
     public List<String> getTopVolumeCodes(int count) {

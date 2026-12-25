@@ -1,5 +1,11 @@
 package me.singingsandhill.calendar.stock.presentation.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import java.util.List;
+import java.time.LocalDate;
+import java.math.BigDecimal;
+import me.singingsandhill.calendar.stock.domain.position.StockCloseReason;
+import me.singingsandhill.calendar.stock.domain.position.StockPosition;
 import me.singingsandhill.calendar.common.infrastructure.config.CorsConfig;
 import me.singingsandhill.calendar.common.infrastructure.config.SecurityConfig;
 import me.singingsandhill.calendar.datedate.domain.owner.OwnerRepository;
@@ -97,5 +103,25 @@ class StockDashboardPageTest {
     void nonAdminDashboardIsForbidden() throws Exception {
         mockMvc.perform(get("/stock").with(user("op").roles("USER")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("당일 청산 포지션이 있어도 대시보드가 렌더된다 (2026-12-24 500 회귀)")
+    void dashboardRendersClosedPositions() throws Exception {
+        StockPosition loss = StockPosition.open("027360", LocalDate.now(), new BigDecimal("4705"), 19,
+            new BigDecimal("4610.9"), new BigDecimal("4775"));
+        loss.closeRemaining(new BigDecimal("4575"), StockCloseReason.STOP_LOSS,
+            new BigDecimal("0.00015"), new BigDecimal("0.002"));
+        StockPosition win = StockPosition.open("054920", LocalDate.now(), new BigDecimal("7270"), 13,
+            new BigDecimal("7157.7"), new BigDecimal("7640"));
+        win.closeRemaining(new BigDecimal("7590"), StockCloseReason.TP1,
+            new BigDecimal("0.00015"), new BigDecimal("0.002"));
+        when(positionService.getClosedPositions(any())).thenReturn(List.of(loss, win));
+
+        String html = mockMvc.perform(get("/stock").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("027360").contains("-₩").contains("+₩");
     }
 }

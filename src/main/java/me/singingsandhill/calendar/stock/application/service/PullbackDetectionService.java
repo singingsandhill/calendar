@@ -5,6 +5,8 @@ import me.singingsandhill.calendar.stock.domain.screening.EntryAttempt;
 import me.singingsandhill.calendar.stock.domain.screening.EntryAttemptRepository;
 import me.singingsandhill.calendar.stock.domain.signal.StockSignal;
 import me.singingsandhill.calendar.stock.domain.signal.StockSignalRepository;
+import me.singingsandhill.calendar.stock.domain.stock.EntryGate;
+import me.singingsandhill.calendar.stock.domain.stock.PullbackStateMachine;
 import me.singingsandhill.calendar.stock.domain.stock.Stock;
 import me.singingsandhill.calendar.stock.domain.stock.StockRepository;
 import me.singingsandhill.calendar.stock.domain.stock.StockState;
@@ -68,7 +70,10 @@ public class PullbackDetectionService {
     }
 
     /**
-     * 단일 종목 상태 업데이트
+     * 단일 종목 상태 업데이트.
+     *
+     * 전이 판단은 {@link PullbackStateMachine}·{@link EntryGate} 순수 함수가 하고(리플레이와 공용,
+     * ADR stock/observability/0005), 여기서는 시세 조회·시그널·로그·저장만 한다.
      */
     @Transactional
     public void updateStockState(Stock stock) {
@@ -83,12 +88,11 @@ public class PullbackDetectionService {
             BigDecimal highCandidate = highCandidate(currentPrice, quote.highPrice());
 
             StockState before = stock.getState();
-            switch (before) {
-                case WATCHING -> checkHighFormation(stock, currentPrice, highCandidate);
-                case HIGH_FORMED -> checkPullbackEntry(stock, currentPrice, highCandidate);
-                case PULLBACK -> checkBounceConfirmation(stock, currentPrice, highCandidate);
-                default -> {}
-            }
+            BigDecimal previousHigh = stock.getHighAfterOpen();
+            PullbackStateMachine.Transition transition = PullbackStateMachine.step(
+                stock, currentPrice, highCandidate, thresholds(stockProperties.getEntry()), LocalDateTime.now());
+            handleTransition(stock, transition, before, currentPrice, highCandidate, previousHigh);
+
             StockState after = stock.getState();
             if (before != after) {
                 TradeEvents.event("STATE_CHANGED")
@@ -105,111 +109,64 @@ public class PullbackDetectionService {
         }
     }
 
+    /** {@code stock.entry.*} → 상태 전이 임계값. */
+    public static PullbackStateMachine.Thresholds thresholds(StockProperties.Entry entry) {
+        return new PullbackStateMachine.Thresholds(
+            entry.getHighThresholdPercent(),
+            entry.getPullbackMinPercent(),
+            entry.getPullbackMaxPercent(),
+            entry.getBounceThresholdPercent());
+    }
+
+    /** {@code stock.entry.*} → 진입 조건 판정 설정. */
+    public static EntryGate.Params gateParams(StockProperties.Entry entry) {
+        return new EntryGate.Params(
+            entry.isSoftEntryValidation(),
+            entry.isRequirePullbackDuration(),
+            entry.getMinPullbackMinutes(),
+            entry.getMaxPullbackMinutes());
+    }
+
     /**
      * 기준 고점 후보 = max(현재가, 거래소 당일고가) — ADR stock/algorithm/0012.
      * 트레이딩 루프는 09:20 에 시작하므로 그 전에 찍힌 갭 고점은 거래소 당일고가(stck_hgpr)로만 알 수 있다.
      * 당일고가가 없거나 0 이면(필드 부재) 현재가만 쓴다 — 종전 동작으로 무회귀.
      */
     static BigDecimal highCandidate(BigDecimal currentPrice, BigDecimal dayHigh) {
-        if (dayHigh == null || dayHigh.compareTo(BigDecimal.ZERO) <= 0) {
-            return currentPrice;
-        }
-        return dayHigh.max(currentPrice);
+        return PullbackStateMachine.highCandidate(currentPrice, dayHigh);
     }
 
-    /**
-     * 고점 형성 체크 (WATCHING → HIGH_FORMED)
-     * 조건: 현재가 >= 시가 × (1 + entry.high-threshold-percent)
-     * 기준 고점은 형성 시점 현재가가 아니라 당일 최고가 (ADR stock/algorithm/0012).
-     */
-    private void checkHighFormation(Stock stock, BigDecimal currentPrice, BigDecimal highCandidate) {
-        BigDecimal threshold = stockProperties.getEntry().getHighThresholdPercent();
-
-        if (stock.isHighFormed(threshold)) {
-            stock.recordHighFormed(highCandidate);
-            log.info("HIGH_FORMED: {} at {} (high {}, +{}% from open)",
-                stock.getStockCode(), currentPrice, highCandidate, stock.calculateReturnFromOpen());
-
-            // 고점 형성 시그널 저장 (highPrice = 기준 고점, currentPrice = 형성 시점가)
-            StockSignal signal = StockSignal.highFormed(
-                stock.getStockCode(), highCandidate, currentPrice);
-            signalRepository.save(signal);
-        }
-    }
-
-    /**
-     * 눌림목 진입 체크 (HIGH_FORMED → PULLBACK)
-     * 조건: 고점 대비 -entry.pullback-min-percent ~ -entry.pullback-max-percent 하락
-     */
-    private void checkPullbackEntry(Stock stock, BigDecimal currentPrice, BigDecimal highCandidate) {
-        // 고점은 HIGH_FORMED 동안 장중 최고가를 따라간다 (ADR stock/algorithm/0012)
-        stock.raiseHighAfterOpen(highCandidate);
-
-        BigDecimal minPullback = stockProperties.getEntry().getPullbackMinPercent();
-        BigDecimal maxPullback = stockProperties.getEntry().getPullbackMaxPercent();
-
-        // 과도한 하락 체크 (pullback-max-percent 초과)
-        if (stock.isPullbackTooDeep(maxPullback)) {
-            stock.markFilteredOut();
-            log.info("FILTERED_OUT: {} dropped too deep ({}% from high)",
-                stock.getStockCode(), stock.calculateDropFromHigh());
-            return;
-        }
-
-        // 눌림목 범위 내 체크
-        if (stock.isInPullbackRange(minPullback, maxPullback)) {
-            stock.recordPullbackStart(currentPrice);
-            log.info("PULLBACK: {} at {} ({}% from high)",
-                stock.getStockCode(), currentPrice, stock.calculateDropFromHigh());
-        }
-    }
-
-    /**
-     * 반등 확인 체크 (PULLBACK → ENTRY_READY)
-     * 조건: 눌림목 저점 대비 +entry.bounce-threshold-percent 반등
-     */
-    private void checkBounceConfirmation(Stock stock, BigDecimal currentPrice, BigDecimal highCandidate) {
-        // 눌림 중 신고가 → 눌림 무효, 새 고점에서 다시 시작 (ADR stock/algorithm/0012)
-        BigDecimal high = stock.getHighAfterOpen();
-        if (high != null && highCandidate.compareTo(high) > 0) {
-            stock.resetToHighFormed(highCandidate);
-            log.info("HIGH_RESET: {} new high {} during pullback (prev {})",
-                stock.getStockCode(), highCandidate, high);
-            return;
-        }
-
-        BigDecimal maxPullback = stockProperties.getEntry().getPullbackMaxPercent();
-
-        // 과도한 하락 재체크
-        if (stock.isPullbackTooDeep(maxPullback)) {
-            stock.markFilteredOut();
-            log.info("FILTERED_OUT: {} dropped too deep during pullback ({}% from high)",
-                stock.getStockCode(), stock.calculateDropFromHigh());
-            return;
-        }
-
-        // 눌림목 저점 갱신
-        stock.updatePullbackLow(currentPrice);
-
-        // 반등 확인
-        BigDecimal bounceThreshold = stockProperties.getEntry().getBounceThresholdPercent();
-        if (stock.isBounceConfirmed(bounceThreshold)) {
-            // 추가 조건 체크: 체결강도, 호가 불균형
-            if (validateEntryConditions(stock)) {
-                stock.markEntryReady();
-                log.info("ENTRY_READY: {} at {} (+{}% bounce from pullback low)",
-                    stock.getStockCode(), currentPrice, stock.calculateBounceFromLow());
-
-                // 진입 준비 시그널 저장
-                StockSignal signal = StockSignal.pullbackEntry(
-                    stock.getStockCode(),
-                    stock.getHighAfterOpen(),
-                    stock.calculateDropFromHigh(),
-                    stock.calculateBounceFromLow(),
-                    currentPrice
-                );
-                signalRepository.save(signal);
+    private void handleTransition(Stock stock, PullbackStateMachine.Transition transition, StockState before,
+                                  BigDecimal currentPrice, BigDecimal highCandidate, BigDecimal previousHigh) {
+        switch (transition) {
+            case HIGH_FORMED -> {
+                log.info("HIGH_FORMED: {} at {} (high {}, +{}% from open)",
+                    stock.getStockCode(), currentPrice, highCandidate, stock.calculateReturnFromOpen());
+                // 고점 형성 시그널 저장 (highPrice = 기준 고점, currentPrice = 형성 시점가)
+                signalRepository.save(StockSignal.highFormed(stock.getStockCode(), highCandidate, currentPrice));
             }
+            case PULLBACK_STARTED -> log.info("PULLBACK: {} at {} ({}% from high)",
+                stock.getStockCode(), currentPrice, stock.calculateDropFromHigh());
+            case HIGH_RESET -> log.info("HIGH_RESET: {} new high {} during pullback (prev {})",
+                stock.getStockCode(), highCandidate, previousHigh);
+            case FILTERED_OUT -> log.info("FILTERED_OUT: {} dropped too deep{} ({}% from high)",
+                stock.getStockCode(), before == StockState.PULLBACK ? " during pullback" : "",
+                stock.calculateDropFromHigh());
+            case BOUNCE_CONFIRMED -> {
+                // 추가 조건 체크: 체결강도, 호가 불균형, 눌림 지속시간
+                if (validateEntryConditions(stock)) {
+                    stock.markEntryReady();
+                    log.info("ENTRY_READY: {} at {} (+{}% bounce from pullback low)",
+                        stock.getStockCode(), currentPrice, stock.calculateBounceFromLow());
+                    signalRepository.save(StockSignal.pullbackEntry(
+                        stock.getStockCode(),
+                        stock.getHighAfterOpen(),
+                        stock.calculateDropFromHigh(),
+                        stock.calculateBounceFromLow(),
+                        currentPrice));
+                }
+            }
+            case NONE -> { }
         }
     }
 
@@ -220,9 +177,6 @@ public class PullbackDetectionService {
      */
     private boolean validateEntryConditions(Stock stock) {
         StockProperties.Entry entryConfig = stockProperties.getEntry();
-        boolean softValidation = entryConfig.isSoftEntryValidation();
-        int passedConditions = 0;
-        int totalConditions = 3;
 
         // 조건 1: 체결강도 체크
         // PR-4: tradeStrength null/0 도 FAIL 로 취급 (이전: null=PASS 위양성).
@@ -230,9 +184,7 @@ public class PullbackDetectionService {
         boolean strengthPassed = tradeStrength != null
             && tradeStrength.compareTo(BigDecimal.ZERO) > 0
             && tradeStrength.compareTo(entryConfig.getEntryMinStrength()) >= 0;
-        if (strengthPassed) {
-            passedConditions++;
-        } else {
+        if (!strengthPassed) {
             log.debug("Entry condition failed for {}: strength={} < {}",
                 stock.getStockCode(), tradeStrength, entryConfig.getEntryMinStrength());
         }
@@ -252,38 +204,22 @@ public class PullbackDetectionService {
                     stock.getStockCode(), imbalance, entryConfig.getEntryMinImbalance());
             }
         }
-        if (imbalancePassed) {
-            passedConditions++;
-        }
 
-        // 조건 3: 눌림목 시간 체크
-        // pullbackStartAt null 은 데이터 없음 = FAIL — 조건 1·2와 동일 원칙 (데이터 부족 ≠ 통과).
-        // null 을 통과 처리하면 soft 2/3 에서 실질 문턱이 1개로 내려간다.
-        boolean timePassed = false;
-        LocalDateTime pullbackStart = stock.getPullbackStartAt();
-        if (pullbackStart == null) {
-            log.debug("Entry condition failed for {}: pullbackStartAt unavailable", stock.getStockCode());
-        } else {
-            long pullbackMinutes = java.time.Duration.between(pullbackStart, LocalDateTime.now()).toMinutes();
-            int minMinutes = entryConfig.getMinPullbackMinutes();
-            int maxMinutes = entryConfig.getMaxPullbackMinutes();
-            timePassed = pullbackMinutes >= minMinutes && pullbackMinutes <= maxMinutes;
-            if (!timePassed) {
-                log.debug("Entry condition failed for {}: pullback={}min (range: {}-{}min)",
-                    stock.getStockCode(), pullbackMinutes, minMinutes, maxMinutes);
-            }
-        }
-        if (timePassed) {
-            passedConditions++;
-        }
-
-        int requiredConditions = softValidation ? 2 : totalConditions;
+        // 조건 3: 눌림목 시간 — pullbackStartAt null 은 데이터 없음 = FAIL (EntryGate.timePassed).
         // 눌림 지속시간 필수 (ADR stock/algorithm/0013) — 체결강도+호가만으로 수 초짜리 눌림에 진입하던 경로 차단
-        boolean durationRequired = entryConfig.isRequirePullbackDuration();
-        boolean result = passedConditions >= requiredConditions && (!durationRequired || timePassed);
-
-        String rejectReason = result ? null
-            : (durationRequired && !timePassed ? "time" : firstReason(strengthPassed, imbalancePassed, timePassed));
+        EntryGate.Decision decision = EntryGate.evaluate(
+            strengthPassed, imbalancePassed, stock.getPullbackStartAt(), LocalDateTime.now(), gateParams(entryConfig));
+        boolean result = decision.accepted();
+        boolean timePassed = decision.timePassed();
+        if (!timePassed) {
+            log.debug("Entry condition failed for {}: pullback time out of range {}-{}min (start={})",
+                stock.getStockCode(), entryConfig.getMinPullbackMinutes(), entryConfig.getMaxPullbackMinutes(),
+                stock.getPullbackStartAt());
+        }
+        int passedConditions = decision.passed();
+        int requiredConditions = decision.required();
+        boolean softValidation = entryConfig.isSoftEntryValidation();
+        String rejectReason = decision.rejectReason();
 
         TradeEvents.event("ENTRY_ATTEMPT")
             .with("stockCode", stock.getStockCode())
@@ -316,20 +252,13 @@ public class PullbackDetectionService {
 
         if (!result) {
             log.debug("Entry rejected for {}: {}/{} conditions passed (required: {}, soft={})",
-                stock.getStockCode(), passedConditions, totalConditions, requiredConditions, softValidation);
+                stock.getStockCode(), passedConditions, EntryGate.TOTAL_CONDITIONS, requiredConditions, softValidation);
         } else {
             log.info("Entry validated for {}: {}/{} conditions passed (soft={})",
-                stock.getStockCode(), passedConditions, totalConditions, softValidation);
+                stock.getStockCode(), passedConditions, EntryGate.TOTAL_CONDITIONS, softValidation);
         }
 
         return result;
-    }
-
-    private static String firstReason(boolean strength, boolean imbalance, boolean time) {
-        if (!strength) return "strength";
-        if (!imbalance) return "imbalance";
-        if (!time) return "time";
-        return "unknown";
     }
 
     /**

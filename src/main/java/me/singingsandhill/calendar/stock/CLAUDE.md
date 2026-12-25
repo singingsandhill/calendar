@@ -26,7 +26,7 @@ yaml 키 누락 시 구식 값 회귀 방지):
 ```
 WATCHING      -> Price >= Open x (1 + high-threshold-percent: 1.5%)      -> HIGH_FORMED
 HIGH_FORMED   -> Price <= High x (1 - pullback-min-percent:  1.5%)       -> PULLBACK
-PULLBACK      -> Price >= PullbackLow x (1 + bounce-threshold-percent: 0.2%) -> ENTRY_READY
+PULLBACK      -> Price >= PullbackLow x (1 + bounce-threshold-percent: 0.5%, ADR algorithm/0014) -> ENTRY_READY
                  (+ 진입 검증 2/3 통과 — 체결강도·호가 불균형·풀백 지속 3~15분,
                     풀백 시작시각 미기록은 FAIL — 데이터 부족 ≠ 통과)
                  단 눌림 지속시간 3~15분은 필수 — `entry.require-pullback-duration`, ADR algorithm/0013
@@ -57,7 +57,9 @@ PULLBACK      -> Price < High x (1 - pullback-max-percent: 5.0%)         -> FILT
 | Trailing | `risk.trailing-stop-percent: 2.0` (-2.0% from high, 손익분기 하한 — 3.8% 는 본전 스탑으로 퇴화해 축소, [ADR 0009](../../../../../../../docs/adr/stock/algorithm/0009-entry-floor-and-trailing-cost-alignment.md)) | Sell remaining |
 | Time Exit | Time >= 11:20 KST (종목당 3회 재시도, 실패 시 메일 알림) | Sell 100% |
 
-매도 원장(`StockTrade.fee`)에도 매도 비용(수수료+거래세)이 기록된다 — 포지션 손익과 동일 비용 모델.
+**일일 손절 한도:** 당일 손절 `risk.max-daily-stop-losses`(1)건 후 신규 진입 중단 (ADR algorithm/0015).
+
+매도 원장(`StockTrade.fee`)에도 매도 비용(수수료+거래세)이 기록된다 — ETF·ETN 은 거래세 면제라 세금 0 (ADR algorithm/0015) — 포지션 손익과 동일 비용 모델.
 
 TP1·TP2·TP3 는 *독립 트리거* (선행 의존 제거). 강한 트리거 우선 발동.
 **앵커는 모두 고정값** — 손절은 풀백저가(진입 근거), TP1·TP3 는 진입가, TP2 는 당일고가.
@@ -127,6 +129,10 @@ making TP triggers easier to hit later in the session (`StockRiskService.calcula
 - **보유 중 가격 경로(MFE/MAE)** ([ADR stock/observability/0004](../../../../../../../docs/adr/stock/observability/0004-position-price-excursion.md)) —
   리스크 루프가 손절·익절 판정 전에 `recordPriceExcursion` → `stock_positions.max/min_price_since_entry`, API `mfePercent`·`maePercent`.
   손절·TP 폭 재보정은 이 데이터로만 한다.
+- **분봉 수집·리플레이** ([ADR stock/observability/0005](../../../../../../../docs/adr/stock/observability/0005-minute-bar-collection-and-replay.md)) —
+  `stock_minute_bar`(09:00~11:30 1분봉, PK 일·종목·분)·`stock_universe_day`·`stock_bar_fetch_log`(장부: COMPLETE/NO_DATA 확정, PARTIAL/FAILED 3회까지 재시도 → 중복 호출·저장 없음).
+  매 거래일 15:40 `MinuteBarScheduler`(직전 5거래일 따라잡기, 730일 보관), 백필은 `POST /api/stock/bars/backfill?from&to`(장중 08:00~15:35 거부)·`GET /status`·`GET /coverage`.
+  판정은 순수 함수 `PullbackStateMachine`·`EntryGate`·`ExitRules` 에 있고 서비스와 리플레이(`src/test/.../stock/replay`, `./gradlew replay --tests '*StockReplayRunnerTest*' -Dreplay.db=<H2 사본>`)가 같이 쓴다 — 진입·청산 규칙은 이 함수에서 바꾼다.
 - **`TradeEvents` 로거** + **KST 자정 회전** + **`BotStatus.{recoveryMode, lastTradingTickAt, lastScreeningResult, apiCallsLast5min}`** 메트릭.
 - **`StockBotConfigValidator`** — 기동 시(`ApplicationReadyEvent`) 유효 설정 1줄 요약 + 위험/부정합(LIVE 모드, 빈 유니버스, floor>entry, 메일 미설정) WARN. 진단 전용, 동작 불변.
 - **스크리닝 침묵 실패 가드** — 유니버스가 있는데 `Selected: 0` 이면 탈락 버킷을 WARN.

@@ -18,11 +18,11 @@
 | **common**   | — | 5 | — | 20 | 4 | 3 | — | — | 9 | 41 |
 | **datedate** | 15 | — | 11 | — | — | — | — | — | — | 26 |
 | **runner**   | 2 | — | — | — | — | — | — | — | — | 2 |
-| **trading**  | — | 5 | — | — | — | 5 | 18 | 3 | — | 31 |
+| **trading**  | — | 5 | — | — | — | 5 | 19 | 3 | — | 32 |
 | **stock**    | — | 9 (동시성 포함) | — | — | — | 3 | 11 | 5 | — | 28 |
-| **합계** | 17 | 19 | 11 | 20 | 4 | 11 | 29 | 8 | 9 | **128** |
+| **합계** | 17 | 19 | 11 | 20 | 4 | 11 | 30 | 8 | 9 | **129** |
 
-총 **128개 ADR**.
+총 **129개 ADR**.
 
 ---
 
@@ -172,6 +172,7 @@
 | 2026-12-24 | stock/algorithm | [0014 반등 확인 0.2%→0.5% + 초저가(500원 미만) 배제](stock/algorithm/0014-bounce-confirmation-and-min-price.md) | 12/14~24 PAPER 32건 — 손절 16건 중 14건 MFE < +0.5%(진입 직후 하락), 107원 ETF 1틱=0.9% |
 | 2026-12-24 | stock/algorithm | [0015 일일 손절 한도 + ETF·ETN 거래세 면제 반영](stock/algorithm/0015-daily-stop-limit-and-etf-tax-exemption.md) | 손절이 특정일에 몰림(12/17·12/24 SSS 동시 진입) + ETF 매도에 주식 거래세 0.2% 를 매기던 비용 모델 |
 | 2026-12-25 | stock/observability | [0005 분봉 수집(장부 방식 중복 방지)·판정 로직 순수 함수 분리·분봉 리플레이](stock/observability/0005-minute-bar-collection-and-replay.md) | PAPER 54건 누적 적자 — 새 진입·출구 규칙을 실거래 전에 비교할 가격 경로 부재(STOCK_CANDLES 0건), KIS 과거 1분봉 1년 백필 가능 |
+| 2026-12-25 | trading/strategy | [0012 BTC 일봉 추세 전략으로 전환(1분봉 신호 매매 중단)](trading/strategy/0012-btc-daily-trend.md) | 662건 -101,959원 — 1분봉 신호가 ADA·BTC 모두 무작위 매수와 구별되지 않음, 이동평균 5개 분할 추세 추종을 PAPER 로 검증 |
 
 ---
 
@@ -187,7 +188,7 @@
 - [datedate/frontend/](datedate/frontend/) — 4 ADRs
 - [datedate/ux/](datedate/ux/) — 9 ADRs
 - [runner/](runner/) — 2 ADRs
-- [trading/strategy/](trading/strategy/) — 11 ADRs
+- [trading/strategy/](trading/strategy/) — 12 ADRs
 - [trading/modes/](trading/modes/) — 3 ADRs
 - [trading/risk/](trading/risk/) — 7 ADRs
 - [trading/infrastructure/](trading/infrastructure/) — 5 ADRs

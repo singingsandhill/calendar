@@ -149,6 +149,15 @@ public class UniverseBuilder {
     }
 
     /**
+     * 캐시된 그날 유니버스를 새로 조회하지 않고 돌려준다 (없으면 empty). 장 마감 후 분봉 수집이 09:20 유니버스를
+     * 그대로 기록할 때 쓴다 — 15:40 에 거래량순위를 다시 부르면 장중과 다른 종목이 나온다 (ADR stock/observability/0005).
+     */
+    public java.util.Optional<Snapshot> peek(LocalDate tradingDate) {
+        Snapshot s = latest.get();
+        return s != null && s.tradingDate.equals(tradingDate) ? java.util.Optional.of(s) : java.util.Optional.empty();
+    }
+
+    /**
      * 캐시된 유니버스 (없으면 즉시 refresh).
      */
     public Snapshot currentUniverse(LocalDate tradingDate) {

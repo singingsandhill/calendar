@@ -209,8 +209,13 @@ public class Stock {
      * 고점 형성 기록
      */
     public void recordHighFormed(BigDecimal highPrice) {
+        recordHighFormed(highPrice, LocalDateTime.now());
+    }
+
+    /** 고점 형성 기록 — 시각 지정(리플레이·{@link PullbackStateMachine}, ADR stock/observability/0005). */
+    public void recordHighFormed(BigDecimal highPrice, LocalDateTime at) {
         this.highAfterOpen = highPrice;
-        this.highFormedAt = LocalDateTime.now();
+        this.highFormedAt = at;
         this.state = StockState.HIGH_FORMED;
         this.updatedAt = LocalDateTime.now();
     }
@@ -270,8 +275,13 @@ public class Stock {
      * 눌림목 시작 기록
      */
     public void recordPullbackStart(BigDecimal lowPrice) {
+        recordPullbackStart(lowPrice, LocalDateTime.now());
+    }
+
+    /** 눌림목 시작 기록 — 시각 지정(리플레이·{@link PullbackStateMachine}, ADR stock/observability/0005). */
+    public void recordPullbackStart(BigDecimal lowPrice, LocalDateTime at) {
         this.pullbackLow = lowPrice;
-        this.pullbackStartAt = LocalDateTime.now();
+        this.pullbackStartAt = at;
         this.state = StockState.PULLBACK;
         this.updatedAt = LocalDateTime.now();
     }
