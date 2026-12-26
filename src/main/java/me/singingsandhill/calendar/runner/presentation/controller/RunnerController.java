@@ -57,6 +57,12 @@ public class RunnerController {
         this.localeLinks = localeLinks;
     }
 
+    /** head fragment 가 러너 전용 매니페스트·홈 화면 아이콘을 쓰게 한다. */
+    @ModelAttribute("runnersApp")
+    public boolean runnersApp() {
+        return true;
+    }
+
     @GetMapping
     public String home(Model model) {
         List<AttendanceRankingDto> attendanceRankings = attendanceService.getTop10ByAttendanceCount();
