@@ -140,6 +140,13 @@ public class RiskManagementService {
             return null;
         }
 
+        // 일봉 추세 포지션 (ADR trading/strategy/0012) — 출구는 일봉 추세 이탈(TREND_EXIT)뿐이라 장중 손절·익절을 적용하지 않는다.
+        if (position.getEntrySource() == EntrySource.TREND) {
+            position.updateHighWaterMark(currentPrice);
+            positionRepository.save(position);
+            return null;
+        }
+
         // 1. 손절 체크 (stop-loss, 기본 -1.5% — P1-1). 유효 손절 = min(손절, -min-stop-ticks 틱/진입가) — 290원이면
         //    -1.5%(4.4틱) → -1.72%(5틱). stop-mode=ATR 이면 손절 = -atr-multiplier × 집계봉 ATR% (ADR strategy/0011)
         double stopLoss = effectiveStopLoss(position.getMarket(), position.getEntryPrice());

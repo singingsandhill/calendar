@@ -11,6 +11,8 @@ public enum EntrySource {
     REBALANCE,
     /** 수동 매수·검증용 test-order */
     MANUAL,
+    /** 일봉 추세 전략 매수 (TrendTradingService, ADR trading/strategy/0012) */
+    TREND,
     /** §8-B 스윕이 체결을 확인해 만든 포지션 (응답 유실 복구) */
     RECOVERY
 }

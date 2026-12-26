@@ -80,6 +80,7 @@ public class TradingBotService {
     // P0-3: 영속화만 짧은 트랜잭션으로 감싼다. 주문 HTTP/sleep 은 트랜잭션 밖.
     private final TransactionTemplate txTemplate;
     private final DailyRegimeService dailyRegimeService;
+    private final TrendStrategyService trendStrategyService;
     /** 레짐 필터 차단·축소 이벤트는 같은 사유당 1시간에 1회로 요약 (ADR trading/risk/0007). */
     private final EventThrottle regimeEventThrottle = new EventThrottle(Duration.ofHours(1));
 
@@ -96,9 +97,11 @@ public class TradingBotService {
                              TradingCircuitBreaker circuitBreaker,
                              AccountSnapshotRepository accountSnapshotRepository,
                              PlatformTransactionManager transactionManager,
-                             DailyRegimeService dailyRegimeService) {
+                             DailyRegimeService dailyRegimeService,
+                             TrendStrategyService trendStrategyService) {
         this.txTemplate = new TransactionTemplate(transactionManager);
         this.dailyRegimeService = dailyRegimeService;
+        this.trendStrategyService = trendStrategyService;
         this.candleService = candleService;
         this.signalService = signalService;
         this.indicatorService = indicatorService;
@@ -324,6 +327,13 @@ public class TradingBotService {
                 log.error("Signal generation failed for {} (loop continues)", market, e);
             }
 
+            // 일봉 추세 전략 (ADR trading/strategy/0012) — 아래 1분봉 매매 단계(4~6)를 대신한다. 신호 기록(3)은 분석용으로 계속 남긴다.
+            // 1분봉이 낡아도 판정에 쓰지 않으므로 candlesFresh 를 보지 않는다.
+            if (tradingProperties.getBot().getStrategy() == TradingProperties.Bot.Strategy.DAILY_TREND) {
+                executeTrendStep(market);
+                return;
+            }
+
             if (closeReason != null) {
                 log.info("Position closed due to: {}", closeReason);
                 return;   // 4~6 단계 스킵 — 기존 조기 return 의 매매 억제 효과 그대로
@@ -379,6 +389,78 @@ public class TradingBotService {
             this.lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
             tradingEventService.record(TradingEventLevel.WARNING, "LOOP_ERROR",
                     market, "트레이드 루프 오류: " + this.lastError);
+        }
+    }
+
+    /**
+     * 일봉 추세 전략 한 틱 (ADR trading/strategy/0012) — 이탈한 몫을 먼저 팔고, 추세인데 비어 있는 몫을 산다.
+     * 보호 전용 복구 모드에서는 매도만 한다: 이 전략의 보호 수단은 손절이 아니라 추세 이탈 매도다.
+     */
+    private void executeTrendStep(String market) {
+        for (Position position : trendStrategyService.positionsToExit(market)) {
+            Double price = bithumbApiClient.getCurrentPrice();
+            if (price == null) {
+                log.warn("Trend exit postponed for position {} - current price unavailable", position.getId());
+                return;
+            }
+            riskManagementService.closePosition(position, BigDecimal.valueOf(price), CloseReason.TREND_EXIT);
+            this.lastTradeTime = Instant.now();
+        }
+        if (recoveryMode.get()) {
+            return;
+        }
+        for (Integer maDays : trendStrategyService.sleevesToEnter(market)) {
+            BigDecimal amount = trendStrategyService.sleeveAmount(market);
+            if (amount == null) {
+                return;   // 잔고·현재가 조회 실패 — 다음 틱에 다시 시도
+            }
+            trendStrategyService.markEntryAttempted(maDays);
+            if (amount.compareTo(TrendStrategyService.MIN_ORDER_AMOUNT) < 0) {
+                tradingEventService.record(TradingEventLevel.WARNING, "TREND_ENTRY_SKIPPED", market,
+                        String.format("추세 매수 건너뜀 (MA%d) — 주문 금액 %s원이 최소 주문 금액 미만", maDays, amount.toPlainString()));
+                continue;
+            }
+            executeTrendBuy(market, maDays, amount);
+        }
+    }
+
+    private void executeTrendBuy(String market, int maDays, BigDecimal amount) {
+        try {
+            BithumbOrderResponse response = bithumbApiClient.placeMarketBuyOrder(amount);
+            BigDecimal entryPrice = response != null && !"UNKNOWN".equals(response.state())
+                    ? extractExecutedPriceWithRetry(response, 3) : null;
+            if (entryPrice == null) {
+                // 접수 여부를 모르므로 재주문하지 않는다 (이 몫은 오늘 시도로 처리돼 내일 다시 판정)
+                tradingEventService.record(TradingEventLevel.CRITICAL, "TREND_ENTRY_UNCONFIRMED", market,
+                        String.format("추세 매수 체결 미확인 (MA%d, %s원) — 거래소 주문 내역 확인 필요, 오늘은 재주문하지 않음",
+                                maDays, amount.toPlainString()));
+                return;
+            }
+            BigDecimal executedVolume = extractExecutedVolume(response);
+            BigDecimal volume = executedVolume != null ? executedVolume : amount.divide(entryPrice, 8, RoundingMode.DOWN);
+            BigDecimal fee = extractFee(response);
+            String reason = "Trend MA" + maDays;
+
+            String uuid = response.uuid() != null ? response.uuid() : UUID.randomUUID().toString();
+            Trade trade = Trade.createBuyOrder(uuid, market, entryPrice, amount, "market", null, reason);
+            trade.markExecuted(entryPrice, volume, fee);
+            Position position = Position.open(market, entryPrice, volume, null, null, fee);
+            position.setEntrySource(EntrySource.TREND);
+            position.setTrendMaDays(maDays);
+            txTemplate.executeWithoutResult(status -> {
+                positionRepository.save(position);
+                trade.setPositionId(position.getId());
+                tradeRepository.save(trade);
+            });
+            this.lastTradeTime = Instant.now();
+            tradingEventService.record(TradingEventLevel.NOTICE, "BUY_EXECUTED", market,
+                    String.format("추세 매수 체결 (MA%d) — 가격 %s, 수량 %s", maDays,
+                            entryPrice.toPlainString(), volume.toPlainString()));
+        } catch (Exception e) {
+            log.error("Failed to execute trend buy (MA{})", maDays, e);
+            tradingEventService.record(TradingEventLevel.CRITICAL, "BUY_FAILED", market,
+                    String.format("추세 매수 실패 (MA%d): %s %s — 거래소 주문 내역 확인 필요", maDays,
+                            e.getClass().getSimpleName(), e.getMessage()));
         }
     }
 

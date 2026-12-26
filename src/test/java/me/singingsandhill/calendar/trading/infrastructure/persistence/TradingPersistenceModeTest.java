@@ -128,4 +128,22 @@ class TradingPersistenceModeTest {
         assertThat(reloaded.getLowWaterMark()).isNull();
         assertThat(reloaded.getMode()).isNull();
     }
+
+    @Test
+    void trendSleeveSurvivesRoundTrip() {
+        when(positionJpa.save(any(PositionJpaEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        PositionRepositoryAdapter adapter = new PositionRepositoryAdapter(positionJpa, propsIn(TradingProperties.Bot.Mode.PAPER));
+        Position position = position();
+        position.setEntrySource(EntrySource.TREND);
+        position.setTrendMaDays(40);
+
+        adapter.save(position);
+
+        ArgumentCaptor<PositionJpaEntity> captor = ArgumentCaptor.forClass(PositionJpaEntity.class);
+        verify(positionJpa).save(captor.capture());
+        when(positionJpa.findById(7L)).thenReturn(Optional.of(captor.getValue()));
+        Position loaded = adapter.findById(7L).orElseThrow();
+        assertThat(loaded.getEntrySource()).isEqualTo(EntrySource.TREND);
+        assertThat(loaded.getTrendMaDays()).isEqualTo(40);
+    }
 }

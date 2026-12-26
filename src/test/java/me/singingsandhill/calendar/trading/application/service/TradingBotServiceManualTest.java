@@ -51,7 +51,7 @@ class TradingBotServiceManualTest {
         AccountSnapshotRepository snapRepo = mock(AccountSnapshotRepository.class);
         when(snapRepo.findFirstByMarketAndDateRange(any(), any(), any())).thenReturn(Optional.empty());
         return new TradingBotService(null, null, null, risk, null, api, tradeRepo, posRepo,
-                props, mock(TradingEventService.class), breaker, snapRepo, mock(PlatformTransactionManager.class), mock(DailyRegimeService.class));
+                props, mock(TradingEventService.class), breaker, snapRepo, mock(PlatformTransactionManager.class), mock(DailyRegimeService.class), mock(TrendStrategyService.class));
     }
 
     private Position posOpenedAt(LocalDateTime openedAt, String entryPrice, String volume) {

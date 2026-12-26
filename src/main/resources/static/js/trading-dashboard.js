@@ -274,6 +274,24 @@
         else if (distToStop < 2.0 || pnlPct < -2.0) level = 'card-warning';
         else if (pnlPct >= 10) level = 'card-notice';
 
+        // 일봉 추세 포지션은 장중 손절·익절이 없다 (ADR trading/strategy/0012) — 게이지 대신 출구 규칙을 적는다
+        const isTrend = p.entrySource === 'TREND';
+        if (isTrend) level = 'card-ok';
+        const exitInfo = isTrend
+            ? '<div class="text-xs text-gray-500" style="margin: 8px 0;">일봉 추세를 이탈하면 매도 (장중 손절·익절 없음)</div>'
+            : `
+            <div class="relative" style="margin: 8px 0;">
+                <div class="gauge" style="height:8px;">
+                    <div class="gauge-fill" style="width:${(ratio*100).toFixed(1)}%; background:${pnlPct>=0?'#34d399':'#f87171'};"></div>
+                </div>
+                <div class="gauge-marker" style="left:${(entryRatio*100).toFixed(1)}%;"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs text-gray-500">
+                <span>손절 ${Math.round(stop).toLocaleString()} (-${(stopLossPct*100).toFixed(0)}%)</span>
+                <span class="font-medium">${nearestLabel}</span>
+                <span>익절 ${Math.round(tp).toLocaleString()} (+${(takeProfitPct*100).toFixed(0)}%)</span>
+            </div>`;
+
         const pnlCls = pnlPct >= 0 ? 'positive' : 'negative';
         const opened = p.openedAt ? new Date(p.openedAt) : null;
         const heldMin = opened ? Math.floor((Date.now() - opened.getTime()) / 60000) : null;
@@ -295,17 +313,7 @@
                     <span class="${pnlCls} text-xs ml-1">(${signed(Math.round(pnlAbs))} KRW)</span>
                 </div>
             </div>
-            <div class="relative" style="margin: 8px 0;">
-                <div class="gauge" style="height:8px;">
-                    <div class="gauge-fill" style="width:${(ratio*100).toFixed(1)}%; background:${pnlPct>=0?'#34d399':'#f87171'};"></div>
-                </div>
-                <div class="gauge-marker" style="left:${(entryRatio*100).toFixed(1)}%;"></div>
-            </div>
-            <div class="flex items-center justify-between text-xs text-gray-500">
-                <span>손절 ${Math.round(stop).toLocaleString()} (-${(stopLossPct*100).toFixed(0)}%)</span>
-                <span class="font-medium">${nearestLabel}</span>
-                <span>익절 ${Math.round(tp).toLocaleString()} (+${(takeProfitPct*100).toFixed(0)}%)</span>
-            </div>
+            ${exitInfo}
             <div class="mt-3 flex gap-2">
                 <button type="button" class="btn-danger text-xs" data-action="manual-sell" data-volume="${p.entryVolume || 0}">수동 청산</button>
             </div>

@@ -99,7 +99,7 @@ git commit -m "docs(seo): velog 기술 글 원고 - Host 헤더로 서브도메�
 git add docs/seo/drafts/week-6-new-year-party docs/seo/drafts/README.md docs/seo/drafts/keyword-plan.md docs/guides/git-commit.md
 git commit -m "docs(seo): Week 6 시즌 가이드 초안(신년회 날짜 정하기) 패키지 작성" -m "keyword-plan.md 의 시즌 1순위 검색어(신년회 날짜 정하기)에 맞춘 가이드 초안 패키지(new-year-party-scheduling.html·messages.ko/en.properties)를 docs/seo/drafts/week-6-new-year-party/ 에 작성하고 docs/seo/drafts/README.md(GuideSlug 4인자 예시 동기화 포함)·keyword-plan.md 를 갱신했다. 2027년 1월 신정 연휴(1/1~3)와 설 연휴(2/6~9) 사이 주차별 비교표, 회사 팀 vs 친구·동창 신년회 날짜 설계 차이, 룸 예약·메뉴 투표·차등 정산 흐름, 신년회 단톡방 공지 문구 3종·FAQ 3문항·핵심 요약 4항목을 담고 /tools/korean-holidays·/tools/d-day·/tools/split-bill 로 교차 연결한다. 검증: KO/EN 65키 100% 패리티, SERP 제목 예산 KO 34/35·EN 54/60, summary KO 135자·EN 131자, 본문 분량 KO 4,281자(하한 3,800)·EN 1,432단어(하한 1,100), 원문 마크다운 누출 0건. Week 2(2026-12-20 발행) GSC 색인 확인 후 주간 발행 게이트에 따라 편입한다."
 
-# Commit 263 — ⏳ TODO feat(datedate): 일정 화면 편집 모드 — 참여자 이름 수정·삭제, 투표 항목 삭제 — Commit 256·257 다음에 실행
+# Commit 263 — ✅ DONE feat(datedate): 일정 화면 편집 모드 — 참여자 이름 수정·삭제, 투표 항목 삭제 — Commit 256·257 다음에 실행
 # 주의: docs/adr/README.md·presentation/CLAUDE.md·docs/TODO.md 의 263 변경분은 이 파일들을 소유한 Commit 257 에 함께 들어간다(문서만).
 # 269(UX 점검) 변경과 섞이지 않게, 겹치는 파일 14건은 263 변경분만 담은 패치로 올린다. 267 을 먼저 커밋해야 적용된다.
 git apply --cached build/commit-263-shared.patch

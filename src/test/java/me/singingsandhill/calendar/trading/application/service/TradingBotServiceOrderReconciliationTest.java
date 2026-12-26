@@ -73,7 +73,7 @@ class TradingBotServiceOrderReconciliationTest {
         PlatformTransactionManager txm = mock(PlatformTransactionManager.class);
 
         svc = new TradingBotService(candles, signals, indicators, risk, rebalance, api, tradeRepo, posRepo,
-                new TradingProperties(), mock(TradingEventService.class), breaker, snapRepo, txm, mock(DailyRegimeService.class));
+                new TradingProperties(), mock(TradingEventService.class), breaker, snapRepo, txm, mock(DailyRegimeService.class), mock(TrendStrategyService.class));
 
         // 서킷브레이커·잔고·가드 통과 (ExecutedVolumeTest 하네스와 동일)
         when(breaker.isEntryBlocked(any(), any())).thenReturn(false);

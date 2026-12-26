@@ -106,4 +106,14 @@ class RiskManagementServiceRebalanceExitTest {
 
         assertThat(reason).isEqualTo(CloseReason.STOP_LOSS);
     }
+
+    /** 일봉 추세 포지션의 출구는 추세 이탈뿐 — 장중 손절·익절·시간청산을 받지 않는다 (ADR trading/strategy/0012). */
+    @Test
+    void trendPositionIgnoresIntradayExits() {
+        Position losing = position(EntrySource.TREND);
+        assertThat(tick(service(false), losing, 840.0)).isNull();
+        assertThat(losing.getLowWaterMark()).isEqualByComparingTo("840");
+        assertThat(tick(service(false), position(EntrySource.TREND), 1100.0)).isNull();
+        verify(api, never()).placeMarketSellOrder(any());
+    }
 }

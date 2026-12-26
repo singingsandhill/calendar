@@ -14,6 +14,10 @@
 
 ## 코인 봇 (Bithumb)
 
+> **2026-12-25 부터 기본 전략은 BTC 일봉 추세(`trading.bot.strategy=DAILY_TREND`)다** — [ADR strategy/0012](docs/adr/trading/strategy/0012-btc-daily-trend.md).
+> 전날 종가가 20·30·40·50·60일 이동평균 +1% 위면 해당 몫(총자본 × 0.8 ÷ 5)을 사고, -1% 아래면 판다. 장중 손절·익절은 없다.
+> 아래의 8지표 신호·출구 규칙은 `strategy=MINUTE_SIGNAL` 일 때만 적용된다.
+
 ### 점수 시스템 (`SignalService`)
 
 총 점수 범위 **±128** = 다음 8개 구성요소 합산 (모멘텀 가중 하향 — [ADR strategy/0010](docs/adr/trading/strategy/0010-momentum-weight-reduction.md)):
@@ -80,6 +84,8 @@ BITHUMB_SECRET_KEY=...
 TRADING_BOT_ENABLED=false            # true 여야 스케줄러가 돈다 (시작은 대시보드 Start)
 TRADING_BOT_MODE=PAPER               # LIVE 는 명시적 opt-in
 # TRADING_REGIME_FILTER_MODE=OFF     # (선택) OFF / BLOCK_BEAR / SCALE_BEAR
+# TRADING_BOT_STRATEGY=DAILY_TREND   # (선택) DAILY_TREND / MINUTE_SIGNAL
+# TRADING_TREND_LIVE_APPROVED=false  # (선택) LIVE 에서 추세 매수를 허용하려면 true
 # TRADING_BOT_AUTO_START=false       # (선택) 오픈 포지션이 없으면 재시작 후 자동 시작
 ```
 

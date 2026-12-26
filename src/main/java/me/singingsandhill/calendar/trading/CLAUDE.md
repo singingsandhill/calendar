@@ -5,6 +5,13 @@ Crypto algorithmic trading bot for Bithumb. Uses MA/RSI/Stochastic with divergen
 > 결정 근거: [`docs/adr/trading/strategy/`](../../../../../../../docs/adr/trading/strategy/) —
 > 8지표 컨센서스(±128, P2-7 모멘텀 가중 하향 후; 원 ±135), MA 수렴 억제, 적자 매매 방지 가드.
 
+## 매매 전략 선택 `trading.bot.strategy` ([ADR strategy/0012](../../../../../../../docs/adr/trading/strategy/0012-btc-daily-trend.md))
+
+- **`DAILY_TREND` (yaml 운영값, KRW-BTC)** — `TrendStrategyService` 가 `RegimeCalculator` 로 MA 20/30/40/50/60 판정(±1%),
+  `TradingBotService.executeTrendStep` 이 몫별 보유와의 차이를 메운다. 포지션은 `entrySource=TREND` + `trendMaDays`, 출구는 `TREND_EXIT` 뿐.
+  LIVE 매수는 `trading.trend.live-approved=true` 일 때만.
+- **`MINUTE_SIGNAL` (Java 기본값)** — 아래 8지표 신호·출구 규칙. `DAILY_TREND` 에서는 신호를 기록만 하고 매매하지 않는다.
+
 ## Trading Flow
 
 ```
