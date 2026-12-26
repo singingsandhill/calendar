@@ -26,6 +26,7 @@
    부분 부담·입력 한도(split-bill). 문항 수 date-diff 3→5, d-day 4→6, split-bill 4→6.
 3. **FAQPage** — `SeoService.buildToolSeo` 에 FAQ 접두사·문항 수를 받는 오버로드를 두고, 화면과 같은 메시지 키로 FAQPage 를
    배열 끝에 붙인다. 문항 수 상수(`DATE_DIFF_FAQ_COUNT` 등) = 템플릿 `#numbers.sequence` 상한. 한국 공휴일 도구는 범위 밖.
+   → 2026-12-25 확장: `/tools/korean-holidays` 도 화면 FAQ 4문항(`KOREAN_HOLIDAYS_FAQ_COUNT`)으로 FAQPage 를 낸다. 계산 예시는 추가하지 않았다.
 
 ## Rationale — 왜 이 선택인가
 

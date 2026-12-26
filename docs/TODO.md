@@ -29,11 +29,13 @@
 - [ ] Commit 256 초기 렌더 가시성·헤더 1024px·메뉴 UGC URL 보강·P1 내부 동선·언어 토글.
 - [ ] Commit 257 (위 분석 항목 + 이 현황판 갱신).
 - [ ] Commit 258 외부 링크 전략·채널별 프롬프트, 259 네이버 연말 회고, 260 GitHub Pages 카드 교체안, 261 velog 원고, 262 Week 6 시즌 가이드 초안 (문서만, 순서 무관).
-- [ ] Commit 263 일정 화면 편집 모드(참여자 이름 수정·삭제, 투표 항목 삭제) — 256·257 다음에 실행 ([ADR datedate/domain/0017](adr/datedate/domain/0017-edit-mode-rename-delete.md)). 배포 뒤 `/updates` 소식 추가 검토.
+- [ ] Commit 263 일정 화면 편집 모드(참여자 이름 수정·삭제, 투표 항목 삭제) — 256·257 다음에 실행 ([ADR datedate/domain/0017](adr/datedate/domain/0017-edit-mode-rename-delete.md)). `/updates` 소식은 Commit 267 에 포함(263 이 같은 날 안 나가면 267 의 편집 모드 문장 삭제).
+- [ ] Commit 269 UX 점검 신청 전 항목 + 일정 삭제 30일 보관·되돌리기 — 262~268 을 모두 커밋한 뒤 마지막에 실행 ([ADR datedate/domain/0018](adr/datedate/domain/0018-schedule-soft-delete-30-days.md)).
 - [ ] 루트 `package-lock.json` 은 실수 산물로 보임 — 커밋하지 말고 정리 여부 결정.
 
 ### AdSense 재심사
-- [ ] 2026-12-27(일) 새벽 가이드 배포 (Week 6 선배포 또는 Week 3, 실제 배포일 기준 `GuideSlugs` 4인자 등록).
+- [ ] 2026-12-27(일) 새벽 Week 6 신년회 가이드 + `/updates` 소식 2건 배포 = Commit 267 (12-27 당일 커밋, 262 다음·263 앞. 공유 메시지는 `build/commit-267-shared.patch`).
+- [ ] 배포 직후 새 가이드·도구 예시 버튼·트렌드 합의 블록 실측, GSC 새 가이드 색인 요청 → 1/2~3 재심사 신청.
 - [ ] 2027-01-03 무렵 GSC 색인·GA4 콘텐츠 유입 확인.
 - [ ] 2027-01-04 주 재심사 신청 (새 글 직전 배포 시 색인 안정화 후 1-11 주). 심사 중엔 가이드만 주 1편, 주말 새벽 배포.
 - 신청 전 개선
@@ -53,6 +55,6 @@
 - [ ] MFE/MAE 30건 축적 대기 후 재보정 ([stock/todo.md](stock/todo.md) P0-1). `stock/todo.md` 자체도 아직 미커밋.
 
 ### 범위 밖으로 발견만 한 것
-- [ ] `ToolsRenderingTest` 의 `/tools/korean-holidays` 3건(기본 연도 탭, FAQPage ko·en)이 미커밋 작업 트리에서 실패한다 — 테스트만 있고 화면 구현이 없음 (2026-12-24 확인).
-- [ ] 일정 화면 헤더의 '일정 만들기' 도 주최자 ID 로 생성 모달을 연다 (참여자가 누르면 주최자 밑에 생성). 처리 방향 결정 필요.
+- [x] `ToolsRenderingTest` 의 `/tools/korean-holidays` 3건(기본 연도 탭, FAQPage ko·en) 실패 — 테스트만 있던 화면 구현을 추가 (2026-12-25, Commit 266 대기).
+- [x] 일정 화면 헤더의 '일정 만들기' 가 주최자 ID 로 생성 모달을 열던 문제 — 내가 만든 일정이 아니면 홈 시작 폼으로 보낸다 (2026-12-25, Commit 269 대기).
 - [ ] [`adr/README.md`](adr/README.md) 의 총 ADR 수 표기(128)가 실제 파일 수와 다름.
