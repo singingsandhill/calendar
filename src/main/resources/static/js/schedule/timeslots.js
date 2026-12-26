@@ -1,5 +1,5 @@
 import { schedule, participants, timeSlots, messages, formatVotes } from './state.js';
-import { escapeHtml, dayIndexToDate } from './utils.js';
+import { escapeHtml, dayIndexToDate, deleteButtonHtml } from './utils.js';
 import { getSelectedVoterName, toggleVoteFor } from './voting.js';
 
 // 서버 TimeSlot 검증과 같은 단위: 30분 칸, 00:00~24:00 (자정 넘김 없음)
@@ -25,6 +25,10 @@ function formatRange(start, end) {
 function formatDay(dayIndex) {
     const date = dayIndexToDate(dayIndex);
     return `${date.getMonth() + 1}/${date.getDate()} (${weekdayFormat.format(date)})`;
+}
+
+export function slotLabel(slot) {
+    return `${formatDay(slot.dayIndex)} ${formatRange(slot.startMinute, slot.endMinute)}`;
 }
 
 function sameName(a, b) {
@@ -163,7 +167,7 @@ function renderList(slots) {
     list.innerHTML = slots.map(slot => `
         <div class="location-item">
             <div class="location-info">
-                <span class="location-name">${escapeHtml(formatDay(slot.dayIndex))} ${formatRange(slot.startMinute, slot.endMinute)}</span>
+                <span class="location-name">${escapeHtml(slotLabel(slot))}</span>
                 <span class="location-votes">${escapeHtml(formatVotes(slot.voteCount))}</span>
             </div>
             <div class="location-voters">${slot.voters.map(v =>
@@ -172,6 +176,7 @@ function renderList(slots) {
                 <button class="btn btn-sm btn-primary"
                         data-action="time.vote"
                         data-time-slot-id="${slot.id}">${escapeHtml(messages.voteLabel)}</button>
+                ${deleteButtonHtml('time-slot', slot.id, slotLabel(slot))}
             </div>
         </div>`).join('');
 }

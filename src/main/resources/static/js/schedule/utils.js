@@ -6,6 +6,15 @@ export function escapeHtml(text) {
     return div.innerHTML;
 }
 
+// 편집 모드에서만 보이는 삭제 버튼 (edit.js). 이름은 속성값에도 들어가므로 따옴표까지 이스케이프한다
+export function deleteButtonHtml(kind, id, name) {
+    const label = escapeHtml(messages.deleteAriaTemplate.replace('{0}', () => name)).replace(/"/g, '&quot;');
+    return `<button type="button" class="btn btn-sm item-delete-btn"
+                    data-action="${kind}.delete"
+                    data-${kind}-id="${id}"
+                    aria-label="${label}">${escapeHtml(messages.deleteLabel)}</button>`;
+}
+
 // calendar.js 의 셀 렌더링과 같은 규칙 — 확장 모드는 그리드 시작(1일이 속한 주의 일요일)부터의
 // 1-based 인덱스, 레거시 모드는 해당 월의 일자.
 export function dayIndexToDate(dayIndex) {

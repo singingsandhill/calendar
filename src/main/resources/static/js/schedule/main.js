@@ -6,6 +6,16 @@ import {
 } from './participants.js';
 import { bindVotingInputs, addLocation, voteLocation, addMenu, voteMenu } from './voting.js';
 import { initTimeSlots, refreshDayOptions, addTimeSlot, voteTimeSlot } from './timeslots.js';
+import {
+    toggleEdit,
+    bindRenameForm,
+    openRenameModal,
+    closeRenameModal,
+    deleteParticipant,
+    deleteLocation,
+    deleteMenu,
+    deleteTimeSlot
+} from './edit.js';
 import { copyLink } from './utils.js';
 import { initShare, shareKakao } from './share.js';
 import { renderSummary, focusBestDay, shareSummaryResult } from './summary.js';
@@ -58,6 +68,13 @@ const actions = {
     }),
     'participant.openModal': () => openAddParticipantModal(),
     'participant.closeModal': () => closeAddParticipantModal(),
+    'participant.rename': (target) => openRenameModal(target),
+    'participant.closeRename': () => closeRenameModal(),
+    'participant.delete': (target) => deleteParticipant(target),
+    'edit.toggle': (target) => toggleEdit(target),
+    'location.delete': (target) => deleteLocation(target),
+    'menu.delete': (target) => deleteMenu(target),
+    'time-slot.delete': (target) => deleteTimeSlot(target),
     'link.copy': () => copyLink(),
     'share.kakao': () => shareKakao(),
     'summary.focus': () => focusBestDay(),
@@ -96,6 +113,7 @@ function dispatch(event) {
 document.addEventListener('DOMContentLoaded', () => {
     renderCalendar();
     bindParticipantForm();
+    bindRenameForm();
     bindVotingInputs();
     initTimeSlots();
     initOnboardingBanner();

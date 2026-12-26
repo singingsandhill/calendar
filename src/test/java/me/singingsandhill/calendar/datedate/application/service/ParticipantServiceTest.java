@@ -21,10 +21,13 @@ import me.singingsandhill.calendar.datedate.application.exception.InvalidSelecti
 import me.singingsandhill.calendar.datedate.application.exception.ParticipantLimitExceededException;
 import me.singingsandhill.calendar.datedate.application.exception.ParticipantNotFoundException;
 import me.singingsandhill.calendar.datedate.application.service.ParticipantService;
+import me.singingsandhill.calendar.datedate.domain.location.LocationRepository;
+import me.singingsandhill.calendar.datedate.domain.menu.MenuRepository;
 import me.singingsandhill.calendar.datedate.domain.participant.Participant;
 import me.singingsandhill.calendar.datedate.domain.participant.ParticipantRepository;
 import me.singingsandhill.calendar.datedate.domain.schedule.Schedule;
 import me.singingsandhill.calendar.datedate.domain.schedule.ScheduleRepository;
+import me.singingsandhill.calendar.datedate.domain.timeslot.TimeSlotRepository;
 
 @ExtendWith(MockitoExtension.class)
 class ParticipantServiceTest {
@@ -35,11 +38,21 @@ class ParticipantServiceTest {
     @Mock
     private ScheduleRepository scheduleRepository;
 
+    @Mock
+    private LocationRepository locationRepository;
+
+    @Mock
+    private MenuRepository menuRepository;
+
+    @Mock
+    private TimeSlotRepository timeSlotRepository;
+
     private ParticipantService participantService;
 
     @BeforeEach
     void setUp() {
-        participantService = new ParticipantService(participantRepository, scheduleRepository);
+        participantService = new ParticipantService(participantRepository, scheduleRepository,
+                locationRepository, menuRepository, timeSlotRepository);
     }
 
     @Test

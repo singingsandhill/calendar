@@ -47,6 +47,7 @@ public class ParticipantRepositoryAdapter implements ParticipantRepository {
         if (participant.getId() != null) {
             entity = participantJpaRepository.findById(participant.getId())
                     .orElseThrow(() -> new IllegalStateException("Participant not found: " + participant.getId()));
+            entity.setName(participant.getName());
             entity.setSelections(participant.getSelections());
             entity.setUpdatedAt(participant.getUpdatedAt());
         } else {

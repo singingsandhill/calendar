@@ -50,6 +50,13 @@ public class TimeSlotService {
     }
 
     @Transactional
+    public void deleteTimeSlot(Long timeSlotId) {
+        TimeSlot timeSlot = timeSlotRepository.findById(timeSlotId)
+                .orElseThrow(() -> new TimeSlotNotFoundException(timeSlotId));
+        timeSlotRepository.delete(timeSlot);
+    }
+
+    @Transactional
     public TimeSlot vote(Long timeSlotId, String voterName) {
         TimeSlot timeSlot = timeSlotRepository.findById(timeSlotId)
                 .orElseThrow(() -> new TimeSlotNotFoundException(timeSlotId));

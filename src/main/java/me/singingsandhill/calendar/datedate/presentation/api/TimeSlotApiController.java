@@ -36,6 +36,12 @@ public class TimeSlotApiController {
                 .body(TimeSlotResponse.from(timeSlot));
     }
 
+    @DeleteMapping("/time-slots/{timeSlotId}")
+    public ResponseEntity<Void> deleteTimeSlot(@PathVariable Long timeSlotId) {
+        timeSlotService.deleteTimeSlot(timeSlotId);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/time-slots/{timeSlotId}/votes")
     public ResponseEntity<TimeSlotResponse> vote(
             @PathVariable Long timeSlotId,

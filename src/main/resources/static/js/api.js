@@ -96,6 +96,13 @@ const api = {
         });
     },
 
+    async renameParticipant(participantId, name) {
+        return this.request(`/api/participants/${participantId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ name })
+        });
+    },
+
     async updateSelections(participantId, selections) {
         return this.request(`/api/participants/${participantId}/selections`, {
             method: 'PATCH',
@@ -170,6 +177,12 @@ const api = {
         return this.request(`/api/schedules/${scheduleId}/time-slots`, {
             method: 'POST',
             body: JSON.stringify({ dayIndex, startMinute, endMinute })
+        });
+    },
+
+    async deleteTimeSlot(timeSlotId) {
+        return this.request(`/api/time-slots/${timeSlotId}`, {
+            method: 'DELETE'
         });
     },
 

@@ -112,8 +112,18 @@
         <div class="participant-legend">
             <span class="legend-item" th:each="p : ${schedule.participants()}">
                 <span class="color-dot" th:style="'background-color: ' + ${p.color()}"></span>
-                <span th:text="${p.name()}">Name</span>
+                <span class="legend-name" th:text="${p.name()}">Name</span>
+                <button type="button" class="btn btn-text legend-rename-btn" data-action="participant.rename"
+                        th:data-participant-id="${p.id()}"
+                        th:aria-label="#{schedule.edit.renameLabel(${p.name()})}"
+                        th:text="#{schedule.edit.rename}">이름 수정</button>
+                <button type="button" class="btn btn-text legend-delete-btn" data-action="participant.delete"
+                        th:data-participant-id="${p.id()}"
+                        th:aria-label="#{schedule.edit.deleteLabel(${p.name()})}"
+                        th:text="#{schedule.edit.delete}">삭제</button>
             </span>
+            <button type="button" class="btn btn-text edit-toggle" data-action="edit.toggle"
+                    th:unless="${schedule.participants().isEmpty()}" th:text="#{schedule.edit.start}">편집</button>
         </div>
     </div>
 
@@ -150,7 +160,10 @@
 
     <!-- Time Voting Section — 목록·겹침 차트는 schedule/timeslots.js 가 SCHEDULE_DATA.timeSlots 로 렌더 -->
     <div class="location-section time-section">
-        <h3 th:text="#{schedule.time.title}">시간 투표</h3>
+        <div class="section-head">
+            <h3 th:text="#{schedule.time.title}">시간 투표</h3>
+            <button type="button" class="btn btn-text edit-toggle" data-action="edit.toggle" th:text="#{schedule.edit.start}">편집</button>
+        </div>
         <div class="location-add time-add">
             <select id="timeDaySelect" th:aria-label="#{schedule.time.day.label}"></select>
             <div class="time-range">
@@ -171,7 +184,10 @@
 
     <!-- Location Voting Section -->
     <div class="location-section">
-        <h3 th:text="#{schedule.location.title}">장소 투표</h3>
+        <div class="section-head">
+            <h3 th:text="#{schedule.location.title}">장소 투표</h3>
+            <button type="button" class="btn btn-text edit-toggle" data-action="edit.toggle" th:text="#{schedule.edit.start}">편집</button>
+        </div>
         <div class="location-add">
             <input type="text" id="locationInput" th:placeholder="#{schedule.location.placeholder}" maxlength="100">
             <button class="btn btn-outline btn-sm" data-action="location.add" th:text="#{schedule.location.add}">추가</button>
@@ -190,6 +206,11 @@
                             data-action="location.vote"
                             th:data-location-id="${loc.id()}"
                             th:text="#{schedule.location.vote}">투표</button>
+                    <button type="button" class="btn btn-sm item-delete-btn"
+                            data-action="location.delete"
+                            th:data-location-id="${loc.id()}"
+                            th:aria-label="#{schedule.edit.deleteLabel(${loc.name()})}"
+                            th:text="#{schedule.edit.delete}">삭제</button>
                 </div>
             </div>
             <p th:if="${schedule.locations().isEmpty()}" class="empty-locations" th:text="#{schedule.location.empty}">아직 제안된 장소가 없습니다.</p>
@@ -198,7 +219,10 @@
 
     <!-- Menu Voting Section -->
     <div class="location-section">
-        <h3 th:text="#{schedule.menu.title}">메뉴 투표</h3>
+        <div class="section-head">
+            <h3 th:text="#{schedule.menu.title}">메뉴 투표</h3>
+            <button type="button" class="btn btn-text edit-toggle" data-action="edit.toggle" th:text="#{schedule.edit.start}">편집</button>
+        </div>
         <div class="location-add">
             <input type="text" id="menuInput" th:placeholder="#{schedule.menu.placeholder}" maxlength="100">
             <input type="url" id="menuUrlInput" th:placeholder="#{schedule.menu.url.placeholder}" maxlength="500">
@@ -223,6 +247,11 @@
                             data-action="menu.vote"
                             th:data-menu-id="${menu.id()}"
                             th:text="#{schedule.menu.vote}">투표</button>
+                    <button type="button" class="btn btn-sm item-delete-btn"
+                            data-action="menu.delete"
+                            th:data-menu-id="${menu.id()}"
+                            th:aria-label="#{schedule.edit.deleteLabel(${menu.name()})}"
+                            th:text="#{schedule.edit.delete}">삭제</button>
                 </div>
             </div>
             <p th:if="${schedule.menus().isEmpty()}" class="empty-locations" th:text="#{schedule.menu.empty}">아직 제안된 메뉴가 없습니다.</p>
@@ -262,6 +291,28 @@
                     <button type="submit" class="btn btn-primary"
                             th:disabled="${schedule.participants().size() >= schedule.maxParticipants()}"
                             th:text="#{schedule.participant.add.btn}">추가</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Rename Participant Modal — 편집 모드의 "이름 수정" (edit.js, ADR datedate/domain/0017) -->
+<div id="renameParticipantModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="renameParticipantModalTitle">
+    <div class="modal-content modal-sm">
+        <div class="modal-header">
+            <h2 id="renameParticipantModalTitle" th:text="#{schedule.edit.renameTitle}">이름 수정</h2>
+            <button type="button" class="modal-close" data-action="participant.closeRename" th:aria-label="#{schedule.participant.cancel}">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="renameParticipantForm">
+                <div class="form-group">
+                    <label for="renameParticipantName" th:text="#{schedule.participant.name}">이름</label>
+                    <input type="text" id="renameParticipantName" maxlength="10" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" data-action="participant.closeRename" th:text="#{schedule.participant.cancel}">취소</button>
+                    <button type="submit" class="btn btn-primary" th:text="#{schedule.edit.renameSave}">저장</button>
                 </div>
             </form>
         </div>
@@ -341,6 +392,14 @@
             linkCopyPrompt: [[#{schedule.link.copyPrompt}]],
             voteLabel: [[#{schedule.location.vote}]],
             votesTemplate: [[#{schedule.votes('{0}')}]],
+            editStart: [[#{schedule.edit.start}]],
+            editDone: [[#{schedule.edit.done}]],
+            deleteLabel: [[#{schedule.edit.delete}]],
+            deleteAriaTemplate: [[#{schedule.edit.deleteLabel('{0}')}]],
+            confirmItemTemplate: [[#{schedule.edit.confirmItem('{0}', '{1}')}]],
+            confirmParticipantTemplate: [[#{schedule.edit.confirmParticipant('{0}')}]],
+            locationEmpty: [[#{schedule.location.empty}]],
+            menuEmpty: [[#{schedule.menu.empty}]],
             cellLabelTemplate: [[#{schedule.calendar.cellLabel('{0}', '{1}', '{2}')}]],
             timeDayEmpty: [[#{schedule.time.day.empty}]],
             timeEmpty: [[#{schedule.time.empty}]],

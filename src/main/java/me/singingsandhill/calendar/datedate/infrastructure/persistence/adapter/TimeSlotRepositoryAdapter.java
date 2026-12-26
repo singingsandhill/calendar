@@ -71,6 +71,11 @@ public class TimeSlotRepositoryAdapter implements TimeSlotRepository {
     }
 
     @Override
+    public void delete(TimeSlot timeSlot) {
+        timeSlotJpaRepository.deleteById(timeSlot.getId());
+    }
+
+    @Override
     public boolean existsByScheduleIdAndRange(Long scheduleId, int dayIndex, int startMinute, int endMinute) {
         return timeSlotJpaRepository.existsByScheduleIdAndRange(scheduleId, dayIndex, startMinute, endMinute);
     }

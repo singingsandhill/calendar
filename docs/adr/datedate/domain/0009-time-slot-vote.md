@@ -66,7 +66,7 @@ Recap 은 `LOCATION_VOTE`/`MENU_VOTE` 만 집계해 기록해도 보이지 않�
 - **부정/트레이드오프:**
   - dayIndex 는 주 수 변경(7주 확장 ↔ 레거시)으로 의미가 바뀐다 — `selections` 가 이미 가진
     한계를 그대로 공유한다.
-  - 잘못 만든 후보는 지울 수 없다(장소·메뉴와 동일).
+  - 잘못 만든 후보는 지울 수 없다(장소·메뉴와 동일). → 2026-12-24 [0017](0017-edit-mode-rename-delete.md) 에서 삭제 추가.
 - **후속:** Recap 에 시간 투표를 넣으려면 `ActivityType` 추가 + `RecapService` 집계 변경이 함께 필요.
 - **회귀 가드:** `TimeSlotTest`(범위·30분 단위), `ScheduleTest.hasAvailabilityOn_*`,
   `TimeSlotServiceTest`(400/409/404), `TimeSlotApiControllerTest`,

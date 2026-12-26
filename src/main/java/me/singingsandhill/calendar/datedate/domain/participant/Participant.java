@@ -11,7 +11,7 @@ public class Participant {
 
     private Long id;
     private final Long scheduleId;
-    private final String name;
+    private String name;
     private final ParticipantColor color;
     private List<Integer> selections;
     private LocalDateTime updatedAt;
@@ -74,6 +74,12 @@ public class Participant {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public void rename(String newName) {
+        validateName(newName);
+        this.name = newName;
+        this.updatedAt = LocalDateTime.now();
     }
 
     public void updateSelections(List<Integer> newSelections, int totalDays) {

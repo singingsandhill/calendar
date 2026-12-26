@@ -122,6 +122,17 @@ public class Menu {
         voters.add(voterName);
     }
 
+    /** 참여자 이름 변경을 표에 반영한다. 새 이름의 표가 이미 있으면 하나로 합친다. */
+    public void renameVoter(String oldName, String newName) {
+        if (!hasVoter(oldName)) {
+            return;
+        }
+        removeVote(oldName);
+        if (!hasVoter(newName)) {
+            addVote(newName);
+        }
+    }
+
     public void removeVote(String voterName) {
         voters.removeIf(v -> v.equalsIgnoreCase(voterName));
     }

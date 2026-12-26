@@ -1,5 +1,5 @@
 import { schedule, locations, menus, messages, formatVotes } from './state.js';
-import { escapeHtml } from './utils.js';
+import { escapeHtml, deleteButtonHtml } from './utils.js';
 
 export function getSelectedVoterName() {
     const select = document.getElementById('participantSelect');
@@ -73,6 +73,7 @@ function addLocationToList(location) {
             <button class="btn btn-sm btn-primary vote-btn"
                     data-action="location.vote"
                     data-location-id="${location.id}">${escapeHtml(messages.voteLabel)}</button>
+            ${deleteButtonHtml('location', location.id, location.name)}
         </div>
     `;
     list.appendChild(item);
@@ -159,6 +160,7 @@ function addMenuToList(menu) {
             <button class="btn btn-sm btn-primary menu-vote-btn"
                     data-action="menu.vote"
                     data-menu-id="${menu.id}">${escapeHtml(messages.voteLabel)}</button>
+            ${deleteButtonHtml('menu', menu.id, menu.name)}
         </div>
     `;
     list.appendChild(item);

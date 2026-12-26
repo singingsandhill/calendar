@@ -11,5 +11,7 @@ public interface TimeSlotRepository {
 
     TimeSlot save(TimeSlot timeSlot);
 
+    void delete(TimeSlot timeSlot);
+
     boolean existsByScheduleIdAndRange(Long scheduleId, int dayIndex, int startMinute, int endMinute);
 }

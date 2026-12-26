@@ -890,6 +890,11 @@ a:focus-visible {
     color: white;
 }
 
+/* .btn 의 border: none 이 뒤에 와서 테두리 버튼의 선이 사라지지 않게 한다 */
+.btn.btn-outline {
+    border: 2px solid var(--primary-color);
+}
+
 .btn-danger:hover {
     background-color: #a93226;
 }
@@ -1481,9 +1486,74 @@ a:focus-visible {
     box-shadow: var(--shadow);
 }
 
-.location-section h3 {
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     margin-bottom: 1rem;
+}
+
+.location-section h3 {
+    margin: 0;
     font-size: 1.25rem;
+}
+
+/* 편집 모드 (ADR datedate/domain/0017) — 평소엔 글자 버튼 하나, 음수 여백으로 44px 터치 영역이 높이를 늘리지 않게 한다 */
+.edit-toggle {
+    min-width: 44px;
+    min-height: 44px;
+    margin: -0.625rem -0.5rem -0.625rem auto;
+    color: var(--primary-color);
+}
+
+.location-section:not(:has(.location-item)) .edit-toggle,
+.item-delete-btn,
+.is-editing .location-actions .btn-primary,
+.legend-rename-btn,
+.legend-delete-btn {
+    display: none;
+}
+
+.is-editing .item-delete-btn {
+    display: inline-block;
+    background: transparent;
+    border: 1px solid var(--danger-color);
+    color: var(--danger-color);
+}
+
+.participant-section.is-editing .participant-legend {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+}
+
+.participant-section.is-editing .legend-item {
+    min-height: 44px;
+    border-top: 1px solid var(--border-color);
+}
+
+.participant-section.is-editing .legend-name {
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.participant-section.is-editing .edit-toggle {
+    order: -1;
+    margin: 0 -0.5rem 0 auto;
+}
+
+.is-editing .legend-rename-btn,
+.is-editing .legend-delete-btn {
+    display: inline-block;
+    min-height: 44px;
+}
+
+.legend-rename-btn {
+    color: var(--primary-color);
+}
+
+.legend-delete-btn {
+    color: var(--danger-color);
 }
 
 .location-add {
