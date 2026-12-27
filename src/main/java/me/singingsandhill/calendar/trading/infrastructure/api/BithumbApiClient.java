@@ -320,6 +320,12 @@ public class BithumbApiClient {
         return tradingProperties.getBot().getMode() == TradingProperties.Bot.Mode.LIVE;
     }
 
+    /** PAPER 체결 슬리피지 — bot.paper-slippage, 없으면 risk.slippage-buffer. */
+    private BigDecimal paperSlippage() {
+        Double configured = tradingProperties.getBot().getPaperSlippage();
+        return BigDecimal.valueOf(configured != null ? configured : tradingProperties.getRisk().getSlippageBuffer());
+    }
+
     /**
      * 시장가 매수 시뮬레이션 — 현재가 + 슬리피지로 보수적 체결가를 산정한다.
      */
@@ -329,7 +335,7 @@ public class BithumbApiClient {
             log.warn("[{}] Cannot simulate buy - no current price/amount", tradingProperties.getBot().getMode());
             return null;
         }
-        BigDecimal slip = BigDecimal.valueOf(tradingProperties.getRisk().getSlippageBuffer());
+        BigDecimal slip = paperSlippage();
         BigDecimal feeRate = BigDecimal.valueOf(tradingProperties.getRisk().getTakerFeeRate());
         BigDecimal fillPrice = BigDecimal.valueOf(currentPrice).multiply(BigDecimal.ONE.add(slip));
         BigDecimal volume = totalAmount.divide(fillPrice, 8, RoundingMode.DOWN);
@@ -346,7 +352,7 @@ public class BithumbApiClient {
             log.warn("[{}] Cannot simulate sell - no current price/volume", tradingProperties.getBot().getMode());
             return null;
         }
-        BigDecimal slip = BigDecimal.valueOf(tradingProperties.getRisk().getSlippageBuffer());
+        BigDecimal slip = paperSlippage();
         BigDecimal feeRate = BigDecimal.valueOf(tradingProperties.getRisk().getTakerFeeRate());
         BigDecimal fillPrice = BigDecimal.valueOf(currentPrice).multiply(BigDecimal.ONE.subtract(slip));
         BigDecimal funds = fillPrice.multiply(volume);

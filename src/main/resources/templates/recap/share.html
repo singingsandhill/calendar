@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
 <div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
 
-<main class="recap-page">
+<main class="recap-page" id="main-content">
     <!-- 빈 상태 -->
     <section class="recap-card recap-empty" th:if="${recap.empty()}">
         <h1 th:text="#{recap.title(${recap.year()})}">2026 모임 리캡</h1>
@@ -29,12 +29,12 @@
         </section>
 
         <section class="recap-card" th:if="${recap.topWeekday() != null}">
-            <h2 th:text="#{recap.weekday.label}">가장 많이 모인 요일</h2>
+            <h2 th:text="#{recap.weekday.label}">가장 많이 고른 요일</h2>
             <p class="recap-big" th:text="#{'recap.weekday.' + ${recap.topWeekday()}}">금요일</p>
         </section>
 
         <section class="recap-card" th:if="${recap.busiestMonth() != null}">
-            <h2 th:text="#{recap.month.label}">가장 바빴던 달</h2>
+            <h2 th:text="#{recap.month.label}">가장 많이 고른 달</h2>
             <p class="recap-big" th:text="#{recap.month.value(${recap.busiestMonth()})}">5월</p>
         </section>
 
@@ -45,10 +45,7 @@
             <ol><li th:each="name : ${recap.topMenus()}" th:text="${name}">마라탕</li></ol>
         </section>
 
-        <section class="recap-card" th:if="${!recap.topCompanions().isEmpty()}">
-            <h2 th:text="#{recap.companions.label}">자주 함께한 사람</h2>
-            <ol><li th:each="name : ${recap.topCompanions()}" th:text="${name}">민준</li></ol>
-        </section>
+        <!--/* 함께한 사람 이름은 공개 화면에 내보내지 않는다 — 본인 리캡(recap.html)에서만 보인다 */-->
 
         <section class="recap-card">
             <a th:href="${@localeLinks.href('/')}" class="btn btn-primary" th:text="#{nav.create}">일정 만들기</a>

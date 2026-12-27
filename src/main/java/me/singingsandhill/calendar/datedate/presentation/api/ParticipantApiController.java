@@ -21,6 +21,7 @@ import me.singingsandhill.calendar.datedate.application.service.UserActivityServ
 import me.singingsandhill.calendar.datedate.domain.activity.ActivityType;
 import me.singingsandhill.calendar.datedate.domain.participant.Participant;
 import me.singingsandhill.calendar.datedate.presentation.dto.request.ParticipantCreateRequest;
+import me.singingsandhill.calendar.datedate.presentation.dto.request.ParticipantRenameRequest;
 import me.singingsandhill.calendar.datedate.presentation.dto.request.SelectionUpdateRequest;
 import me.singingsandhill.calendar.datedate.presentation.dto.response.ParticipantResponse;
 import me.singingsandhill.calendar.datedate.presentation.support.AuthenticatedUsers;
@@ -64,6 +65,14 @@ public class ParticipantApiController {
     public ResponseEntity<Void> deleteParticipant(@PathVariable Long participantId) {
         participantService.deleteParticipant(participantId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/participants/{participantId}")
+    public ResponseEntity<ParticipantResponse> renameParticipant(
+            @PathVariable Long participantId,
+            @Valid @RequestBody ParticipantRenameRequest request) {
+        return ResponseEntity.ok(ParticipantResponse.from(
+                participantService.renameParticipant(participantId, request.name())));
     }
 
     @PatchMapping("/participants/{participantId}/selections")

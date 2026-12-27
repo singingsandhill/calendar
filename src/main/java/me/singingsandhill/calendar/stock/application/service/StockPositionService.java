@@ -511,7 +511,7 @@ public class StockPositionService {
         // 매도 비용(수수료+거래세)을 원장에도 기록 — 포지션 손익과 동일 비용 모델.
         // 0 으로 남기면 원장 기반 수수료 집계가 매도측을 통째로 누락한다.
         BigDecimal commissionRate = stockProperties.getRisk().getCommissionRate();
-        BigDecimal sellTaxRate = stockProperties.getRisk().getSellTaxRate();
+        BigDecimal sellTaxRate = sellTaxRateFor(position);
         BigDecimal sellFee = fillPrice.multiply(BigDecimal.valueOf(quantity))
             .multiply(commissionRate.add(sellTaxRate));
         trade.markFilled(fillPrice, quantity, sellFee);
@@ -578,6 +578,23 @@ public class StockPositionService {
                 });
         }
         return true;
+    }
+
+    /**
+     * 포지션 종목의 매도 세금 — ETF·ETN 은 증권거래세 면제 (ADR stock/algorithm/0015).
+     * 종목 행을 못 찾으면 주식 세율(보수적).
+     */
+    public BigDecimal sellTaxRateFor(StockPosition position) {
+        StockProductType type = position.getStockId() == null ? null
+            : stockRepository.findById(position.getStockId()).map(Stock::getProductType).orElse(null);
+        return stockProperties.getRisk().sellTaxRateFor(type);
+    }
+
+    /** 당일(현재 봇 모드) 손절 청산 수 — 일일 손절 한도용 (ADR stock/algorithm/0015). */
+    public long countStopLossesToday(LocalDate tradingDate) {
+        return getClosedPositions(tradingDate).stream()
+            .filter(p -> p.getCloseReason() == StockCloseReason.STOP_LOSS)
+            .count();
     }
 
     /*

@@ -58,6 +58,7 @@ class HeadSeoSmokeTest {
             "/guides/how-to-pick-a-date",
             "/guides/golden-holidays-meetup-planning",
             "/guides/meetup-budget-and-noshow-rules",
+            "/guides/new-year-party-scheduling",
             "/login",
             "/smoke-owner-guard",          // 미존재 owner: 404 + 빈 대시보드 렌더 (ADR datedate/domain/0004)
             "/smoke-owner-guard/2026/8",   // 미존재 일정: schedule/create 렌더
@@ -215,6 +216,24 @@ class HeadSeoSmokeTest {
         assertThat(adSlotTemplate)
                 .doesNotContain("aria-label=\"광고\"")
                 .contains("aria-label=#{ad.aria.label}");
+    }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("활성 언어 토글은 자기 링크(?lang=ko/?lang=en)를 내지 않아 불필요한 ?lang=ko 중복 크롤·색인을 차단한다")
+    void activeLanguageToggleOmitsSelfQueryLink() throws Exception {
+        for (String path : java.util.List.of("/", "/tools/korean-holidays", "/guides/how-to-pick-a-date")) {
+            String ko = mockMvc.perform(get(path)).andReturn().getResponse().getContentAsString();
+            assertThat(ko).as("KO %s must not emit redundant ?lang=ko link", path)
+                    .doesNotContain("href=\"?lang=ko\"")
+                    .contains("href=\"?lang=en\"")
+                    .contains("aria-current=\"true\"");
+
+            String en = mockMvc.perform(get(path).param("lang", "en")).andReturn().getResponse().getContentAsString();
+            assertThat(en).as("EN %s emits ?lang=ko switch link and omits self ?lang=en", path)
+                    .contains("href=\"?lang=ko\"")
+                    .doesNotContain("href=\"?lang=en\"")
+                    .contains("aria-current=\"true\"");
+        }
     }
 
     @org.junit.jupiter.api.Test

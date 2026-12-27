@@ -9,6 +9,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,7 +44,8 @@ class ScheduleServiceTest {
 
     @BeforeEach
     void setUp() {
-        scheduleService = new ScheduleService(scheduleRepository, ownerService);
+        scheduleService = new ScheduleService(scheduleRepository, ownerService,
+                Clock.fixed(Instant.parse("2026-12-25T01:00:00Z"), ZoneId.of("Asia/Seoul")));
     }
 
     @Test
@@ -109,7 +114,7 @@ class ScheduleServiceTest {
     }
 
     @Test
-    @DisplayName("deleteSchedule should delete schedule successfully")
+    @DisplayName("deleteSchedule 은 바로 지우지 않고 삭제 시각을 남긴다")
     void deleteSchedule_existingSchedule_deletes() {
         Schedule schedule = new Schedule("test-user", 2025, 12);
         schedule.setId(1L);
@@ -118,7 +123,7 @@ class ScheduleServiceTest {
 
         scheduleService.deleteSchedule("test-user", 2025, 12);
 
-        verify(scheduleRepository).delete(schedule);
+        verify(scheduleRepository).markDeleted(schedule, LocalDateTime.of(2026, 12, 25, 10, 0));
     }
 
     @Test

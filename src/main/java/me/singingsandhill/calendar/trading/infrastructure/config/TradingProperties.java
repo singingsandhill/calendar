@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
 @ConfigurationProperties(prefix = "trading")
 public class TradingProperties {
@@ -19,6 +21,7 @@ public class TradingProperties {
     private Risk risk = new Risk();
     private Rebalancing rebalancing = new Rebalancing();
     private Regime regime = new Regime();
+    private Trend trend = new Trend();
 
     @PostConstruct
     public void validateConfiguration() {
@@ -45,6 +48,13 @@ public class TradingProperties {
         if (rebalancing.getSlippageBuffer() < 0 || rebalancing.getSlippageBuffer() > 0.1) {
             log.warn("slippageBuffer {} is outside recommended range (0-0.1)",
                     rebalancing.getSlippageBuffer());
+        }
+        if (trend.getMaDays() == null || trend.getMaDays().isEmpty()
+                || trend.getMaDays().stream().anyMatch(d -> d == null || d < 2 || d > 199)) {
+            throw new IllegalStateException("Invalid trend.maDays: each must be between 2 and 199");
+        }
+        if (trend.getMaxExposure() <= 0 || trend.getMaxExposure() > 1.0) {
+            throw new IllegalStateException("Invalid trend.maxExposure: must be in (0, 1.0]");
         }
         log.info("TradingProperties validated successfully");
     }
@@ -100,6 +110,13 @@ public class TradingProperties {
         private Double timeExitLossThreshold;
         /** 재시작 후 자동 시작 (ADR stock/modes/0005) — 기본 false. 오픈 포지션이 있으면 보호 전용 복구(modes/0003)가 우선. */
         private boolean autoStart = false;
+        /** 매매 전략 — Java 기본은 기존 1분봉 신호, 운영 yaml 은 DAILY_TREND (ADR trading/strategy/0012). */
+        private Strategy strategy = Strategy.MINUTE_SIGNAL;
+        /** PAPER 체결가를 현재가보다 불리하게 잡는 비율. null 이면 risk.slippage-buffer. */
+        private Double paperSlippage;
+
+        /** MINUTE_SIGNAL: 1분봉 8지표 신호 / DAILY_TREND: 일봉 이동평균 추세 ({@code trading.trend.*}). */
+        public enum Strategy { MINUTE_SIGNAL, DAILY_TREND }
 
         /**
          * 봇 운영 모드.
@@ -151,6 +168,10 @@ public class TradingProperties {
         public void setTimeExitLossThreshold(Double timeExitLossThreshold) { this.timeExitLossThreshold = timeExitLossThreshold; }
         public boolean isAutoStart() { return autoStart; }
         public void setAutoStart(boolean autoStart) { this.autoStart = autoStart; }
+        public Strategy getStrategy() { return strategy; }
+        public void setStrategy(Strategy strategy) { this.strategy = strategy != null ? strategy : Strategy.MINUTE_SIGNAL; }
+        public Double getPaperSlippage() { return paperSlippage; }
+        public void setPaperSlippage(Double paperSlippage) { this.paperSlippage = paperSlippage; }
     }
 
     public static class Indicators {
@@ -377,6 +398,33 @@ public class TradingProperties {
         public void setBearSizeMultiplier(double bearSizeMultiplier) { this.bearSizeMultiplier = bearSizeMultiplier; }
     }
 
+    /**
+     * 일봉 추세 전략 (ADR trading/strategy/0012) — 이동평균마다 자금 한 몫을 맡아, 전날 종가가 MA 위면 보유·아래면 현금.
+     */
+    public static class Trend {
+        /** 몫을 나눠 맡는 이동평균 일수. 하나를 고르지 않고 20~60일 전체에 나눈다. */
+        private List<Integer> maDays = List.of(20, 30, 40, 50, 60);
+        private double hysteresisPct = 0.01;
+        private int minDays = 1;
+        /** 모든 몫이 보유일 때의 총자본 대비 코인 비중. */
+        private double maxExposure = 0.8;
+        /** LIVE 실주문 허용 — 기본 false. PAPER 검증을 마친 뒤에만 켠다. */
+        private boolean liveApproved = false;
+
+        public List<Integer> getMaDays() { return maDays; }
+        public void setMaDays(List<Integer> maDays) { this.maDays = maDays; }
+        public double getHysteresisPct() { return hysteresisPct; }
+        public void setHysteresisPct(double hysteresisPct) { this.hysteresisPct = hysteresisPct; }
+        public int getMinDays() { return minDays; }
+        public void setMinDays(int minDays) { this.minDays = minDays; }
+        public double getMaxExposure() { return maxExposure; }
+        public void setMaxExposure(double maxExposure) { this.maxExposure = maxExposure; }
+        public boolean isLiveApproved() { return liveApproved; }
+        public void setLiveApproved(boolean liveApproved) { this.liveApproved = liveApproved; }
+    }
+
+    public Trend getTrend() { return trend; }
+    public void setTrend(Trend trend) { this.trend = trend; }
     public Bithumb getBithumb() { return bithumb; }
     public void setBithumb(Bithumb bithumb) { this.bithumb = bithumb; }
     public Bot getBot() { return bot; }

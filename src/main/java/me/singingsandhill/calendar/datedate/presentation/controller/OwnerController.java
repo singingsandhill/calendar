@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import jakarta.servlet.http.HttpServletResponse;
 import me.singingsandhill.calendar.datedate.application.exception.OwnerNotFoundException;
 import me.singingsandhill.calendar.datedate.application.service.OwnerService;
+import me.singingsandhill.calendar.datedate.application.service.ScheduleService;
 import me.singingsandhill.calendar.datedate.application.service.SeoService;
 import me.singingsandhill.calendar.datedate.domain.owner.Owner;
 import me.singingsandhill.calendar.datedate.domain.owner.ReservedOwnerIds;
@@ -24,10 +25,12 @@ import me.singingsandhill.calendar.datedate.presentation.support.AuthenticatedUs
 public class OwnerController {
 
     private final OwnerService ownerService;
+    private final ScheduleService scheduleService;
     private final SeoService seoService;
 
-    public OwnerController(OwnerService ownerService, SeoService seoService) {
+    public OwnerController(OwnerService ownerService, ScheduleService scheduleService, SeoService seoService) {
         this.ownerService = ownerService;
+        this.scheduleService = scheduleService;
         this.seoService = seoService;
     }
 
@@ -59,6 +62,7 @@ public class OwnerController {
 
         model.addAttribute("ownerId", ownerId);
         model.addAttribute("schedules", scheduleResponses);
+        model.addAttribute("deletedSchedules", scheduleService.getRestorableSchedules(ownerId));
         model.addAttribute("seo", seoService.getDashboardSeo(ownerId));
 
         return "owner/dashboard";

@@ -31,6 +31,11 @@ public class SeoService {
     private static final String DEFAULT_OG_IMAGE = "/og-image.jpg";
     /** 가이드 템플릿의 FAQ 반복 수(#numbers.sequence(1, 3))와 같아야 한다. */
     private static final int GUIDE_FAQ_COUNT = 3;
+    /** 도구 화면 FAQ 문항 수 = 템플릿 #numbers.sequence 상한 (ADR common/seo/0023, ToolFaqStructuredDataTest 가 대조). */
+    static final int DATE_DIFF_FAQ_COUNT = 5;
+    static final int KOREAN_HOLIDAYS_FAQ_COUNT = 4;
+    static final int D_DAY_FAQ_COUNT = 6;
+    static final int SPLIT_BILL_FAQ_COUNT = 6;
     /** 일정 미리보기(og:description) 최대 글자 수 — 카톡 미리보기 설명은 2줄 안팎에서 잘린다. */
     private static final int SCHEDULE_PREVIEW_MAX = 80;
     /** Organization·publisher 로고. Google 로고 가이드(정사각형, 112px 이상)에 맞춘 512×512 — 가로형 OG 이미지를 로고로 쓰지 않는다. */
@@ -392,7 +397,7 @@ public class SeoService {
             .canonical(canonicalKo(path))
             .canonicalKo(canonicalKo(path))
             .canonicalEn(canonicalEn(path))
-            .ogType("article")
+            .ogType("website")
             .ogTitle(m("seo.schedule.ogTitle", ownerId, year, month))
             .ogDescription(ogDescription)
             .ogImage(baseUrl + DEFAULT_OG_IMAGE)
@@ -655,7 +660,7 @@ public class SeoService {
                     "@type": "WebPage",
                     "@id": "%s/guides/%s"
                 },
-                "image": "%s/og-image.jpg",
+                "image": "%s/image/guide/%s/%s",
                 "inLanguage": "%s"
             },
             %s%s]
@@ -667,7 +672,7 @@ public class SeoService {
                 BRAND_NAME, baseUrl + "/about",
                 BRAND_NAME, baseUrl,
                 baseUrl, slug,
-                baseUrl,
+                baseUrl, isEnglish() ? "en" : "ko", article.imageFile(),
                 ogLocale().replace('_', '-'),
                 breadcrumbJsonLd(m("seo.breadcrumb.guides"), "/guides", title, path),
                 buildGuideFaqJsonLd(slug)
@@ -1237,27 +1242,43 @@ public class SeoService {
 
     /** 날짜 계산기 도구 (/tools/date-diff). */
     public SeoMetadata getDateDiffSeo() {
-        return buildToolSeo("date-diff", "seo.dateDiff", "seo.breadcrumb.dateDiff");
+        return buildToolSeo("date-diff", "seo.dateDiff", "seo.breadcrumb.dateDiff",
+                "tool.datediff.section.faq", DATE_DIFF_FAQ_COUNT);
     }
 
     /** 한국 공휴일·황금연휴 연차 계산기 (/tools/korean-holidays). */
     public SeoMetadata getKoreanHolidaysSeo() {
-        return buildToolSeo("korean-holidays", "seo.koreanHolidays", "seo.breadcrumb.koreanHolidays");
+        return buildToolSeo("korean-holidays", "seo.koreanHolidays", "seo.breadcrumb.koreanHolidays",
+                "tool.holidays.faq", KOREAN_HOLIDAYS_FAQ_COUNT);
     }
 
     /** D-Day·기념일·모임 준비 역산 계산기 (/tools/d-day). */
     public SeoMetadata getDDaySeo() {
-        return buildToolSeo("d-day", "seo.dDay", "seo.breadcrumb.dDay");
+        return buildToolSeo("d-day", "seo.dDay", "seo.breadcrumb.dDay", "tool.dday.faq", D_DAY_FAQ_COUNT);
     }
 
     /** 모임 회비·더치페이 정산기 (/tools/split-bill). */
     public SeoMetadata getSplitBillSeo() {
-        return buildToolSeo("split-bill", "seo.splitBill", "seo.breadcrumb.splitBill");
+        return buildToolSeo("split-bill", "seo.splitBill", "seo.breadcrumb.splitBill",
+                "tool.split.faq", SPLIT_BILL_FAQ_COUNT);
     }
 
-    /** 개별 유틸리티 도구 공통 SEO 빌더 — WebApplication + 홈→도구→현재 3단계 BreadcrumbList, KO 단독 색인. */
-    private SeoMetadata buildToolSeo(String slug, String prefix, String breadcrumbKey) {
+    /**
+     * 개별 유틸리티 도구 공통 SEO 빌더 — WebApplication + 홈→도구→현재 3단계 BreadcrumbList + FAQPage, KO 단독 색인.
+     * FAQPage 는 화면 FAQ(q1~qN)와 같은 메시지 키를 써서 화면과 구조화 데이터가
+     * 어긋나지 않는다 (ADR common/seo/0022 의 가이드 방식을 도구로 확장, ADR common/seo/0023).
+     */
+    private SeoMetadata buildToolSeo(String slug, String prefix, String breadcrumbKey, String faqPrefix, int faqCount) {
         String path = "/tools/" + slug;
+        String faqJsonLd = """
+            ,
+            {
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                "mainEntity": [
+                    %s
+                ]
+            }""".formatted(buildFaqMainEntity(faqCount, faqPrefix));
         String jsonLd = """
             [{
                 "@context": "https://schema.org",
@@ -1274,14 +1295,15 @@ public class SeoService {
                 },
                 "inLanguage": "%s"
             },
-            %s]
+            %s%s]
             """.formatted(
                 mJson(prefix + ".appName"),
                 mJson(prefix + ".appDescription"),
                 baseUrl, path,
                 priceCurrency(),
                 inLanguage(),
-                breadcrumbJsonLd(m("seo.breadcrumb.tools"), "/tools", m(breadcrumbKey), path)
+                breadcrumbJsonLd(m("seo.breadcrumb.tools"), "/tools", m(breadcrumbKey), path),
+                faqJsonLd
             );
 
         return SeoMetadata.builder()

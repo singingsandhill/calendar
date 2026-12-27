@@ -12,11 +12,11 @@ import org.junit.jupiter.api.Test;
 class KoreanPublicHolidaysTest {
 
     @Test
-    @DisplayName("2025~2027년 관공서 공휴일 46일이 모두 평일(월~금)이며 오름차순·중복 없음이다")
+    @DisplayName("2025~2027년 관공서 공휴일 48일이 모두 평일(월~금)이며 오름차순·중복 없음이다")
     void allEntriesAreSortedUniqueWeekdays() {
         List<LocalDate> holidays = KoreanPublicHolidays.all();
 
-        assertThat(holidays).hasSize(46);
+        assertThat(holidays).hasSize(48);
         assertThat(holidays).doesNotHaveDuplicates();
         assertThat(holidays).isSorted();
         assertThat(holidays).allSatisfy(date -> {
@@ -29,11 +29,12 @@ class KoreanPublicHolidaysTest {
     }
 
     @Test
-    @DisplayName("KRX 고유 휴장(노동절·연말 휴장)은 포함하지 않고 관공서 공휴일·대체공휴일만 포함한다")
+    @DisplayName("KRX 고유 휴장(연말 휴장)은 포함하지 않고, 2026년부터 공휴일인 노동절·제헌절과 그 대체공휴일은 포함한다")
     void excludesKrxOnlyClosures() {
-        assertThat(KoreanPublicHolidays.isHoliday(LocalDate.of(2026, 5, 1))).isFalse();   // 노동절
+        assertThat(KoreanPublicHolidays.isHoliday(LocalDate.of(2025, 5, 1))).isFalse();   // 노동절 (공휴일 지정 전)
+        assertThat(KoreanPublicHolidays.isHoliday(LocalDate.of(2026, 5, 1))).isTrue();    // 노동절
         assertThat(KoreanPublicHolidays.isHoliday(LocalDate.of(2026, 12, 31))).isFalse(); // 연말 휴장
-        assertThat(KoreanPublicHolidays.isHoliday(LocalDate.of(2027, 5, 3))).isFalse();   // 노동절 대체공휴일
+        assertThat(KoreanPublicHolidays.isHoliday(LocalDate.of(2027, 5, 3))).isTrue();    // 노동절 대체공휴일
         assertThat(KoreanPublicHolidays.isHoliday(LocalDate.of(2026, 7, 17))).isTrue();   // 제헌절
         assertThat(KoreanPublicHolidays.isHoliday(LocalDate.of(2027, 7, 19))).isTrue();   // 제헌절 대체공휴일
     }
@@ -54,14 +55,21 @@ class KoreanPublicHolidaysTest {
         assertThat(KoreanPublicHolidays.countWorkingDays(chuseokStart, chuseokEnd, false)).isEqualTo(5);
         assertThat(KoreanPublicHolidays.countWorkingDays(chuseokStart, chuseokEnd, true)).isEqualTo(3);
         assertThat(KoreanPublicHolidays.countHolidaysInRange(chuseokStart, chuseokEnd)).isEqualTo(2);
+
+        // 노동절: 2026-05-01(금), 2027-05-03(월, 대체) → 5월 영업일은 두 해 모두 18일
+        for (int year : new int[] {2026, 2027}) {
+            assertThat(KoreanPublicHolidays.countWorkingDays(LocalDate.of(year, 5, 1), LocalDate.of(year, 6, 1), true))
+                    .as("%d년 5월 영업일", year)
+                    .isEqualTo(18);
+        }
     }
 
     @Test
-    @DisplayName("연도별 공휴일 메타데이터(한/영 이름 포함)는 2025=17일, 2026=15일, 2027=14일이다")
+    @DisplayName("연도별 공휴일 메타데이터(한/영 이름 포함)는 2025=17일, 2026=16일, 2027=15일이다")
     void entriesForYearHaveCompleteBilingualMetadata() {
         assertThat(KoreanPublicHolidays.entriesForYear(2025)).hasSize(17);
-        assertThat(KoreanPublicHolidays.entriesForYear(2026)).hasSize(15);
-        assertThat(KoreanPublicHolidays.entriesForYear(2027)).hasSize(14);
+        assertThat(KoreanPublicHolidays.entriesForYear(2026)).hasSize(16);
+        assertThat(KoreanPublicHolidays.entriesForYear(2027)).hasSize(15);
         assertThat(KoreanPublicHolidays.allEntries()).allSatisfy(entry -> {
             assertThat(entry.nameKo()).isNotBlank();
             assertThat(entry.nameEn()).isNotBlank();
@@ -94,12 +102,13 @@ class KoreanPublicHolidaysTest {
             assertThat(b.leaveDays()).isEqualTo(2);
             assertThat(b.recommendedLeaveDates()).containsExactly(LocalDate.of(2026, 2, 19), LocalDate.of(2026, 2, 20));
         });
-        // 2026 어린이날(화) + 5/4(월) 연차 1일 → 4일 연휴 (5/2~5/5)
+        // 2026 노동절(금)·어린이날(화) + 5/4(월) 연차 1일 → 5일 연휴 (5/1~5/5)
         assertThat(breaks2026).anySatisfy(b -> {
-            assertThat(b.startDate()).isEqualTo(LocalDate.of(2026, 5, 2));
+            assertThat(b.startDate()).isEqualTo(LocalDate.of(2026, 5, 1));
             assertThat(b.endDate()).isEqualTo(LocalDate.of(2026, 5, 5));
-            assertThat(b.totalDays()).isEqualTo(4);
+            assertThat(b.totalDays()).isEqualTo(5);
             assertThat(b.leaveDays()).isEqualTo(1);
+            assertThat(b.recommendedLeaveDates()).containsExactly(LocalDate.of(2026, 5, 4));
         });
         // 2026 제헌절(금): 자연 3일 연휴 (7/17~7/19)
         assertThat(breaks2026).anySatisfy(b -> {
@@ -110,6 +119,14 @@ class KoreanPublicHolidaysTest {
         });
 
         var breaks2027 = KoreanPublicHolidays.goldenBreaksForYear(2027);
+        // 2027 노동절 대체공휴일(월 5/3)·어린이날(수) + 5/4(화) 연차 1일 → 5일 연휴 (5/1~5/5)
+        assertThat(breaks2027).anySatisfy(b -> {
+            assertThat(b.startDate()).isEqualTo(LocalDate.of(2027, 5, 1));
+            assertThat(b.endDate()).isEqualTo(LocalDate.of(2027, 5, 5));
+            assertThat(b.totalDays()).isEqualTo(5);
+            assertThat(b.leaveDays()).isEqualTo(1);
+            assertThat(b.recommendedLeaveDates()).containsExactly(LocalDate.of(2027, 5, 4));
+        });
         // 2027 부처님오신날(목 5/13) + 5/14(금) 연차 1일 → 4일 연휴 (5/13~5/16)
         assertThat(breaks2027).anySatisfy(b -> {
             assertThat(b.startDate()).isEqualTo(LocalDate.of(2027, 5, 13));

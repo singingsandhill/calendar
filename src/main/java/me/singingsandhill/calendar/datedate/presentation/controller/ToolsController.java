@@ -1,5 +1,8 @@
 package me.singingsandhill.calendar.datedate.presentation.controller;
 
+import java.time.Clock;
+import java.time.Year;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,9 +22,11 @@ import me.singingsandhill.calendar.datedate.domain.tool.KoreanPublicHolidays;
 public class ToolsController {
 
     private final SeoService seoService;
+    private final Clock clock;
 
-    public ToolsController(SeoService seoService) {
+    public ToolsController(SeoService seoService, Clock clock) {
         this.seoService = seoService;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -40,6 +45,8 @@ public class ToolsController {
     @GetMapping("/korean-holidays")
     public String koreanHolidays(Model model) {
         model.addAttribute("seo", seoService.getKoreanHolidaysSeo());
+        model.addAttribute("defaultYear", Math.clamp(Year.now(clock).getValue(),
+                KoreanPublicHolidays.MIN_YEAR, KoreanPublicHolidays.MAX_YEAR));
         model.addAttribute("holidays2026", KoreanPublicHolidays.entriesForYear(2026));
         model.addAttribute("holidays2027", KoreanPublicHolidays.entriesForYear(2027));
         model.addAttribute("holidays2025", KoreanPublicHolidays.entriesForYear(2025));

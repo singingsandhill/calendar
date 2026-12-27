@@ -185,6 +185,14 @@ public class ScreeningService {
             return null;
         }
 
+        // Floor 필터 1-b: 초저가 배제 — 1틱이 손절폭의 절반을 넘는 종목 (ADR stock/algorithm/0014)
+        if (isBelowMinPrice(quote)) {
+            stats.priceBelowFloor++;
+            log.debug("[{}] Floor 최소 주가 탈락: price={} (기준: {}원 이상)", stockCode, quote.currentPrice(),
+                stockProperties.getScreening().getMinPrice());
+            return null;
+        }
+
         BigDecimal gapPercent = quote.calculateGapPercent();
         BigDecimal floorGap = stockProperties.getScreening().getFloorGapPercent();
         BigDecimal floorMaxGap = stockProperties.getScoring().getFloorMaxGap();
@@ -544,6 +552,14 @@ public class ScreeningService {
             return null;
         }
 
+        // Floor 필터 1-b: 초저가 배제 — 1틱이 손절폭의 절반을 넘는 종목 (ADR stock/algorithm/0014)
+        if (isBelowMinPrice(quote)) {
+            stats.priceBelowFloor++;
+            log.debug("[{}] Floor 최소 주가 탈락: price={} (기준: {}원 이상)", stockCode, quote.currentPrice(),
+                stockProperties.getScreening().getMinPrice());
+            return null;
+        }
+
         BigDecimal gapPercent = quote.calculateGapPercent();
         BigDecimal minGap = stockProperties.getScreening().getMinGapPercent();
         BigDecimal maxGap = stockProperties.getScreening().getMaxGapPercent();
@@ -667,6 +683,8 @@ public class ScreeningService {
         int nameUnresolved = 0;
         /** universe.excluded-product-types 로 뺀 건수 (ADR stock/algorithm/0011). */
         int productTypeExcluded = 0;
+        /** screening.min-price 미만 초저가 (ADR stock/algorithm/0014). */
+        int priceBelowFloor = 0;
         int floorPassed = 0;
         int passed = 0;
 
@@ -677,6 +695,12 @@ public class ScreeningService {
         int gapFiltered() {
             return gapBelowFloor + gapAboveCeiling;
         }
+    }
+
+    private boolean isBelowMinPrice(KisQuoteResponse quote) {
+        BigDecimal minPrice = stockProperties.getScreening().getMinPrice();
+        BigDecimal price = quote.currentPrice() != null ? quote.currentPrice() : quote.openPrice();
+        return minPrice != null && minPrice.signum() > 0 && price != null && price.compareTo(minPrice) < 0;
     }
 
     // ========== Query Methods ==========

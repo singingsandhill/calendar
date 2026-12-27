@@ -57,7 +57,7 @@ class TradingBotAutoStartTest {
         return new TradingBotService(candleService, mock(SignalService.class), mock(IndicatorService.class),
                 mock(RiskManagementService.class), mock(RebalanceService.class), mock(BithumbApiClient.class), tradeRepository,
                 positionRepository, properties, events, breaker, mock(AccountSnapshotRepository.class),
-                mock(PlatformTransactionManager.class), mock(DailyRegimeService.class));
+                mock(PlatformTransactionManager.class), mock(DailyRegimeService.class), mock(TrendStrategyService.class));
     }
 
     private static Position closed(int hour, String pnl, TradeMode mode) {

@@ -37,7 +37,7 @@ class UpdatesPageRenderingTest {
         assertThat(html)
                 .contains("lang=\"ko\"")
                 .contains("<h1>업데이트 소식</h1>")
-                .contains("최종 업데이트: 2026년 12월 13일")
+                .contains("최종 업데이트: " + ReleaseNotes.latestDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy년 M월 d일")))
                 .contains("\"@type\": \"WebPage\"")
                 .contains("\"dateModified\": \"" + ReleaseNotes.latestDate() + "\"")
                 .contains("<meta name=\"robots\" content=\"index, follow\"")
@@ -59,7 +59,7 @@ class UpdatesPageRenderingTest {
         assertThat(html)
                 .contains("lang=\"en\"")
                 .contains("What&#39;s New")
-                .contains("December 13, 2026")
+                .contains(ReleaseNotes.latestDate().format(java.time.format.DateTimeFormatter.ofPattern("MMMM d, yyyy", java.util.Locale.ENGLISH)))
                 .contains("<meta name=\"robots\" content=\"noindex, follow\"")
                 .doesNotContain("??updates.");
     }

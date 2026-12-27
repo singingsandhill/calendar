@@ -140,6 +140,7 @@ public class PositionRepositoryAdapter implements PositionRepository {
         entity.setEntrySource(position.getEntrySource() != null ? position.getEntrySource().name() : null);
         entity.setLowWaterMark(position.getLowWaterMark());
         entity.setMode(position.getMode() != null ? position.getMode().name() : null);
+        entity.setTrendMaDays(position.getTrendMaDays());
         return entity;
     }
 
@@ -176,6 +177,7 @@ public class PositionRepositoryAdapter implements PositionRepository {
         position.setEntrySource(entity.getEntrySource() != null ? EntrySource.valueOf(entity.getEntrySource()) : null);
         position.setLowWaterMark(entity.getLowWaterMark());
         position.setMode(TradeMode.fromName(entity.getMode()));
+        position.setTrendMaDays(entity.getTrendMaDays());
         return position;
     }
 }

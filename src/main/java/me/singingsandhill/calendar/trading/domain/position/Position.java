@@ -41,6 +41,8 @@ public class Position {
     private EntrySource entrySource;
     private BigDecimal lowWaterMark;
     private TradeMode mode;
+    // 일봉 추세 전략에서 이 포지션을 맡은 이동평균 일수 (다른 진입 출처는 null, ADR trading/strategy/0012)
+    private Integer trendMaDays;
 
     public Position(Long id, String market, PositionStatus status,
                     BigDecimal entryPrice, BigDecimal entryVolume, BigDecimal entryAmount,
@@ -329,4 +331,6 @@ public class Position {
     public void setLowWaterMark(BigDecimal lowWaterMark) { this.lowWaterMark = lowWaterMark; }
     public TradeMode getMode() { return mode; }
     public void setMode(TradeMode mode) { this.mode = mode; }
+    public Integer getTrendMaDays() { return trendMaDays; }
+    public void setTrendMaDays(Integer trendMaDays) { this.trendMaDays = trendMaDays; }
 }

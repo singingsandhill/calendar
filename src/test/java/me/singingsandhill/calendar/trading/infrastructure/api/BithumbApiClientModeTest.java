@@ -132,4 +132,14 @@ class BithumbApiClientModeTest {
         verify(privateApi).placeMarketBuyOrder("KRW-ADA", new BigDecimal("100000"));
         assertThat(res).isSameAs(delegated);
     }
+
+    @Test
+    void paperSlippageOverridesSlippageBuffer() {
+        props.getBot().setMode(TradingProperties.Bot.Mode.PAPER);
+        props.getBot().setPaperSlippage(0.001);
+
+        BithumbOrderResponse res = client.placeMarketBuyOrder(new BigDecimal("100000"));
+
+        assertThat(new BigDecimal(res.trades().get(0).price())).isEqualByComparingTo("1001");
+    }
 }

@@ -72,15 +72,15 @@
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="alternate icon" type="image/x-icon" th:href="@{/favicon.ico}">
-    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/apple-touch-icon.png}">
+    <link rel="apple-touch-icon" sizes="180x180" th:href="${runnersApp} ? @{/image/icons/runners-apple-touch-icon.png} : @{/apple-touch-icon.png}">
 
-    <!-- PWA -->
-    <link rel="manifest" th:href="@{/manifest.json}">
-    <meta name="theme-color" content="#3498db">
+    <!-- PWA — 러너 공개 페이지(RunnerController 의 runnersApp)는 전용 매니페스트 -->
+    <link rel="manifest" th:href="${runnersApp} ? @{/runners/manifest.json} : @{/manifest.json}">
+    <meta name="theme-color" th:content="${runnersApp} ? '#0f0f1a' : '#3498db'">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="DateDate">
+    <meta name="apple-mobile-web-app-title" th:content="${runnersApp} ? '97 Runners' : 'DateDate'">
 
     <!-- JSON-LD Structured Data -->
     <script th:if="${seo.jsonLd() != null}" type="application/ld+json" th:utext="${seo.jsonLd()}"></script>

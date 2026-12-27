@@ -131,4 +131,16 @@ class GapPullbackBotEntryFailureTest {
 
         verify(positionService, never()).recordEntryFailure(any(), any(), any());
     }
+
+    /** ADR stock/algorithm/0015 — 당일 손절 한도(기본 1건) 도달 후 신규 진입 중단. */
+    @Test
+    void dailyStopLossLimitBlocksNewEntries() {
+        Stock stock = entryReady("005930");
+        when(pullbackDetectionService.getEntryReadyStocks(TODAY)).thenReturn(List.of(stock));
+        when(positionService.countStopLossesToday(TODAY)).thenReturn(1L);
+
+        bot.executeTradingLoop();
+
+        verify(positionService, never()).openPosition(any());
+    }
 }

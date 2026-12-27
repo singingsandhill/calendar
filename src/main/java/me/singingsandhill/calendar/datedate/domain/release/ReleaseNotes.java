@@ -12,6 +12,9 @@ import java.util.List;
 public final class ReleaseNotes {
 
     public static final List<ReleaseNote> ALL = List.of(
+            new ReleaseNote("restore-and-remember", LocalDate.of(2026, 12, 27), 3),
+            new ReleaseNote("edit-mode-tool-examples", LocalDate.of(2026, 12, 27), 3),
+            new ReleaseNote("kakao-share",        LocalDate.of(2026, 12, 19), 3),
             new ReleaseNote("tools-hub",          LocalDate.of(2026, 12, 13), 3),
             new ReleaseNote("holiday-date-diff",  LocalDate.of(2026, 11, 30), 2),
             new ReleaseNote("my-page-cards",      LocalDate.of(2026, 10, 27), 2),

@@ -72,7 +72,7 @@ class TradingBotServiceRegimeFilterTest {
 
     private TradingBotService service() {
         return new TradingBotService(null, null, indicators, risk, mock(RebalanceService.class), api, tradeRepo,
-            posRepo, props, events, breaker, snapRepo, mock(PlatformTransactionManager.class), regime);
+            posRepo, props, events, breaker, snapRepo, mock(PlatformTransactionManager.class), regime, mock(TrendStrategyService.class));
     }
 
     private Signal buySignal() {

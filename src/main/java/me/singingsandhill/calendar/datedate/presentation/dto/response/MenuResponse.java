@@ -17,7 +17,7 @@ public record MenuResponse(
         return new MenuResponse(
                 menu.getId(),
                 menu.getName(),
-                menu.getUrl(),
+                menu.getSafeUrl(),
                 menu.getVoters(),
                 menu.getVoteCount(),
                 menu.getCreatedAt()

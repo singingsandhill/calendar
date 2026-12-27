@@ -30,6 +30,7 @@ public class LocationRepositoryAdapter implements LocationRepository {
     @Override
     public Optional<Location> findById(Long id) {
         return locationJpaRepository.findById(id)
+                .filter(entity -> !entity.getSchedule().isDeleted())
                 .map(this::toDomain);
     }
 
@@ -89,7 +90,7 @@ public class LocationRepositoryAdapter implements LocationRepository {
 
     @Override
     public long count() {
-        return locationJpaRepository.count();
+        return locationJpaRepository.countByScheduleDeletedAtIsNull();
     }
 
     @Override

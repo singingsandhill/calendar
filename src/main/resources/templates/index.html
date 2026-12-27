@@ -7,9 +7,6 @@
 <body>
 <div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
 
-<!-- Skip Navigation (Accessibility) -->
-<a href="#main-content" class="skip-nav" th:text="#{a11y.skip.nav}">본문 바로가기</a>
-
 <div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
 
 <!-- Hero Section - Fullscreen (Garriock Style) -->
@@ -141,13 +138,13 @@
                 <ul class="popular-list">
                     <li th:each="menu : ${popularMenus}" class="popular-item">
                         <span class="popular-name">
-                            <a th:if="${menu.url != null and !menu.url.isEmpty()}"
-                               th:href="${menu.url}"
+                            <a th:if="${menu.safeUrl() != null}"
+                               th:href="${menu.safeUrl()}"
                                th:text="${menu.name}"
                                target="_blank"
-                               rel="noopener noreferrer"
+                               rel="nofollow ugc noopener noreferrer"
                                class="popular-link">메뉴명</a>
-                            <span th:if="${menu.url == null or menu.url.isEmpty()}"
+                            <span th:if="${menu.safeUrl() == null}"
                                   th:text="${menu.name}">메뉴명</span>
                         </span>
                         <span class="popular-votes" th:text="#{index.votes(${menu.totalVotes})}">0표</span>
@@ -364,36 +361,9 @@
                     <p th:text="#{index.faq3.a}">일정 페이지 하단에서 장소·메뉴를 제안하고 투표하세요. 중복 투표 가능하며, 메뉴에는 링크도 첨부할 수 있습니다.</p>
                 </div>
             </div>
-
-            <div class="faq-item animate-on-scroll">
-                <button class="faq-question" aria-expanded="false" aria-controls="faq-answer-4">
-                    <span th:text="#{index.faq4.q}">일정 데이터는 얼마나 보관되나요?</span>
-                    <span class="faq-toggle" aria-hidden="true">+</span>
-                </button>
-                <div class="faq-answer" id="faq-answer-4" role="region">
-                    <p th:text="#{index.faq4.a}">삭제하지 않는 한 계속 보관됩니다. 대시보드에서 언제든 확인·관리 가능합니다.</p>
-                </div>
-            </div>
-
-            <div class="faq-item animate-on-scroll">
-                <button class="faq-question" aria-expanded="false" aria-controls="faq-answer-5">
-                    <span th:text="#{index.faq5.q}">내 페이지 ID가 이미 사용 중이면?</span>
-                    <span class="faq-toggle" aria-hidden="true">+</span>
-                </button>
-                <div class="faq-answer" id="faq-answer-5" role="region">
-                    <p th:text="#{index.faq5.a}">해당 페이지의 대시보드로 이동합니다. 숫자나 하이픈을 조합해 고유한 ID를 만드세요. 예: my-team-2026</p>
-                </div>
-            </div>
-
-            <div class="faq-item animate-on-scroll">
-                <button class="faq-question" aria-expanded="false" aria-controls="faq-answer-6">
-                    <span th:text="#{index.faq6.q}">링크를 공유하면 누구나 참여할 수 있나요?</span>
-                    <span class="faq-toggle" aria-hidden="true">+</span>
-                </button>
-                <div class="faq-answer" id="faq-answer-6" role="region">
-                    <p th:text="#{index.faq6.a}">네, 링크를 아는 사람은 누구나 참여할 수 있습니다. 신뢰할 수 있는 사람에게만 공유하세요.</p>
-                </div>
-            </div>
+        </div>
+        <div class="section-more animate-on-scroll">
+            <a th:href="${@localeLinks.href('/faq')}" class="section-more-link" th:text="#{index.faq.more}">자주 묻는 질문 전체 보기 →</a>
         </div>
     </section>
 </main>
@@ -403,6 +373,8 @@ const ID_MESSAGES = {
     tooShort: /*[[#{index.id.tooShort}]]*/ '',
     tooLong: /*[[#{index.id.tooLong}]]*/ '',
     invalid: /*[[#{index.id.invalid}]]*/ '',
+    hangul: /*[[#{index.id.hangul}]]*/ '',
+    takenConfirm: /*[[#{index.id.takenConfirm}]]*/ '',
     reserved: /*[[#{index.id.reserved}]]*/ '',
     generateFailed: /*[[#{index.id.generateFailed}]]*/ ''
 };
@@ -446,30 +418,61 @@ document.addEventListener('DOMContentLoaded', function() {
         submitBtn.setAttribute('aria-disabled', result.ok ? 'false' : 'true');
     }
 
+    // 지워진 글자가 왜 안 들어갔는지 알려 준다 — 다음에 제대로 입력하면 refresh() 가 원래 안내로 되돌린다
+    function explainRejected(text) {
+        helperMsg.textContent = /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(text) ? ID_MESSAGES.hangul : ID_MESSAGES.invalid;
+        helper.classList.add('input-helper--error');
+        group.classList.add('input-group-minimal--error');
+    }
+
+    // 이미 있는 ID 는 남의 페이지일 수 있다 — 이 기기에서 만든 ID·방금 뽑은 랜덤 ID 가 아니면 물어본다
+    async function shouldOpen(ownerId) {
+        if (document.getElementById('generatedFlag').value === 'true') return true;
+        try {
+            if ((JSON.parse(localStorage.getItem('dd_owned_schedules')) || []).includes(ownerId)) return true;
+        } catch (_) { /* localStorage 비활성 → 그냥 확인한다 */ }
+        try {
+            const response = await fetch('/api/owners/' + encodeURIComponent(ownerId));
+            return !response.ok || confirm(ID_MESSAGES.takenConfirm);
+        } catch (_) {
+            return true; // 확인하지 못해도 시작은 막지 않는다
+        }
+    }
+
     // beforeinput: 허용되지 않는 문자 입력은 즉시 차단
     input.addEventListener('beforeinput', function(e) {
         if (e.inputType === 'insertText' && typeof e.data === 'string') {
             if (!/^[A-Za-z0-9-]*$/.test(e.data)) {
                 e.preventDefault();
+                explainRejected(e.data);
             }
         }
     });
 
     // input: 붙여넣기/IME 등 모든 입력 경로에서 정규화
     input.addEventListener('input', function() {
-        const cleaned = sanitize(input.value);
-        if (cleaned !== input.value) input.value = cleaned;
+        const raw = input.value;
+        const cleaned = sanitize(raw);
+        if (cleaned !== raw) input.value = cleaned;
         // 한 글자라도 손대면 더 이상 "서버가 미사용을 확인해 준 값" 이 아니다
         document.getElementById('generatedFlag').value = 'false';
         refresh();
+        if (/[^A-Za-z0-9-]/.test(raw)) explainRejected(raw);
     });
 
-    form.addEventListener('submit', function(e) {
-        const result = validate(input.value);
-        if (!result.ok) {
-            e.preventDefault();
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        if (!validate(input.value).ok) {
+            input.focus();
+            return;
+        }
+        submitBtn.disabled = true; // 확인하는 동안 두 번 누르지 않게
+        if (await shouldOpen(input.value)) {
+            form.submit();
+        } else {
             input.focus();
         }
+        submitBtn.disabled = false;
     });
 
     refresh();

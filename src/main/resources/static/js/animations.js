@@ -1,15 +1,10 @@
 /**
- * Garriock Style Animations
- * - Navbar scroll effect
- * - Intersection Observer for scroll animations
+ * Navbar scroll effect — 투명 오버레이 헤더(.navbar-minimal)를 스크롤 시 흰 배경으로 전환한다.
+ * 본문 섹션은 초기 렌더 가시성·LCP·크롤러 스냅샷 보호를 위해 스크롤 숨김(opacity: 0)을 사용하지 않는다.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Navbar scroll effect
     initNavbarScroll();
-
-    // Scroll animations
-    initScrollAnimations();
 });
 
 /**
@@ -43,59 +38,4 @@ function initNavbarScroll() {
             ticking = true;
         }
     }, { passive: true });
-}
-
-/**
- * Intersection Observer for scroll animations
- * Elements with .animate-on-scroll class will animate when visible
- */
-function initScrollAnimations() {
-    const animateElements = document.querySelectorAll('.animate-on-scroll');
-
-    if (animateElements.length === 0) return;
-
-    // Check for reduced motion preference
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        animateElements.forEach(el => el.classList.add('animate-in'));
-        return;
-    }
-
-    // 섹션별 로컬 인덱스 계산 (글로벌 인덱스 대신)
-    const sectionMap = new Map();
-
-    animateElements.forEach(el => {
-        const section = el.closest('section, .how-it-works, .popular-section');
-
-        if (!sectionMap.has(section)) {
-            sectionMap.set(section, 0);
-        }
-
-        const localIndex = sectionMap.get(section);
-        el.dataset.animationIndex = localIndex;
-        sectionMap.set(section, localIndex + 1);
-    });
-
-    const observerOptions = {
-        threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px'
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                // data 속성에서 인덱스 가져오기
-                const index = parseInt(entry.target.dataset.animationIndex, 10);
-                const delay = index * 100;
-
-                setTimeout(() => {
-                    entry.target.classList.add('animate-in');
-                }, delay);
-
-                // Stop observing once animated
-                observer.unobserve(entry.target);
-            }
-        });
-    }, observerOptions);
-
-    animateElements.forEach(el => observer.observe(el));
 }

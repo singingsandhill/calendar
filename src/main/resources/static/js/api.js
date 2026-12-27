@@ -64,6 +64,12 @@ const api = {
         });
     },
 
+    async restoreSchedule(ownerId, scheduleId) {
+        return this.request(`/api/owners/${ownerId}/schedules/deleted/${scheduleId}/restore`, {
+            method: 'POST'
+        });
+    },
+
     async updateSchedule(ownerId, year, month, weeks) {
         return this.request(`/api/owners/${ownerId}/schedules/${year}/${month}`, {
             method: 'PATCH',
@@ -93,6 +99,13 @@ const api = {
     async deleteParticipant(participantId) {
         return this.request(`/api/participants/${participantId}`, {
             method: 'DELETE'
+        });
+    },
+
+    async renameParticipant(participantId, name) {
+        return this.request(`/api/participants/${participantId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ name })
         });
     },
 
@@ -170,6 +183,12 @@ const api = {
         return this.request(`/api/schedules/${scheduleId}/time-slots`, {
             method: 'POST',
             body: JSON.stringify({ dayIndex, startMinute, endMinute })
+        });
+    },
+
+    async deleteTimeSlot(timeSlotId) {
+        return this.request(`/api/time-slots/${timeSlotId}`, {
+            method: 'DELETE'
         });
     },
 

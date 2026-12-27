@@ -103,6 +103,10 @@ public class PositionJpaEntity {
     @Column(name = "mode", length = 10)
     private String mode;
 
+    // ADR trading/strategy/0012 — nullable 추가 컬럼, 일봉 추세 포지션에만 채워진다.
+    @Column(name = "trend_ma_days")
+    private Integer trendMaDays;
+
     protected PositionJpaEntity() {}
 
     public PositionJpaEntity(String market, String status, BigDecimal entryPrice, BigDecimal entryVolume,
@@ -198,4 +202,6 @@ public class PositionJpaEntity {
     public void setLowWaterMark(BigDecimal lowWaterMark) { this.lowWaterMark = lowWaterMark; }
     public String getMode() { return mode; }
     public void setMode(String mode) { this.mode = mode; }
+    public Integer getTrendMaDays() { return trendMaDays; }
+    public void setTrendMaDays(Integer trendMaDays) { this.trendMaDays = trendMaDays; }
 }

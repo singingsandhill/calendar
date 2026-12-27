@@ -2,6 +2,13 @@
 
 > 결정 근거: [`docs/adr/trading/strategy/`](../../../../../../../../docs/adr/trading/strategy/).
 
+## 일봉 추세 실행 (`DAILY_TREND` — [ADR strategy/0012](../../../../../../../../docs/adr/trading/strategy/0012-btc-daily-trend.md))
+
+- 매분 루프에서 상태 기반으로 실행: 추세가 꺼진 몫을 먼저 팔고, 켜졌는데 비어 있는 몫을 산다. 복구 모드는 매도만.
+- 어제 확정봉이 없으면 판정이 비고 매매하지 않는다(`DailyRegimeService.trendStates`, 10분 간격 재조회).
+- 매수 시도는 몫당 하루 1회. 체결 미확인은 `TREND_ENTRY_UNCONFIRMED`(CRITICAL)만 남기고 재주문하지 않는다.
+- `RiskManagementService` 는 TREND 포지션에 손절·익절을 적용하지 않는다. 서킷브레이커도 추세 매수를 막지 않는다.
+
 ## Signal Logic
 
 - BUY: score >= 40 AND RSI < 70 AND StochK < 85 AND 3+ indicators agree

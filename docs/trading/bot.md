@@ -1,4 +1,8 @@
-# 코인 트레이딩 봇 — Bithumb ADA/KRW
+# 코인 트레이딩 봇 — Bithumb
+
+> **2026-12-25 부터 기본 전략은 BTC 일봉 추세(`trading.bot.strategy=DAILY_TREND`)다** — [ADR strategy/0012](../adr/trading/strategy/0012-btc-daily-trend.md).
+> 전날 종가가 20·30·40·50·60일 이동평균 +1% 위면 해당 몫(총자본 × 0.8 ÷ 5)을 사고, -1% 아래면 판다. 장중 손절·익절은 없다.
+> 아래의 8지표 신호·출구 규칙은 `strategy=MINUTE_SIGNAL` 일 때만 적용된다.
 
 > **대상 독자:** 봇을 운영하거나 코드를 유지보수하는 사람  
 > **목적:** "봇이 왜 이렇게 작동하는가"를 이해하기 위한 레퍼런스
@@ -507,6 +511,24 @@ trading:
     slippageBuffer: 0.005             # 슬리피지 버퍼 (0.5%)
     minSellPnlPct: 0.0                # 리밸런싱 매도 시 최소 수익률 (0% — 적자 청산 방지)
 ```
+
+---
+
+### 일봉 추세 전략 설정과 운영
+
+| 설정 | 기본값 | 의미 |
+|---|---|---|
+| `trading.bot.market` (`TRADING_BOT_MARKET`) | KRW-BTC | 매매 종목 |
+| `trading.bot.strategy` (`TRADING_BOT_STRATEGY`) | DAILY_TREND | `MINUTE_SIGNAL` 이면 이전 1분봉 신호 매매 |
+| `trading.trend.live-approved` (`TRADING_TREND_LIVE_APPROVED`) | false | false 면 LIVE 에서 추세 매수를 하지 않는다. 매도는 항상 한다 |
+| `trading.bot.taker-fee-rate` (`TRADING_TAKER_FEE_RATE`) | 0.0004 | 수수료 쿠폰 기준. 쿠폰이 끝나면 0.0025 |
+| `trading.bot.paper-slippage` | 0.0005 | PAPER 체결가에 더하는 편도 비용 |
+
+- 시작 전 서버 `.env` 의 `TRADING_BOT_MODE=PAPER` 를 확인한다.
+- 재시작할 때 추세 포지션이 있으면 매도만 하는 보호 모드로 뜬다. 매수까지 재개하려면 Start 를 누른다.
+- 수동 매도한 뒤에도 추세가 유지되면 다시 산다. 현금으로 두려면 봇을 먼저 중지한다.
+- `TREND_ENTRY_UNCONFIRMED` 이벤트가 뜨면 거래소 주문 내역을 직접 확인한다. 그 몫은 그날 다시 주문하지 않는다.
+- PAPER 포지션을 모두 정리한 뒤 LIVE 로 바꾼다.
 
 ---
 

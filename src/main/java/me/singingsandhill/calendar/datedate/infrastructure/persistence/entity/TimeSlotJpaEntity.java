@@ -59,6 +59,10 @@ public class TimeSlotJpaEntity {
         return id;
     }
 
+    public ScheduleJpaEntity getSchedule() {
+        return schedule;
+    }
+
     public Long getScheduleId() {
         return schedule != null ? schedule.getId() : null;
     }

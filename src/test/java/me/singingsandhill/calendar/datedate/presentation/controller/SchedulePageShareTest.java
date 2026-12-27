@@ -45,6 +45,7 @@ class SchedulePageShareTest {
     @AutoConfigureMockMvc
     @ActiveProfiles("test")
     @Transactional
+    @TestPropertySource(properties = "kakao.share.javascript-key=") // 로컬 .env 의 KAKAO_JAVASCRIPT_KEY 차단
     @DisplayName("카카오 JavaScript 키가 없을 때")
     class WithoutKakaoKey {
 

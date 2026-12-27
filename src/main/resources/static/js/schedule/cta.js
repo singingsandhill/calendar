@@ -3,6 +3,7 @@
 import { schedule } from './state.js';
 
 const SHOWN_KEY_PREFIX = 'datedate.createCta.shown.';
+const CREATE_ENTRY_POINT = 'post_vote_cta';
 
 function track(event) {
     window.dataLayer = window.dataLayer || [];
@@ -22,14 +23,14 @@ export function maybeShowCreateCta() {
     track('create_cta_shown');
 }
 
+// 이 화면의 생성 모달은 주최자 ID(SCHEDULE_DATA.ownerId)로 만든다 — 참여자는 홈 시작 폼에서 자기 ID 로 시작해야 한다.
+// 그 뒤 schedule_created 에 entry_point 를 붙여 카드 클릭 → 생성을 이어 본다.
 export function openCreateFromCta() {
     track('create_cta_clicked');
     document.getElementById('createOwnCta').hidden = true;
-    if (typeof window.openCreateModal === 'function') {
-        window.openCreateModal();
-    } else {
-        window.location.href = '/#start-form';
-    }
+    window.DDAnalytics?.setCreateEntryPoint(CREATE_ENTRY_POINT);
+    const target = '/#start-form';
+    window.location.href = window.localeUrl ? window.localeUrl(target) : target;
 }
 
 export function dismissCreateCta() {

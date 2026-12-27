@@ -24,7 +24,9 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -56,8 +58,11 @@ public class DailyRegimeService {
     private final Clock clock;
 
     private List<RegimePoint> points = List.of();
+    /** 거래소 일봉만 — 1분봉 대체분은 날짜가 빌 수 있어 추세 전략에 쓰지 않는다 (ADR trading/strategy/0012). */
+    private List<DailyBar> apiBars = List.of();
     private LocalDate loadedOn;
     private Instant lastFailureAt;
+    private Instant lastLoadAt;
 
     public DailyRegimeService(BithumbApiClient bithumbApiClient,
                               CandleRepository candleRepository,
@@ -124,6 +129,34 @@ public class DailyRegimeService {
             .anyMatch(p -> p.regime() != MarketRegime.UNKNOWN && p.regime() != atDay);
     }
 
+    /**
+     * 추세 전략의 이동평균별 오늘 판정 (ADR trading/strategy/0012) — BULL 보유 / BEAR 현금 / UNKNOWN 판단 보류.
+     * 어제 확정봉이 아직 없으면 빈 맵을 돌려 매매를 미룬다. 00:05 이후에도 없으면 10분 간격으로 다시 조회한다.
+     */
+    public synchronized Map<Integer, MarketRegime> trendStates() {
+        refreshIfDue();
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDate yesterday = now.toLocalDate().minusDays(1);
+        boolean justLoaded = lastLoadAt != null && clock.instant().isBefore(lastLoadAt.plus(FAILURE_BACKOFF));
+        if (!hasApiBarOf(yesterday) && !justLoaded && !now.toLocalTime().isBefore(DAILY_REFRESH_AFTER)) {
+            load();
+        }
+        if (!hasApiBarOf(yesterday)) {
+            return Map.of();
+        }
+        TradingProperties.Trend config = tradingProperties.getTrend();
+        Map<Integer, MarketRegime> states = new LinkedHashMap<>();
+        for (Integer maDays : config.getMaDays()) {
+            List<RegimePoint> path = RegimeCalculator.compute(apiBars, maDays, config.getHysteresisPct(), config.getMinDays());
+            states.put(maDays, path.get(path.size() - 1).regime());
+        }
+        return states;
+    }
+
+    private boolean hasApiBarOf(LocalDate day) {
+        return !apiBars.isEmpty() && apiBars.get(apiBars.size() - 1).date().equals(day);
+    }
+
     /** 스케줄러(KST 00:05)가 부르는 강제 갱신. */
     public synchronized void refresh() {
         load();
@@ -143,11 +176,15 @@ public class DailyRegimeService {
     }
 
     private void load() {
+        lastLoadAt = clock.instant();
         TradingProperties.Regime config = tradingProperties.getRegime();
         String market = tradingProperties.getBot().getMarket();
         LocalDate today = LocalDate.now(clock);
 
         List<DailyBar> bars = fromApi(market, today);
+        if (!bars.isEmpty()) {
+            apiBars = bars;
+        }
         if (bars.size() < config.getMaDays()) {
             log.warn("일봉 API 결과 {}개 < MA {}일 — 보관 1분봉 일별 종가로 대체", bars.size(), config.getMaDays());
             bars = fromStoredMinuteCandles(market, today);

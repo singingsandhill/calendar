@@ -49,6 +49,9 @@ class ErrorPageRenderingTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertErrorHead(html);
+        // 길을 잃지 않게 공통 헤더·푸터와 다음 행동 링크를 둔다
+        assertThat(html).contains("class=\"site-header\"", "class=\"site-footer\"", "id=\"main-content\"",
+                "href=\"/#start-form\" class=\"btn-spring\"", "href=\"/tools\" class=\"btn-outline\"");
     }
 
     @Test

@@ -352,6 +352,21 @@
                     "value": "{{DLV - distance}}"
                   }
                 ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "entry_point"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - entry_point}}"
+                  }
+                ]
               }
             ]
           },
@@ -392,7 +407,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "^(schedule_created|schedule_viewed|participant_added|selections_saved|description_saved|time_slot_added|location_added|menu_added|vote_cast|link_shared|owner_dashboard_viewed|run_created|attendance_marked)$"
+                "value": "^(schedule_created|schedule_viewed|participant_added|selections_saved|description_saved|time_slot_added|location_added|menu_added|vote_cast|link_shared|owner_dashboard_viewed|run_created|attendance_marked|create_cta_shown|create_cta_clicked)$"
               }
             ]
           }
@@ -921,6 +936,31 @@
             "type": "TEMPLATE",
             "key": "name",
             "value": "distance"
+          }
+        ],
+        "formatValue": {}
+      },
+      {
+        "accountId": "6329327977",
+        "containerId": "238151870",
+        "variableId": "921",
+        "name": "DLV - entry_point",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "entry_point"
           }
         ],
         "formatValue": {}

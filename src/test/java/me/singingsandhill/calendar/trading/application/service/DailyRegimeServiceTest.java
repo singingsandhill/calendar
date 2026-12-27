@@ -185,4 +185,60 @@ class DailyRegimeServiceTest {
         assertThat(DailyRegimeService.regimeDate(LocalDateTime.of(2026, 10, 20, 16, 30), ZoneId.of("Asia/Seoul"),
             ZoneId.of("Asia/Seoul"))).isEqualTo(LocalDate.of(2026, 10, 20));
     }
+
+    // ── 추세 전략 판정 (ADR trading/strategy/0012) ──
+
+    private static TradingProperties trendProps() {
+        TradingProperties props = props();
+        props.getTrend().setMaDays(List.of(2, 3, 9));
+        props.getTrend().setHysteresisPct(0.0);
+        return props;
+    }
+
+    @Test
+    void trendStatesJudgeEachMovingAverageOnClosedBarsOnly() {
+        LocalDate today = LocalDate.of(2026, 10, 22);
+        MutableClock clock = new MutableClock(today.atTime(10, 0));
+        // 확정 종가 100, 130, 105, 110 (오늘 10 은 형성 중) — MA2 107.5 위, MA3 115 아래, MA9 는 데이터 부족
+        when(api.getDayCandles(eq(MARKET), anyInt())).thenReturn(dayCandles(today, 100, 130, 105, 110, 10));
+        DailyRegimeService service = new DailyRegimeService(api, candleRepository, trendProps(), events, clock);
+
+        assertThat(service.trendStates()).containsEntry(2, MarketRegime.BULL)
+            .containsEntry(3, MarketRegime.BEAR).containsEntry(9, MarketRegime.UNKNOWN);
+    }
+
+    @Test
+    void trendStatesAreEmptyUntilYesterdaysBarArrives() {
+        LocalDate today = LocalDate.of(2026, 10, 22);
+        MutableClock clock = new MutableClock(today.atTime(0, 6));
+        when(api.getDayCandles(eq(MARKET), anyInt()))
+            .thenReturn(dayCandles(today.minusDays(2), 100, 130, 105, 110))   // 어제 봉이 아직 없는 응답
+            .thenReturn(dayCandles(today, 100, 130, 105, 110, 110));
+        DailyRegimeService service = new DailyRegimeService(api, candleRepository, trendProps(), events, clock);
+
+        assertThat(service.trendStates()).isEmpty();
+        clock.set(today.atTime(0, 10));   // 10분 안 — 재조회하지 않고 계속 보류
+        assertThat(service.trendStates()).isEmpty();
+        verify(api, times(1)).getDayCandles(eq(MARKET), anyInt());
+
+        clock.set(today.atTime(0, 17));
+        assertThat(service.trendStates()).isNotEmpty();
+        verify(api, times(2)).getDayCandles(eq(MARKET), anyInt());
+    }
+
+    @Test
+    void trendStatesIgnoreMinuteCandleFallback() {
+        LocalDate today = LocalDate.of(2026, 10, 22);
+        MutableClock clock = new MutableClock(today.atTime(10, 0));
+        when(api.getDayCandles(eq(MARKET), anyInt())).thenReturn(List.of());
+        when(candleRepository.findLatestByMarketBefore(eq(MARKET), any())).thenAnswer(inv -> {
+            LocalDate day = ((LocalDateTime) inv.getArgument(1)).toLocalDate().minusDays(1);
+            BigDecimal p = BigDecimal.valueOf(100);
+            return Optional.of(new Candle(null, MARKET, day.atTime(23, 59), p, p, p, p, BigDecimal.ONE,
+                BigDecimal.ONE, LocalDateTime.now()));
+        });
+        DailyRegimeService service = new DailyRegimeService(api, candleRepository, trendProps(), events, clock);
+
+        assertThat(service.trendStates()).isEmpty();
+    }
 }

@@ -388,6 +388,16 @@ public class GapPullbackBotService {
             return;
         }
 
+        // 일일 손절 한도 — 같은 날 손절이 이어지는 동반 하락장에서 추가 진입 중단 (ADR stock/algorithm/0015)
+        int maxDailyStops = stockProperties.getRisk().getMaxDailyStopLosses();
+        if (maxDailyStops > 0) {
+            long stopsToday = positionService.countStopLossesToday(currentTradingDate);
+            if (stopsToday >= maxDailyStops) {
+                log.debug("Daily stop-loss limit reached: {}/{} — 신규 진입 중단", stopsToday, maxDailyStops);
+                return;
+            }
+        }
+
         // 진입 준비 종목 조회
         List<Stock> entryReadyStocks = pullbackDetectionService.getEntryReadyStocks(currentTradingDate);
         if (entryReadyStocks.isEmpty()) {

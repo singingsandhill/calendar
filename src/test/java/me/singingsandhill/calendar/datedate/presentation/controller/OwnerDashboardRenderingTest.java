@@ -74,8 +74,8 @@ class OwnerDashboardRenderingTest {
     void englishScriptMessages() throws Exception {
         mockMvc.perform(get("/" + OWNER_ID).param("lang", "en"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("deleteConfirm: \"Delete this schedule?\"")))
-                .andExpect(content().string(containsString("linkCopied: \"Link copied to clipboard!\"")))
+                .andExpect(content().string(containsString("deleteConfirm: \"Delete this schedule?")))
+                .andExpect(content().string(containsString("linkCopied: \"Link copied\"")))
                 .andExpect(content().string(containsString("link this page. Please try again in a moment.")));
     }
 }

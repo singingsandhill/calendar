@@ -1,5 +1,6 @@
 import { schedule, participants, selection, messages } from './state.js';
 import { dayIndexToDate } from './utils.js';
+import { hasUnsavedDays } from './unsaved.js';
 
 // 셀 aria-label 의 날짜 — dayIndex 는 저장용 인덱스(확장 모드는 그리드 순번)라 화면 숫자와 다르다
 const cellDateFormat = new Intl.DateTimeFormat(document.documentElement.lang || 'ko',
@@ -56,6 +57,7 @@ function createDayCell(dayIndex, label, isOtherMonth) {
     dayCell.dataset.day = dayIndex;
     dayCell.tabIndex = 0;
     dayCell.setAttribute('role', 'button');
+    dayCell.setAttribute('aria-pressed', 'false');
     if (isOtherMonth) dayCell.classList.add('other-month');
 
     const dayNumber = document.createElement('span');
@@ -140,30 +142,26 @@ function toggleDay(day, cell) {
 
     if (selection.selectedDays.has(day)) {
         selection.selectedDays.delete(day);
-        cell.classList.remove('selected');
     } else {
         selection.selectedDays.add(day);
-        cell.classList.add('selected');
     }
+    markSelected(cell, selection.selectedDays.has(day));
     updateDirtyState();
 }
 
 // 고른 날짜가 저장된 값과 다르면 모바일에서 초기화·저장 줄을 화면 하단에 고정한다 (style.css .action-buttons.is-dirty)
 function updateDirtyState() {
-    const participant = participants.find(p => p.id === selection.currentParticipantId);
-    const saved = new Set(participant?.selections || []);
-    const dirty = !!participant && (saved.size !== selection.selectedDays.size
-        || [...selection.selectedDays].some(day => !saved.has(day)));
-    document.querySelector('.action-buttons')?.classList.toggle('is-dirty', dirty);
+    document.querySelector('.action-buttons')?.classList.toggle('is-dirty', hasUnsavedDays());
+}
+
+function markSelected(cell, selected) {
+    cell.classList.toggle('selected', selected);
+    cell.setAttribute('aria-pressed', String(selected));
 }
 
 export function updateCalendarDisplay() {
-    document.querySelectorAll('.calendar-day').forEach(cell => {
-        cell.classList.remove('selected');
-        const day = parseInt(cell.dataset.day);
-        if (selection.selectedDays.has(day)) {
-            cell.classList.add('selected');
-        }
+    document.querySelectorAll('.calendar-day[data-day]').forEach(cell => {
+        markSelected(cell, selection.selectedDays.has(parseInt(cell.dataset.day)));
     });
     updateDirtyState();
 }

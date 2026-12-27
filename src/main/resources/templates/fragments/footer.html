@@ -44,7 +44,7 @@
                     <li><a th:href="${@localeLinks.href('/updates')}" th:text="#{footer.updates}">업데이트 소식</a></li>
                 </ul>
             </div>
-            <div class="site-footer-section site-footer-section--wide">
+            <div class="site-footer-section site-footer-section--wide" th:unless="${#lists.isEmpty(useCaseSlugs)}">
                 <h2 class="site-footer-heading" th:text="#{footer.section.usecases}">활용 사례</h2>
                 <ul class="site-footer-links">
                     <li th:each="slug : ${useCaseSlugs}">
@@ -54,7 +54,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="site-footer-section site-footer-section--wide site-footer-section--guides">
+            <div class="site-footer-section site-footer-section--wide site-footer-section--guides" th:unless="${#lists.isEmpty(guideSlugs)}">
                 <h2 class="site-footer-heading" th:text="#{footer.section.guides}">모임 노하우</h2>
                 <ul class="site-footer-links site-footer-links--cols">
                     <li th:each="slug : ${guideSlugs}">

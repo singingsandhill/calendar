@@ -46,27 +46,31 @@ class ToolToContentLinkingTest {
     }
 
     @Test
-    @DisplayName("일정 페이지(/owner/2026/11) 하단에 날짜 정하기 가이드·날짜 계산기 맥락 링크가 로케일별로 노출된다")
+    @DisplayName("일정 페이지(/owner/2026/11) 하단에 더치페이 정산기·날짜 계산기·가이드 맥락 링크가 로케일별로 노출된다")
     void scheduleViewRendersContextualContentLinks() throws Exception {
         String ko = mockMvc.perform(get("/" + OWNER_ID + "/2026/11"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String koMain = extractMain(ko);
         assertThat(koMain).contains("class=\"tool-context-links\"");
-        assertThat(koMain).contains("href=\"/guides/how-to-pick-a-date\"");
+        assertThat(koMain).contains("href=\"/tools/split-bill\"");
         assertThat(koMain).contains("href=\"/tools/date-diff\"");
+        assertThat(koMain).contains("href=\"/guides/how-to-pick-a-date\"");
+        assertThat(koMain).doesNotContain("영업일·D-Day 날짜 계산기");
 
         String en = mockMvc.perform(get("/" + OWNER_ID + "/2026/11").param("lang", "en"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String enMain = extractMain(en);
         assertThat(enMain).contains("class=\"tool-context-links\"");
-        assertThat(enMain).contains("href=\"/guides/how-to-pick-a-date?lang=en\"");
+        assertThat(enMain).contains("href=\"/tools/split-bill?lang=en\"");
         assertThat(enMain).contains("href=\"/tools/date-diff?lang=en\"");
+        assertThat(enMain).contains("href=\"/guides/how-to-pick-a-date?lang=en\"");
+        assertThat(enMain).contains("rel=\"nofollow\"");
     }
 
     @Test
-    @DisplayName("일정이 있는 오너 대시보드(/owner) 하단에 가이드·인사이트 맥락 링크가 로케일별로 노출된다")
+    @DisplayName("일정이 있는 오너 대시보드(/owner) 하단에 가이드·인사이트·모임 도구 맥락 링크가 로케일별로 노출된다")
     void ownerDashboardRendersContextualContentLinks() throws Exception {
         String ko = mockMvc.perform(get("/" + OWNER_ID))
                 .andExpect(status().isOk())
@@ -75,6 +79,7 @@ class ToolToContentLinkingTest {
         assertThat(koMain).contains("class=\"tool-context-links\"");
         assertThat(koMain).contains("href=\"/guides/how-to-pick-a-date\"");
         assertThat(koMain).contains("href=\"/insights/trends\"");
+        assertThat(koMain).contains("href=\"/tools\"");
 
         String en = mockMvc.perform(get("/" + OWNER_ID).param("lang", "en"))
                 .andExpect(status().isOk())
@@ -83,6 +88,8 @@ class ToolToContentLinkingTest {
         assertThat(enMain).contains("class=\"tool-context-links\"");
         assertThat(enMain).contains("href=\"/guides/how-to-pick-a-date?lang=en\"");
         assertThat(enMain).contains("href=\"/insights/trends?lang=en\"");
+        assertThat(enMain).contains("href=\"/tools?lang=en\"");
+        assertThat(enMain).contains("rel=\"nofollow\"");
     }
 
     private static String extractMain(String html) {

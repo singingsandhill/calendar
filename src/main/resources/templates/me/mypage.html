@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
 <div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
 
-<main class="mypage">
+<main class="mypage" id="main-content">
     <section class="mypage-profile">
         <img th:if="${profileImage != null}" th:src="${profileImage}" alt="" width="64" height="64"/>
         <h1 th:text="${nickname}">닉네임</h1>

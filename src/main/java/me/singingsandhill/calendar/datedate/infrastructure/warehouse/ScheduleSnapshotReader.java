@@ -55,7 +55,7 @@ public class ScheduleSnapshotReader {
 
         List<Object[]> schedules = entityManager.createQuery(
                 "SELECT s.id, s.owner.ownerId, s.year, s.month, s.weeks, s.createdAt, s.description "
-                        + "FROM ScheduleJpaEntity s ORDER BY s.id", Object[].class)
+                        + "FROM ScheduleJpaEntity s WHERE s.deletedAt IS NULL ORDER BY s.id", Object[].class)
                 .getResultList();
         List<ScheduleSnapshotRow> result = new ArrayList<>(schedules.size());
         for (Object[] s : schedules) {

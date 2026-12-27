@@ -8,6 +8,7 @@ import java.util.List;
 import me.singingsandhill.calendar.datedate.application.exception.DuplicateParticipantException;
 import me.singingsandhill.calendar.datedate.application.exception.ParticipantLimitExceededException;
 import me.singingsandhill.calendar.datedate.domain.participant.Participant;
+import me.singingsandhill.calendar.datedate.domain.participant.ParticipantColor;
 
 public class Schedule {
 
@@ -131,6 +132,15 @@ public class Schedule {
                 .anyMatch(p -> p.getName().equalsIgnoreCase(name));
     }
 
+    /** 이름을 바꿀 수 있는지 — 자기 자신은 빼고 비교하므로 대소문자만 바꾸는 것은 허용한다. */
+    public void validateParticipantRename(Long participantId, String newName) {
+        boolean taken = participants.stream()
+                .anyMatch(p -> !p.getId().equals(participantId) && p.getName().equalsIgnoreCase(newName));
+        if (taken) {
+            throw new DuplicateParticipantException(newName);
+        }
+    }
+
     /**
      * 참여자 중 한 명이라도 해당 날짜를 가능한 날로 저장했는지 — 시간 투표 후보의 전제 조건.
      */
@@ -139,7 +149,14 @@ public class Schedule {
                 .anyMatch(p -> p.getSelections().contains(dayIndex));
     }
 
+    /** 아직 아무도 쓰지 않는 첫 색. 참여자를 지운 뒤 추가해도 남은 사람과 겹치지 않는다. */
     public int nextColorIndex() {
+        for (int index = 0; index < ParticipantColor.getPresetColorCount(); index++) {
+            String candidate = ParticipantColor.ofIndex(index).hexCode();
+            if (participants.stream().noneMatch(p -> p.getColorHex().equalsIgnoreCase(candidate))) {
+                return index;
+            }
+        }
         return participants.size();
     }
 

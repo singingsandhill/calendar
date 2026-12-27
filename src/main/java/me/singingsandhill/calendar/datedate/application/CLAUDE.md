@@ -18,10 +18,14 @@
   create 페이지 분기 ([ADR](../../../../../../../../docs/adr/datedate/domain/0003-no-auto-create-on-missing-schedule.md)).
   `updateSchedule(…, weeks, description)` 은 null 인 값은 그대로 두고, 바뀐 것이 있을 때만 저장한다(설명 `""` = 지우기,
   최대 500자 — `Schedule.changeDescription`, [ADR](../../../../../../../../docs/adr/datedate/domain/0011-schedule-description.md)).
+  삭제는 소프트 삭제다 — `deletedAt`·`deletedOwnerId` 를 남기고 `owner` 를 비워 같은 달을 다시 만들 수 있게 한다. 30일 안에 `restoreSchedule`,
+  지나면 `purgeExpiredSchedules`. 일정을 건너뛰어 하위 테이블을 직접 집계하는 쿼리는 삭제분을 빼야 한다 (ADR datedate/domain/0018)
 - **ParticipantService** - 스케줄당 최대 10명 / 중복 이름 검증. 한도 값은 `Schedule.MAX_PARTICIPANTS` 하나 — 웹 템플릿과 일정 상세 API(미니앱)는 `ScheduleDetailResponse.maxParticipants` 로 받는다 ([ADR](../../../../../../../../docs/adr/datedate/domain/0010-participant-cap-10.md)).
+  `renameParticipant`·`deleteParticipant` 는 이름 문자열로 저장된 시간·장소·메뉴 표까지 함께 바꾸거나 지운다. 새 참여자 색은
+  아무도 안 쓰는 첫 색(`Schedule.nextColorIndex`) ([ADR 0017](../../../../../../../../docs/adr/datedate/domain/0017-edit-mode-rename-delete.md)).
 - **LocationService** - 장소 투표 (add/delete/vote/unvote).
 - **MenuService** - 메뉴 투표 (URL 포함, add/delete/vote/unvote).
-- **TimeSlotService** - 시간 투표 (add/vote/unvote). 후보 날짜는 참여자 누군가 저장한 날만
+- **TimeSlotService** - 시간 투표 (add/delete/vote/unvote). 후보 날짜는 참여자 누군가 저장한 날만
   (`Schedule.hasAvailabilityOn`, 아니면 `InvalidTimeSlotException` 400), 같은 날짜·시간대 중복 409.
   30분 단위·자정 넘김 없음은 `TimeSlot` 생성자가 검증
   ([ADR](../../../../../../../../docs/adr/datedate/domain/0009-time-slot-vote.md)).
@@ -58,12 +62,17 @@
   화면과 같은 `faq.q1~q14/a1~a14` 키로 빌드. use-case 의 FAQPage·HowTo 도 화면의 FAQ·진행 순서와 같은 키다 —
   마크업한 질문·답·단계 이름이 화면 텍스트에 없으면 `StructuredDataVisibilityTest`(사이트맵 전 URL 렌더)가 실패한다.
   가이드 기사도 화면 FAQ 3문항(`guides.article.<slug>.faq.q1~q3`)으로 FAQPage 를 JSON-LD 끝에 붙인다(`GUIDE_FAQ_COUNT` = 템플릿 반복 수).
+  도구 3종(date-diff·d-day·split-bill)도 화면 FAQ 키로 FAQPage 를 붙인다 — 문항 수 상수(`DATE_DIFF_FAQ_COUNT`·`D_DAY_FAQ_COUNT`·`SPLIT_BILL_FAQ_COUNT`)
+  = 템플릿 `#numbers.sequence` 상한, 계산 예시 숫자는 `ToolExamplesAndFaqTest` 가 재계산해 대조
+  ([ADR 0023](../../../../../../../../docs/adr/common/seo/0023-tool-worked-examples-and-faqpage.md)).
   `getUpdatesSeo()` — `/updates` 업데이트 소식(WebPage `dateModified` = `ReleaseNotes.latestDate()`, KO 단독 색인, 광고 없음).
   소식 SSOT 는 `datedate/domain/release/ReleaseNotes`(최신순, 배포된 사용자 체감 변경만)
   ([ADR 0022](../../../../../../../../docs/adr/common/seo/0022-updates-page-and-guide-faqpage.md)).
 - **InsightsService** - 집계 인기 통계 (`/insights/trends`) + 모임 데이터 리포트 `getMeetupReport(today)` — 참여자+일정 `JOIN FETCH` 1회·일정 생성 시각 1회를
-  `MeetupReportCalculator`(순수 계산, 표본 하한 요일 300/월별 30/리드타임 30, 최근 12개월)에 넘긴다
-  ([ADR 0013](../../../../../../../../docs/adr/datedate/domain/0013-meetup-data-report.md)).
+  `MeetupReportCalculator`(순수 계산, 표본 하한 요일 300/월별 30/리드타임 30/합의 30, 최근 12개월)에 넘긴다
+  ([ADR 0013](../../../../../../../../docs/adr/datedate/domain/0013-meetup-data-report.md)). 합의 블록 = 최다 겹침일에 빠진 인원
+  (전원/1명/2명 이상)·1명이 고른 날짜 중앙값, 요일 비율 차 ≤ 3%p 면 화면은 막대 대신 한 문장
+  ([ADR 0016](../../../../../../../../docs/adr/datedate/domain/0016-meetup-report-consensus-and-flat-weekday.md)).
 - **AppUserService** - 카카오 프로필 upsert (`kakaoId` unique, 재로그인 시 닉네임·프로필·lastLoginAt 갱신).
 - **UserActivityService** - 로그인 사용자 활동 이벤트(참여·투표·일정생성) append-only 기록,
   (userId, type, targetId) 중복 방지, REQUIRES_NEW + 예외 삼킴으로 본 동작 무영향
