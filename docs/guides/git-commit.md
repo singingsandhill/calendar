@@ -123,14 +123,12 @@ git commit -m "fix(datedate): 공휴일 도구 기본 연도·FAQPage 구현과 
 
 # Commit 267 — ⏳ TODO (2026-12-27 당일) feat(guides): 6주차 신년회 날짜 정하기 가이드 발행 + /updates 소식 2건 — 262 다음, 263 보다 먼저 실행
 # 주의: GuideSlugs·ReleaseNotes 날짜가 2026-12-27 이라 그 전에는 GuideSlugsTest·ReleaseNotesTest 가 미래 날짜로 실패한다(12-27 당일 커밋·배포).
-#   messages*.properties 는 263 이 통째로 올리므로 267 변경분만 담은 패치로 먼저 올린다(HEAD a618ebc 기준, 재생성: python build/patchgen/c267.py).
 #   초안 폴더 week-6-new-year-party 는 262 로 커밋된 뒤 이 커밋에서 git rm 한다. drafts/README.md Week 6 행·docs/TODO.md 갱신은 각각 262·266 에 들어간다.
-#   263(편집 모드)이 같은 배포에 안 들어가면 updates.note.edit-mode-tool-examples.item1 문장을 빼고 커밋한다.
-git apply --cached build/commit-267-shared.patch
+#   2026-12-27 확인: messages*.properties(가이드 본문·허브 8편 문구)와 ReleaseNotes.java(소식 2건)는 263·269 커밋에 이미 들어가 패치 단계는 뺐다(git apply --check -R 로 확인).
+#   추가: /tools/korean-holidays 관련 페이지에 이 가이드 링크(도구 -> 가이드 역링크, 2주차의 split-bill 과 같은 방식).
+#   origin 보다 2커밋 앞(d7dc168·a9a6ab1, 미푸시) — 262·267 까지 커밋한 뒤 한 번에 push·배포하면 /updates 소식과 가이드가 같이 나간다.
 git rm -r -q docs/seo/drafts/week-6-new-year-party
-# 269 가 같은 파일을 고쳐 ReleaseNotes.java 는 267 변경분만 담은 패치로 올린다.
-git apply --cached build/commit-267-release-notes.patch
-git add src/main/resources/templates/guides/new-year-party-scheduling.html src/main/java/me/singingsandhill/calendar/datedate/domain/guide/GuideSlugs.java src/test/java/me/singingsandhill/calendar/datedate/domain/guide/GuideSlugsTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/GuidesLocaleRenderingTest.java src/test/java/me/singingsandhill/calendar/common/application/service/SitemapServiceWhitelistTest.java src/test/java/me/singingsandhill/calendar/common/presentation/HeadSeoSmokeTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/UpdatesPageRenderingTest.java docs/guides/git-commit.md
+git add src/main/resources/templates/guides/new-year-party-scheduling.html src/main/resources/templates/tools/korean-holidays.html src/main/java/me/singingsandhill/calendar/datedate/domain/guide/GuideSlugs.java src/test/java/me/singingsandhill/calendar/datedate/domain/guide/GuideSlugsTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/GuidesLocaleRenderingTest.java src/test/java/me/singingsandhill/calendar/common/application/service/SitemapServiceWhitelistTest.java src/test/java/me/singingsandhill/calendar/common/presentation/HeadSeoSmokeTest.java src/test/java/me/singingsandhill/calendar/datedate/presentation/controller/UpdatesPageRenderingTest.java docs/guides/git-commit.md
 git commit -m "feat(guides): 신년회 날짜 정하기 가이드 발행 (주간 순차 6주차, 정선 7->8편) + 업데이트 소식 2건" -m "검색어 '신년회 날짜 정하기'에 맞춘 6주차 시즌 가이드(new-year-party-scheduling)를 1월 초 검색 시기에 맞춰 3~5주차보다 먼저 발행한다. 초안(docs/seo/drafts/week-6-new-year-party, Commit 262)을 편입하면서 고친 점: 본문 이미지 step4.webp 는 11월 달력인데 캡션이 '1월 달력'이라 월을 뺐고, 근거 없이 단정하던 문장(주요 상권 6~10인 룸 일주일 전 마감, 16:00~17:30 이 가장 잘 맞음, 연초 의욕 최고조, 참여율·만족도가 높음, 참석률 급락, 룸 12월 말 조기 마감)을 '~하기 쉽다/~를 후보에 넣어 보라' 수준으로 낮췄다(ko·en). GuideSlugs 에 게시·수정일 2026-12-27·대표 이미지 step4.webp 로 등록, 허브 편수 7->8편(seo.guides.description ko 149자·en 156자에 신년회 추가, guides.index.subtitle·intro.p2). /updates 에 카카오톡 공유·응답 현황·결과 보내기(2026-12-19, 053c2c1)와 일정 편집 모드·도구 계산 예시·모두 되는 날 통계(2026-12-27) 소식을 추가했다 — 12-13 뒤로 소식이 멈춰 있었다. UpdatesPageRenderingTest 의 최종 업데이트 날짜는 고정값 대신 ReleaseNotes.latestDate() 로 비교한다. 테스트 동기화: GuideSlugsTest 목록, GuidesLocaleRenderingTest 마커(신년회 골든타임 / kickoff meetings), SitemapServiceWhitelistTest·HeadSeoSmokeTest 경로. 검증: 게시일을 테스트 실행일(12-25)로 바꾼 사본에서 ./gradlew test 1,397건 중 UpdatesPageRenderingTest 1건(고정 날짜) 실패 -> 날짜 비교를 고친 뒤 UpdatesPageRenderingTest·ReleaseNotesTest 재실행 GREEN(263~266 미커밋 작업 트리 포함, .env 제외)."
 
 # Commit 268 — ✅ DONE fix(seo): 일정 화면 og:type article→website — 266 보다 먼저 실행(SeoService.java 를 266 과 공유)
@@ -139,7 +137,7 @@ git apply --cached build/commit-268-shared.patch
 git add src/test/java/me/singingsandhill/calendar/datedate/application/service/ScheduleOgTypeTest.java docs/guides/git-commit.md
 git commit -m "fix(seo): 일정 화면 og:type 을 website 로" -m "2026-12-25 일정조율 페이지 SEO 점검. 일정 화면(/{ownerId}/{year}/{month})은 작성일·작성자가 있는 글이 아니라 투표하는 서비스 화면인데 og:type 이 article 이었다. 대시보드·로그인과 같은 website 로 맞췄다. 카톡 미리보기 제목·설명·이미지와 색인(noindex)에는 변화 없음. ScheduleOgTypeTest(ko/en, 설명 유무) 추가, SeoServiceI18nTest·일정 렌더링·공유 테스트 포함 45건 GREEN."
 
-# Commit 269 — ⏳ TODO (2026-12-27 당일) feat(datedate): UX 점검 신청 전 개선 + 일정 삭제 30일 보관·되돌리기 — 262~268 을 모두 커밋한 뒤 마지막에 실행
+# Commit 269 — ✅ DONE (2026-12-27 당일) feat(datedate): UX 점검 신청 전 개선 + 일정 삭제 30일 보관·되돌리기 — 262~268 을 모두 커밋한 뒤 마지막에 실행
 # 주의: ReleaseNotes 날짜가 2026-12-27 이라 그 전에는 ReleaseNotesTest 가 미래 날짜로 실패한다(267 과 같은 배포).
 #   배포하면 일정 테이블에 nullable 컬럼 deleted_at·deleted_owner_id 가 추가된다(ddl-auto update).
 #   삭제된 일정이 생긴 뒤 이전 버전으로 롤백하면 owner 가 빈 일정을 읽다 오류가 날 수 있다.

@@ -48,7 +48,8 @@ class GuidesLocaleRenderingTest {
             Map.entry("calendar-vs-poll-comparison", new String[] {"폐쇄형 캘린더", "closed calendar ecosystem"}),
             Map.entry("last-minute-cancellation-etiquette", new String[] {"대안 일시 3개", "three alternative slots"}),
             Map.entry("golden-holidays-meetup-planning", new String[] {"징검다리 연차", "bridge-leave"}),
-            Map.entry("meetup-budget-and-noshow-rules", new String[] {"100원 단위 올림", "100-KRW rounding"})
+            Map.entry("meetup-budget-and-noshow-rules", new String[] {"100원 단위 올림", "100-KRW rounding"}),
+            Map.entry("new-year-party-scheduling", new String[] {"신년회 골든타임", "kickoff meetings"})
     );
 
     @Autowired
