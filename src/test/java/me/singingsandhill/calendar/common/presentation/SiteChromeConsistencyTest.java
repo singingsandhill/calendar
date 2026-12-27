@@ -45,6 +45,8 @@ class SiteChromeConsistencyTest {
             String html = render(path);
 
             assertThat(count(html, "class=\"site-header\"")).as("%s site-header", path).isEqualTo(1);
+            assertThat(count(html, "class=\"skip-nav\"")).as("%s 본문 바로가기", path).isEqualTo(1);
+            assertThat(count(html, "id=\"main-content\"")).as("%s 본문 바로가기 도착점", path).isEqualTo(1);
             assertThat(html).as("%s 옛 링크 클래스", path).doesNotContain("nav-link-animated");
             if (path.equals("/")) {
                 assertThat(html).as("홈 오버레이").contains("id=\"navbarMinimal\"");

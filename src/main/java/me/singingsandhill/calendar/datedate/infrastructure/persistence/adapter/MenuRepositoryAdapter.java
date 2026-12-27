@@ -30,6 +30,7 @@ public class MenuRepositoryAdapter implements MenuRepository {
     @Override
     public Optional<Menu> findById(Long id) {
         return menuJpaRepository.findById(id)
+                .filter(entity -> !entity.getSchedule().isDeleted())
                 .map(this::toDomain);
     }
 
@@ -88,7 +89,7 @@ public class MenuRepositoryAdapter implements MenuRepository {
 
     @Override
     public long count() {
-        return menuJpaRepository.count();
+        return menuJpaRepository.countByScheduleDeletedAtIsNull();
     }
 
     @Override

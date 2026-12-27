@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import me.singingsandhill.calendar.datedate.domain.participant.Participant;
 import me.singingsandhill.calendar.datedate.domain.participant.ParticipantColor;
+import me.singingsandhill.calendar.datedate.domain.schedule.DeletedSchedule;
 import me.singingsandhill.calendar.datedate.domain.schedule.Schedule;
 import me.singingsandhill.calendar.datedate.domain.schedule.ScheduleRepository;
 import me.singingsandhill.calendar.datedate.infrastructure.persistence.entity.OwnerJpaEntity;
@@ -50,13 +51,11 @@ public class ScheduleRepositoryAdapter implements ScheduleRepository {
 
     @Override
     public Schedule save(Schedule schedule) {
-        OwnerJpaEntity owner = ownerJpaRepository.findById(schedule.getOwnerId())
-                .orElseThrow(() -> new IllegalStateException("Owner not found: " + schedule.getOwnerId()));
+        OwnerJpaEntity owner = getOwner(schedule.getOwnerId());
 
         ScheduleJpaEntity entity;
         if (schedule.getId() != null) {
-            entity = scheduleJpaRepository.findById(schedule.getId())
-                    .orElseThrow(() -> new IllegalStateException("Schedule not found: " + schedule.getId()));
+            entity = getEntity(schedule.getId());
             entity.setWeeks(schedule.getWeeks());
             entity.setDescription(schedule.getDescription());
         } else {
@@ -77,8 +76,39 @@ public class ScheduleRepositoryAdapter implements ScheduleRepository {
     }
 
     @Override
-    public void delete(Schedule schedule) {
-        scheduleJpaRepository.deleteById(schedule.getId());
+    public void markDeleted(Schedule schedule, LocalDateTime deletedAt) {
+        ScheduleJpaEntity entity = getEntity(schedule.getId());
+        entity.markDeleted(deletedAt);
+        scheduleJpaRepository.save(entity);
+    }
+
+    @Override
+    public List<DeletedSchedule> findDeletedByOwnerId(String ownerId, LocalDateTime deletedSince) {
+        return scheduleJpaRepository
+                .findAllByDeletedOwnerIdAndDeletedAtGreaterThanEqualOrderByDeletedAtDesc(ownerId, deletedSince)
+                .stream()
+                .map(entity -> new DeletedSchedule(
+                        entity.getId(),
+                        entity.getDeletedOwnerId(),
+                        entity.getYear(),
+                        entity.getMonth(),
+                        entity.getParticipants().size(),
+                        entity.getDeletedAt()))
+                .toList();
+    }
+
+    @Override
+    public void restore(DeletedSchedule deletedSchedule) {
+        ScheduleJpaEntity entity = getEntity(deletedSchedule.id());
+        entity.restore(getOwner(deletedSchedule.ownerId()));
+        scheduleJpaRepository.save(entity);
+    }
+
+    @Override
+    public int purgeDeletedBefore(LocalDateTime cutoff) {
+        List<ScheduleJpaEntity> expired = scheduleJpaRepository.findAllByDeletedAtBefore(cutoff);
+        scheduleJpaRepository.deleteAll(expired);
+        return expired.size();
     }
 
     @Override
@@ -88,12 +118,22 @@ public class ScheduleRepositoryAdapter implements ScheduleRepository {
 
     @Override
     public long count() {
-        return scheduleJpaRepository.count();
+        return scheduleJpaRepository.countByDeletedAtIsNull();
     }
 
     @Override
     public List<LocalDateTime> findAllCreatedAt() {
         return scheduleJpaRepository.findAllCreatedAt();
+    }
+
+    private OwnerJpaEntity getOwner(String ownerId) {
+        return ownerJpaRepository.findById(ownerId)
+                .orElseThrow(() -> new IllegalStateException("Owner not found: " + ownerId));
+    }
+
+    private ScheduleJpaEntity getEntity(Long id) {
+        return scheduleJpaRepository.findById(id)
+                .orElseThrow(() -> new IllegalStateException("Schedule not found: " + id));
     }
 
     private Schedule toDomain(ScheduleJpaEntity entity) {

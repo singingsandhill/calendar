@@ -26,7 +26,7 @@
         <div class="split-block">
             <h3 class="split-block-title" th:text="#{tool.split.participants.title}">1. 참여자 이름</h3>
             <div class="split-add-row">
-                <input type="text" id="newParticipantInput" class="date-input"
+                <input type="text" id="newParticipantInput" class="date-input" th:aria-label="#{tool.split.participants.placeholder}"
                        th:placeholder="#{tool.split.participants.placeholder}" maxlength="20"
                        onkeydown="if(event.key==='Enter'){event.preventDefault();addSplitParticipant();}">
                 <button type="button" class="btn btn-outline btn-sm" onclick="addSplitParticipant()" th:text="#{tool.split.participants.add}">+ 추가</button>
@@ -80,7 +80,7 @@
             </div>
 
             <div class="split-memo-row">
-                <input type="text" id="splitAccountMemo" class="date-input"
+                <input type="text" id="splitAccountMemo" class="date-input" th:aria-label="#{tool.split.memo.placeholder}"
                        th:placeholder="#{tool.split.memo.placeholder}" maxlength="80">
                 <button type="button" class="btn-spring" onclick="copySplitSummary()" th:text="#{tool.split.copyBtn}">카톡 정산 메시지 복사</button>
             </div>
@@ -175,6 +175,8 @@
     const SPLIT_COPIED_MSG = [[#{tool.split.copied}]];
     const SPLIT_REMOVE_LABEL = [[#{tool.split.remove}]];
     const SPLIT_ROUND_PLACEHOLDER = [[#{tool.split.rounds.namePlaceholder}]];
+    const SPLIT_ROUND_NAME_LABEL = [[#{tool.split.rounds.nameLabel}]];
+    const SPLIT_AMOUNT_LABEL = [[#{tool.split.rounds.amountLabel}]];
     const SPLIT_AMOUNT_PLACEHOLDER = [[#{tool.split.rounds.amountPlaceholder}]];
 </script>
 <script>
@@ -263,6 +265,7 @@ function renderSplitUI() {
         nameInput.className = 'date-input split-round-name';
         nameInput.value = round.name;
         nameInput.placeholder = SPLIT_ROUND_PLACEHOLDER;
+        nameInput.setAttribute('aria-label', (idx + 1) + '. ' + SPLIT_ROUND_NAME_LABEL);
         nameInput.oninput = function(e) {
             round.name = e.target.value;
             recalcSplit();
@@ -275,6 +278,7 @@ function renderSplitUI() {
         amountInput.step = '1000';
         amountInput.value = round.amount || '';
         amountInput.placeholder = SPLIT_AMOUNT_PLACEHOLDER;
+        amountInput.setAttribute('aria-label', (idx + 1) + '. ' + SPLIT_AMOUNT_LABEL);
         amountInput.oninput = function(e) {
             round.amount = Math.max(0, Number(e.target.value) || 0);
             recalcSplit();

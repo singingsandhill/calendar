@@ -70,6 +70,23 @@
         </p>
     </div>
 
+    <!--/* 최근 삭제한 일정 — 30일 안에 되돌리기 (ADR datedate/domain/0018). 삭제한 것이 있을 때만 접힌 채로 나온다 */-->
+    <details class="deleted-schedules" th:if="${!deletedSchedules.isEmpty()}">
+        <summary th:text="#{dashboard.deleted.title(${deletedSchedules.size()})}">최근 삭제한 일정 1개</summary>
+        <ul>
+            <li th:each="deleted : ${deletedSchedules}">
+                <span class="deleted-schedule-info">
+                    <strong th:text="#{dashboard.card.yearMonth(${deleted.year()}, ${deleted.month()})}">2025년 12월</strong>
+                    <span th:text="#{dashboard.card.participants(${deleted.participantCount()})}">0명 참여</span>
+                    <span th:text="#{dashboard.deleted.until(${#temporals.format(deleted.restorableUntil(), 'yyyy-MM-dd')})}">2026-01-24까지 되돌릴 수 있어요</span>
+                </span>
+                <button type="button" class="btn btn-outline btn-sm restore-btn"
+                        th:data-owner="${ownerId}" th:data-schedule-id="${deleted.id()}"
+                        th:text="#{dashboard.deleted.restore}">되돌리기</button>
+            </li>
+        </ul>
+    </details>
+
     <aside class="tool-context-links" th:if="${!schedules.isEmpty()}" th:aria-label="#{tool.context.dashboard.title}">
         <span class="tool-context-label" th:text="#{tool.context.dashboard.title}">모임 준비에 참고해 보세요</span>
         <div class="tool-context-items">

@@ -1,5 +1,26 @@
-import { schedule, locations, menus, messages, formatVotes } from './state.js';
+import { schedule, locations, menus, timeSlots, messages, formatVotes } from './state.js';
 import { escapeHtml, deleteButtonHtml } from './utils.js';
+
+// 고른 이름이 이미 투표한 항목은 버튼으로 알 수 있게 한다. 이름을 바꾸거나 투표·항목이 바뀔 때마다 부른다
+const VOTE_TARGETS = [
+    ['location.vote', 'locationId', locations],
+    ['menu.vote', 'menuId', menus],
+    ['time.vote', 'timeSlotId', timeSlots]
+];
+
+export function refreshVoteButtons() {
+    const select = document.getElementById('participantSelect');
+    const name = select.value ? select.options[select.selectedIndex].text.toLowerCase() : null;
+    VOTE_TARGETS.forEach(([action, idKey, items]) => {
+        document.querySelectorAll(`[data-action="${action}"]`).forEach(button => {
+            const item = items.find(i => i.id === Number(button.dataset[idKey]));
+            const voted = name !== null && !!item?.voters.some(v => v.toLowerCase() === name);
+            button.textContent = voted ? messages.votedLabel : messages.voteLabel;
+            button.classList.toggle('is-voted', voted);
+            button.setAttribute('aria-pressed', String(voted));
+        });
+    });
+}
 
 export function getSelectedVoterName() {
     const select = document.getElementById('participantSelect');
@@ -16,6 +37,7 @@ function updateItemUI(itemElement, item) {
     votersDiv.innerHTML = item.voters.map(v =>
         `<span class="voter-tag">${escapeHtml(v)}</span>`
     ).join('');
+    refreshVoteButtons();
 }
 
 export async function toggleVoteFor(item, voterName, voteApi, unvoteApi) {

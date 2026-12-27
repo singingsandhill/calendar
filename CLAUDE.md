@@ -292,6 +292,7 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
 - `/contact` 전용 문의 페이지(`HomeController.contact` → `contact.html`, `ContactPage` JSON-LD, 공식 이메일 `contact@datedate.site`, `ReservedOwnerIds` 예약, [ADR common/seo/0019](docs/adr/common/seo/0019-contact-page-brand-email-and-adsense-client-placeholder.md))
 - `/guide` 사용 가이드 6단계(5단계 = 시간 투표) — 단계별 예시 화면 스크린샷 `static/image/guide/{ko,en}/step{1..6}.webp`(UI 가 바뀌면 재촬영 — 절차는 `docs/guides/git-commit.md` Commit 199). 이미지 높이는 메시지 `guide.step{N}.imgHeight`(로케일별 실측), 폭 `guide.screenshot.width`=780. HowTo JSON-LD 단계는 화면과 같은 문구(`seo.guide.step1~6`).
 - 색 토큰(`style.css :root`): 텍스트에 쓰는 강조·위험색은 WCAG AA 대비를 흰 배경과 `#f5f5f5` 양쪽에서 통과해야 한다 — `--primary-color #1f6fa8`(4.94 on #f5f5f5), `--primary-dark #185a88`(hover, 기본색보다 진하게), `--danger-color #c0392b`, 달력 다른 달 날짜 `var(--text-light)`. 색을 바꾸면 대비를 재측정한다 ([ADR datedate/ux/0005](docs/adr/datedate/ux/0005-wcag-aa-color-tokens.md))
+- 일정 삭제는 30일 보관 뒤 영구 삭제 — `owner` 를 비우는 소프트 삭제라, `owner` 를 거치지 않는 조회·집계는 `deletedAt IS NULL` 을 직접 건다 ([ADR datedate/domain/0018](docs/adr/datedate/domain/0018-schedule-soft-delete-30-days.md))
 - 일정 페이지 액션 위계: 채움(저장) > 테두리(링크 복사·추가) > 글자 링크(도움말·설명) > 글자 버튼(초기화, 대시보드 삭제는 빨간 글자). 고른 날짜가 저장값과 다르면 `calendar.js updateDirtyState()` 가 `.action-buttons.is-dirty` 를 켜 768px 이하에서 초기화·저장 줄이 화면 하단에 sticky 로 붙는다(같은 버튼·핸들러) ([ADR datedate/ux/0006](docs/adr/datedate/ux/0006-schedule-action-hierarchy-sticky-save.md)). 도구 화면(`schedule/view.html`, 비어 있지 않은 `owner/dashboard.html`, 비어 있지 않은 `recap/recap.html`) 하단에 컴팩트 맥락 링크(`.tool-context-links` / `.recap-explore`)로 가이드·계산기·인사이트를 연결한다 ([ADR datedate/ux/0007](docs/adr/datedate/ux/0007-use-case-sample-calendar-and-tool-context-links.md))
 - `SeoService` — 페이지별 JSON-LD 스키마 포함 SEO 메타데이터 생성. 코어 7페이지(`/`, `/guide`, `/about`, `/contact`, `/privacy`, `/terms`, `/faq`)만 한/영 양방향 색인(`hreflangEnabled=true`, `sitemap` 양방향), 콘텐츠·도구 페이지(`/guides*`, `/use-cases*`, `/tools*`, `/insights/trends`)는 한국어 단독 색인(영문 `?lang=en` 은 `noindex, follow` + `adsEnabled=false`, 양 로케일 `hreflangEnabled=false` 및 헤더 EN 토글 `rel="nofollow"`, [ADR common/seo/0016](docs/adr/common/seo/0016-ko-only-indexing-for-content-pages.md), [ADR common/seo/0019](docs/adr/common/seo/0019-contact-page-brand-email-and-adsense-client-placeholder.md), [ADR common/seo/0020](docs/adr/common/seo/0020-tools-suite-and-staged-guide-rollout.md))
 - `PopularityService` — 표수순(동점은 최근 등록 우선) 장소/메뉴 인기 순위 — 화면의 표수와 순서가 일치해야 한다 ([ADR 0012](docs/adr/datedate/domain/0012-popularity-order-votes-first.md)). 노출 기준: 서로 다른 일정 2개 이상 + 합산 최소 2표 + 비속어 블록리스트 + 공개 순위 외부 URL 비노출(영문 뷰는 한글 UGC 인기 블록 숨김) — [ADR 0006](docs/adr/datedate/domain/0006-popularity-exposure-criteria.md), [ADR 0014](docs/adr/datedate/domain/0014-popularity-multi-schedule-and-ugc-hygiene.md)
@@ -348,6 +349,12 @@ CORS: `/api/**` 는 앱인토스 미니앱(다른 origin)에서 호출 가능하
 | Scheduler | 주기 |
 |-----------|------|
 | `IndexNowScheduler` | 매일 03:30 KST IndexNow 제출 — `indexnow.enabled=true` 일 때만 빈 등록 |
+
+**DateDate** (`datedate/infrastructure/scheduler/`):
+
+| Scheduler | 주기 |
+|---|---|
+| `DeletedScheduleCleanupScheduler` | 매일 04:20 KST 보관 기간(30일)이 지난 삭제 일정 영구 삭제 |
 
 **DateDate 웨어하우스** (`datedate/infrastructure/warehouse/`, `warehouse.enabled=true` 일 때만 빈 등록 — 기본 false):
 

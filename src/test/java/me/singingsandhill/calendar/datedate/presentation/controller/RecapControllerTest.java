@@ -1,6 +1,8 @@
 package me.singingsandhill.calendar.datedate.presentation.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -9,6 +11,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -153,7 +156,19 @@ class RecapControllerTest {
     }
 
     @Test
-    @DisplayName("공유 페이지는 무인증으로 렌더링된다")
+    @DisplayName("화면을 새로 열지 않는 요청에는 공유 주소를 JSON 으로 준다")
+    void createsShareWithoutReload() throws Exception {
+        when(recapShareService.getOrCreateShare(42L, 2026)).thenReturn(
+                new RecapShare(1L, 42L, 2026, "abc-token", LocalDateTime.now()));
+
+        mockMvc.perform(post("/recap/2026/share").header("X-Requested-With", "fetch")
+                        .with(kakaoUser()).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shareUrl").value(endsWith("/recap/share/abc-token")));
+    }
+
+    @Test
+    @DisplayName("공유 페이지는 무인증으로 렌더링되고 함께한 사람 이름은 내보내지 않는다")
     void sharePageIsPublic() throws Exception {
         when(recapShareService.getByToken("abc-token")).thenReturn(
                 new RecapShare(1L, 42L, 2026, "abc-token", LocalDateTime.now()));
@@ -163,7 +178,8 @@ class RecapControllerTest {
 
         mockMvc.perform(get("/recap/share/abc-token"))
                 .andExpect(status().isOk())
-                .andExpect(view().name("recap/share"));
+                .andExpect(view().name("recap/share"))
+                .andExpect(content().string(not(containsString("민준"))));
     }
 
     @Test

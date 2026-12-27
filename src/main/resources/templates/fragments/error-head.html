@@ -35,6 +35,8 @@
     <!-- CSS (render-blocking, loaded first for no FOUC) -->
     <link rel="stylesheet" th:href="@{/css/style.css}">
 
+    <script defer th:src="@{/js/navbar.js}"></script>
+
     <!-- Web Fonts — head.html 과 같은 비동기 패턴 (preload/onload + noscript) -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preload"

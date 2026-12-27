@@ -1,9 +1,24 @@
 (function() {
     'use strict';
 
+    // 지금 보고 있는 메뉴 표시 — 하위 페이지(/tools/d-day)에서는 상위 메뉴(/tools)를 표시한다
+    function markCurrentPage(navMenu) {
+        if (!navMenu) return;
+        var path = window.location.pathname;
+        navMenu.querySelectorAll('a.nav-link:not([data-create-cta])').forEach(function(link) {
+            var target = new URL(link.href, window.location.origin).pathname;
+            if (path === target) {
+                link.setAttribute('aria-current', 'page');
+            } else if (target !== '/' && path.indexOf(target + '/') === 0) {
+                link.setAttribute('aria-current', 'true');
+            }
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
         var navbarToggle = document.getElementById('navbarToggle');
         var navMenu = document.getElementById('navMenu');
+        markCurrentPage(navMenu);
 
         if (!navbarToggle || !navMenu) return;
 

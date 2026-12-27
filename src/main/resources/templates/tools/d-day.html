@@ -57,7 +57,7 @@
                     <label for="ddayOffsetInput" th:text="#{tool.dday.offset.label}">직접 N일 전/후 계산</label>
                     <div class="dday-offset-controls">
                         <input type="number" id="ddayOffsetInput" value="50" min="1" max="36500" class="dday-num-input" oninput="renderOffset()">
-                        <select id="ddayOffsetDir" class="dday-select" onchange="renderOffset()">
+                        <select id="ddayOffsetDir" class="dday-select" th:aria-label="#{tool.dday.offset.dirLabel}" onchange="renderOffset()">
                             <option value="after" th:text="#{tool.dday.offset.after}">일 후</option>
                             <option value="before" th:text="#{tool.dday.offset.before}">일 전</option>
                         </select>

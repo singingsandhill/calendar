@@ -46,6 +46,14 @@ public class ScheduleJpaEntity {
     @Column(length = 500)
     private String description;
 
+    // 삭제 후 30일 보관 (ADR datedate/domain/0018). 삭제하면 owner 를 비우고 여기에 옮겨 둔다 —
+    // (owner_id, year, month) 유니크 제약에 걸리지 않아 같은 달을 다시 만들 수 있다.
+    @Column
+    private LocalDateTime deletedAt;
+
+    @Column(length = 20)
+    private String deletedOwnerId;
+
     @OneToMany(mappedBy = "schedule", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ParticipantJpaEntity> participants = new ArrayList<>();
 
@@ -112,6 +120,30 @@ public class ScheduleJpaEntity {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public String getDeletedOwnerId() {
+        return deletedOwnerId;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public void markDeleted(LocalDateTime when) {
+        this.deletedOwnerId = getOwnerId();
+        this.owner = null;
+        this.deletedAt = when;
+    }
+
+    public void restore(OwnerJpaEntity restoredOwner) {
+        this.owner = restoredOwner;
+        this.deletedOwnerId = null;
+        this.deletedAt = null;
     }
 
     public List<ParticipantJpaEntity> getParticipants() {

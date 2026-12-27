@@ -154,6 +154,7 @@
 | 2026-12-20 | datedate/ux | [0009 투표 후 만들기 카드 → 홈 시작 폼 + entry_point](datedate/ux/0009-post-vote-create-cta-to-home-start-form.md) | 카드가 연 모달이 주최자 ID 로 일정을 만들고 CTA 클릭→생성 귀속 수단 없음 — 홈 시작 폼으로 보내고 schedule_created 에 entry_point |
 | 2026-12-20 | datedate/domain | [0016 모임 데이터 — 합의 블록 추가·평평한 요일 분포는 한 문장](datedate/domain/0016-meetup-report-consensus-and-flat-weekday.md) | 라이브 요일 비율 일~토 14~15% — 막대에 정보 없음, 일정 단위 '모두 되는 날' 비율로 보강 |
 | 2026-12-24 | datedate/domain | [0017 참여자 이름 수정·삭제와 투표 항목 삭제 — 편집 모드·이름 기반 표 동기화](datedate/domain/0017-edit-mode-rename-delete.md) | 오타·잘못 만든 항목을 화면에서 못 고침 — 평소엔 "편집" 글자만, 이름 변경·참여자 삭제 시 표도 함께 처리 |
+| 2026-12-25 | datedate/domain | [0018 일정 삭제 30일 보관·되돌리기](datedate/domain/0018-schedule-soft-delete-30-days.md) | 로그인 없이 누구나 누르는 삭제가 바로 영구 삭제 — `owner` 를 비우는 소프트 삭제로 같은 달 재생성을 허용하고, 30일 안에 대시보드에서 되돌리기, 이후 스케줄러가 영구 삭제 |
 | 2026-12-20 | common/seo | [0023 도구 3종 계산 예시·FAQ 보강·FAQPage](common/seo/0023-tool-worked-examples-and-faqpage.md) | 유입 1위 도구 페이지 본문이 가이드의 절반·FAQPage 없음 — 고정값 예시(버튼으로 계산기 입력)·FAQ 2문항씩·화면 키 공유 FAQPage |
 | 2026-11-30 | common/analytics | [0001 GA4 BigQuery export 샌드박스 유지 — 59일 만료 + 주간 요약 마트](common/analytics/0001-ga4-bigquery-sandbox-pipeline.md) | 무료 체험 종료 후 08-08 부터 GA4 적재 1,554건 `billingNotEnabled` 실패(샌드박스 60일 미만 만료 요구) — 무료 플랜 유지 조건에서 복구 |
 | 2026-11-30 | common/analytics | [0002 도메인 DB 집계 스냅샷만 REST 로 직접 적재](common/analytics/0002-domain-snapshot-export-without-pii.md) | GCS 경로는 결제 필요·원본 미러링은 이름·자유 텍스트 유출 — 일정 단위 숫자만, java-jwt 서명 토큰으로 새 의존성 없이 |

@@ -1,6 +1,6 @@
 import { schedule, participants, timeSlots, messages, formatVotes } from './state.js';
 import { escapeHtml, dayIndexToDate, deleteButtonHtml } from './utils.js';
-import { getSelectedVoterName, toggleVoteFor } from './voting.js';
+import { getSelectedVoterName, refreshVoteButtons, toggleVoteFor } from './voting.js';
 
 // 서버 TimeSlot 검증과 같은 단위: 30분 칸, 00:00~24:00 (자정 넘김 없음)
 const SLOT_MINUTES = 30;
@@ -155,6 +155,7 @@ export function renderTimeSlots() {
     const slots = sortedSlots();
     renderList(slots);
     renderOverlap(slots);
+    refreshVoteButtons();
 }
 
 function renderList(slots) {

@@ -29,6 +29,7 @@ public class TimeSlotRepositoryAdapter implements TimeSlotRepository {
     @Override
     public Optional<TimeSlot> findById(Long id) {
         return timeSlotJpaRepository.findById(id)
+                .filter(entity -> !entity.getSchedule().isDeleted())
                 .map(this::toDomain);
     }
 

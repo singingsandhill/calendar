@@ -5,7 +5,7 @@
 <div th:replace="~{fragments/gtm-noscript :: gtm-noscript}"></div>
 <div th:replace="~{fragments/header :: [th:fragment='header']}"></div>
 
-<main class="recap-page">
+<main class="recap-page" id="main-content">
     <!-- 빈 상태 -->
     <section class="recap-card recap-empty" th:if="${recap.empty()}">
         <h1 th:text="#{recap.title(${recap.year()})}">2026 모임 리캡</h1>
@@ -29,12 +29,12 @@
         </section>
 
         <section class="recap-card" th:if="${recap.topWeekday() != null}">
-            <h2 th:text="#{recap.weekday.label}">가장 많이 모인 요일</h2>
+            <h2 th:text="#{recap.weekday.label}">가장 많이 고른 요일</h2>
             <p class="recap-big" th:text="#{'recap.weekday.' + ${recap.topWeekday()}}">금요일</p>
         </section>
 
         <section class="recap-card" th:if="${recap.busiestMonth() != null}">
-            <h2 th:text="#{recap.month.label}">가장 바빴던 달</h2>
+            <h2 th:text="#{recap.month.label}">가장 많이 고른 달</h2>
             <p class="recap-big" th:text="#{recap.month.value(${recap.busiestMonth()})}">5월</p>
         </section>
 
@@ -51,11 +51,11 @@
         </section>
 
         <section class="recap-card recap-share">
-            <form th:action="@{'/recap/' + ${recap.year()} + '/share'}" method="post">
+            <form id="recapShareForm" th:action="@{'/recap/' + ${recap.year()} + '/share'}" method="post">
                 <button type="submit" class="btn btn-primary" th:text="#{recap.share.button}">공유 링크 만들기</button>
             </form>
-            <div th:if="${shareUrl}" class="recap-share-url form-group">
-                <p th:text="#{recap.share.ready}">공유 링크가 준비됐어요</p>
+            <div id="recapShareUrl" class="recap-share-url form-group" th:hidden="${shareUrl == null}">
+                <label for="shareUrlInput" th:text="#{recap.share.ready}">공유 링크가 준비됐어요</label>
                 <input type="text" id="shareUrlInput" th:value="${shareUrl}" readonly/>
                 <button type="button" id="copyShareUrl" class="btn btn-outline" th:text="#{recap.share.copy}">링크 복사</button>
             </div>
@@ -90,6 +90,21 @@
 
 <script th:inline="javascript">
     (function () {
+        // 링크를 만들어도 화면 위로 돌아가지 않게 그 자리에서 채운다. 실패하면 원래 폼 제출로 넘어간다
+        var form = document.getElementById('recapShareForm');
+        if (form) {
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'fetch' } })
+                    .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+                    .then(function (data) {
+                        document.getElementById('shareUrlInput').value = data.shareUrl;
+                        document.getElementById('recapShareUrl').hidden = false;
+                        document.getElementById('copyShareUrl').focus();
+                    })
+                    .catch(function () { form.submit(); });
+            });
+        }
         var btn = document.getElementById('copyShareUrl');
         if (!btn) return;
         var copiedMessage = /*[[#{recap.share.copied}]]*/ '링크를 복사했어요';

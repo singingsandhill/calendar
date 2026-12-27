@@ -1,6 +1,7 @@
 import { renderCalendar, resetSelections, saveSelections } from './calendar.js';
 import {
     bindParticipantForm,
+    restoreParticipant,
     openAddParticipantModal,
     closeAddParticipantModal
 } from './participants.js';
@@ -16,6 +17,7 @@ import {
     deleteMenu,
     deleteTimeSlot
 } from './edit.js';
+import { bindUnloadGuard } from './unsaved.js';
 import { copyLink } from './utils.js';
 import { initShare, shareKakao } from './share.js';
 import { renderSummary, focusBestDay, shareSummaryResult } from './summary.js';
@@ -110,6 +112,12 @@ function dispatch(event) {
     action(target);
 }
 
+function closeModalOnEscape(event) {
+    if (event.key !== 'Escape' || event.isComposing) return;
+    if (document.querySelector('#addParticipantModal.show')) closeAddParticipantModal();
+    else if (document.querySelector('#renameParticipantModal.show')) closeRenameModal();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     renderCalendar();
     bindParticipantForm();
@@ -120,5 +128,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initDescription();
     initShare();
     renderSummary();
+    restoreParticipant();
+    bindUnloadGuard();
     document.addEventListener('click', dispatch);
+    document.addEventListener('keydown', closeModalOnEscape);
 });

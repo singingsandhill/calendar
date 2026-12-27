@@ -18,6 +18,8 @@
   create 페이지 분기 ([ADR](../../../../../../../../docs/adr/datedate/domain/0003-no-auto-create-on-missing-schedule.md)).
   `updateSchedule(…, weeks, description)` 은 null 인 값은 그대로 두고, 바뀐 것이 있을 때만 저장한다(설명 `""` = 지우기,
   최대 500자 — `Schedule.changeDescription`, [ADR](../../../../../../../../docs/adr/datedate/domain/0011-schedule-description.md)).
+  삭제는 소프트 삭제다 — `deletedAt`·`deletedOwnerId` 를 남기고 `owner` 를 비워 같은 달을 다시 만들 수 있게 한다. 30일 안에 `restoreSchedule`,
+  지나면 `purgeExpiredSchedules`. 일정을 건너뛰어 하위 테이블을 직접 집계하는 쿼리는 삭제분을 빼야 한다 (ADR datedate/domain/0018)
 - **ParticipantService** - 스케줄당 최대 10명 / 중복 이름 검증. 한도 값은 `Schedule.MAX_PARTICIPANTS` 하나 — 웹 템플릿과 일정 상세 API(미니앱)는 `ScheduleDetailResponse.maxParticipants` 로 받는다 ([ADR](../../../../../../../../docs/adr/datedate/domain/0010-participant-cap-10.md)).
   `renameParticipant`·`deleteParticipant` 는 이름 문자열로 저장된 시간·장소·메뉴 표까지 함께 바꾸거나 지운다. 새 참여자 색은
   아무도 안 쓰는 첫 색(`Schedule.nextColorIndex`) ([ADR 0017](../../../../../../../../docs/adr/datedate/domain/0017-edit-mode-rename-delete.md)).

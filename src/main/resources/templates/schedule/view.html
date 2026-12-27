@@ -273,7 +273,7 @@
     <div class="modal-content modal-sm">
         <div class="modal-header">
             <h2 id="addParticipantModalTitle" th:text="#{schedule.modal.title}">참여자 추가</h2>
-            <button class="modal-close" data-action="participant.closeModal">&times;</button>
+            <button type="button" class="modal-close" data-action="participant.closeModal" th:aria-label="#{schedule.participant.cancel}">&times;</button>
         </div>
         <div class="modal-body">
             <form id="addParticipantForm">
@@ -391,6 +391,8 @@
             linkCopied: [[#{schedule.link.copied}]],
             linkCopyPrompt: [[#{schedule.link.copyPrompt}]],
             voteLabel: [[#{schedule.location.vote}]],
+            votedLabel: [[#{schedule.voted}]],
+            unsavedConfirm: [[#{schedule.unsaved.confirm}]],
             votesTemplate: [[#{schedule.votes('{0}')}]],
             editStart: [[#{schedule.edit.start}]],
             editDone: [[#{schedule.edit.done}]],

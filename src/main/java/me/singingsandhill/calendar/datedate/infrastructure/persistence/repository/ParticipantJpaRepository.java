@@ -10,7 +10,7 @@ import me.singingsandhill.calendar.datedate.infrastructure.persistence.entity.Pa
 
 public interface ParticipantJpaRepository extends JpaRepository<ParticipantJpaEntity, Long> {
 
-    @Query("SELECT p FROM ParticipantJpaEntity p WHERE p.schedule.id = :scheduleId ORDER BY p.id")
+    @Query("SELECT p FROM ParticipantJpaEntity p WHERE p.schedule.id = :scheduleId AND p.schedule.deletedAt IS NULL ORDER BY p.id")
     List<ParticipantJpaEntity> findAllByScheduleId(@Param("scheduleId") Long scheduleId);
 
     @Query("SELECT COUNT(p) FROM ParticipantJpaEntity p WHERE p.schedule.id = :scheduleId")
@@ -20,6 +20,8 @@ public interface ParticipantJpaRepository extends JpaRepository<ParticipantJpaEn
     boolean existsByScheduleIdAndName(@Param("scheduleId") Long scheduleId, @Param("name") String name);
 
     // 모임 데이터 리포트 — 일정과 함께 한 번에 읽는다(일정마다 지연 로딩하면 일정 수만큼 쿼리)
-    @Query("SELECT p FROM ParticipantJpaEntity p JOIN FETCH p.schedule")
+    @Query("SELECT p FROM ParticipantJpaEntity p JOIN FETCH p.schedule s WHERE s.deletedAt IS NULL")
     List<ParticipantJpaEntity> findAllWithSchedule();
+
+    long countByScheduleDeletedAtIsNull();
 }

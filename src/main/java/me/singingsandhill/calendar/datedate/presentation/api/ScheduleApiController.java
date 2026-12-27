@@ -90,6 +90,15 @@ public class ScheduleApiController {
         return ResponseEntity.noContent().build();
     }
 
+    /** 삭제한 지 30일이 안 된 일정을 되돌린다 (ADR datedate/domain/0018). 삭제와 같은 링크 공개 모델이라 인증이 없다. */
+    @PostMapping("/deleted/{scheduleId}/restore")
+    public ResponseEntity<Void> restoreSchedule(
+            @PathVariable String ownerId,
+            @PathVariable Long scheduleId) {
+        scheduleService.restoreSchedule(ownerId, scheduleId);
+        return ResponseEntity.noContent().build();
+    }
+
     @PatchMapping("/{year}/{month}")
     public ResponseEntity<ScheduleResponse> updateSchedule(
             @PathVariable String ownerId,

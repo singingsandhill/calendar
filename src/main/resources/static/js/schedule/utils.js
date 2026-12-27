@@ -30,7 +30,7 @@ export function copyLink() {
         navigator.clipboard.writeText(url)
             .then(() => {
                 pushLinkShared('clipboard');
-                alert(messages.linkCopied);
+                window.toast.success(messages.linkCopied);
             })
             .catch(() => fallbackCopy(url));
     } else {
@@ -48,7 +48,7 @@ function fallbackCopy(text) {
     try {
         document.execCommand('copy');
         pushLinkShared('execCommand');
-        alert(messages.linkCopied);
+        window.toast.success(messages.linkCopied);
     } catch (err) {
         prompt(messages.linkCopyPrompt, text);
     }

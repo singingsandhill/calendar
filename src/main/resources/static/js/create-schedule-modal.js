@@ -100,9 +100,16 @@
             btn.addEventListener('click', window.closeCreateModal);
         });
 
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('show')) window.closeCreateModal();
+        });
+
         // 헤더 "Create Schedule" CTA hijack
         document.querySelectorAll('[data-create-cta]').forEach(link => {
             link.addEventListener('click', (e) => {
+                // 남의 일정을 보는 참여자가 주최자 페이지에 일정을 만들지 않도록, 이 기기에서 만든 일정이 아니면
+                // 원래 링크(홈 시작 폼)로 보낸다. 대시보드(OWNER_DATA)는 그대로 모달을 연다
+                if (!window.OWNER_DATA && !window.DDAnalytics?.isOwnedSchedule(getOwnerId())) return;
                 e.preventDefault();
                 window.openCreateModal();
             });

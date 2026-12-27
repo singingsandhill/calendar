@@ -1,6 +1,7 @@
 // 편집 모드 — 평소에는 "편집" 글자만 보이고, 누르면 투표 버튼 자리에 삭제가 나온다 (ADR datedate/domain/0017)
 import { participants, locations, menus, timeSlots, messages } from './state.js';
 import { renderTimeSlots, slotLabel } from './timeslots.js';
+import { confirmDiscard, reloadPage } from './unsaved.js';
 
 const EDITABLE = '.location-section, .participant-section';
 
@@ -91,6 +92,7 @@ export function deleteTimeSlot(button) {
 let renamingId = null;
 
 export function openRenameModal(button) {
+    if (!confirmDiscard()) return;
     renamingId = Number(button.dataset.participantId);
     const input = document.getElementById('renameParticipantName');
     input.value = participants.find(p => p.id === renamingId).name;
@@ -109,7 +111,7 @@ export function bindRenameForm() {
         const name = document.getElementById('renameParticipantName').value.trim();
         try {
             await window.api.renameParticipant(renamingId, name);
-            window.location.reload();
+            reloadPage();
         } catch (error) {
             window.toast.error(error.message);
         }
@@ -118,10 +120,11 @@ export function bindRenameForm() {
 
 export async function deleteParticipant(button) {
     const participant = participants.find(p => p.id === Number(button.dataset.participantId));
-    if (!participant || !confirm(fill(messages.confirmParticipantTemplate, participant.name))) return;
+    if (!participant || !confirmDiscard()) return;
+    if (!confirm(fill(messages.confirmParticipantTemplate, participant.name))) return;
     try {
         await window.api.deleteParticipant(participant.id);
-        window.location.reload();
+        reloadPage();
     } catch (error) {
         window.toast.error(error.message);
     }

@@ -30,6 +30,7 @@ public class ParticipantRepositoryAdapter implements ParticipantRepository {
     @Override
     public Optional<Participant> findById(Long id) {
         return participantJpaRepository.findById(id)
+                .filter(entity -> !entity.getSchedule().isDeleted())
                 .map(this::toDomain);
     }
 
@@ -86,7 +87,7 @@ public class ParticipantRepositoryAdapter implements ParticipantRepository {
 
     @Override
     public long count() {
-        return participantJpaRepository.count();
+        return participantJpaRepository.countByScheduleDeletedAtIsNull();
     }
 
     @Override

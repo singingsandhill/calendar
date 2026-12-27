@@ -2,6 +2,7 @@ package me.singingsandhill.calendar.datedate.presentation.controller;
 
 import java.time.Clock;
 import java.time.Year;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -10,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import me.singingsandhill.calendar.common.presentation.LocaleLinks;
@@ -61,11 +63,20 @@ public class RecapController {
     @PostMapping("/recap/{year:\\d{4}}/share")
     public String createShare(@PathVariable int year, Authentication authentication,
                               RedirectAttributes redirectAttributes) {
-        Long userId = AuthenticatedUsers.currentUserId(authentication).orElseThrow();
-        RecapShare share = recapShareService.getOrCreateShare(userId, year);
-        redirectAttributes.addFlashAttribute("shareUrl",
-                baseUrl + "/recap/share/" + share.getToken());
+        redirectAttributes.addFlashAttribute("shareUrl", createShareUrl(year, authentication));
         return localeLinks.redirect("/recap/" + year);
+    }
+
+    /** 화면을 새로 열지 않고 링크만 받는 경로(recap.html 스크립트). 스크립트가 실패하면 위 폼 제출이 그대로 동작한다. */
+    @PostMapping(value = "/recap/{year:\\d{4}}/share", headers = "X-Requested-With=fetch")
+    @ResponseBody
+    public Map<String, String> createShareJson(@PathVariable int year, Authentication authentication) {
+        return Map.of("shareUrl", createShareUrl(year, authentication));
+    }
+
+    private String createShareUrl(int year, Authentication authentication) {
+        Long userId = AuthenticatedUsers.currentUserId(authentication).orElseThrow();
+        return baseUrl + "/recap/share/" + recapShareService.getOrCreateShare(userId, year).getToken();
     }
 
     @GetMapping("/recap/share/{token}")

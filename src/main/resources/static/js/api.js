@@ -64,6 +64,12 @@ const api = {
         });
     },
 
+    async restoreSchedule(ownerId, scheduleId) {
+        return this.request(`/api/owners/${ownerId}/schedules/deleted/${scheduleId}/restore`, {
+            method: 'POST'
+        });
+    },
+
     async updateSchedule(ownerId, year, month, weeks) {
         return this.request(`/api/owners/${ownerId}/schedules/${year}/${month}`, {
             method: 'PATCH',

@@ -1,6 +1,6 @@
 /**
  * owner-dashboard.js
- * Owner dashboard 카드 액션 (복사 / 삭제).
+ * Owner dashboard 카드 액션 (복사 / 삭제 / 되돌리기).
  *
  * 모달 열기·생성 폼 처리는 create-schedule-modal.js 가 담당.
  * Requires: window.OWNER_DATA = { ownerId, messages } 가 사전 정의되어야 함 (문구는 메시지 키 — dashboard.html).
@@ -21,6 +21,10 @@
                 deleteSchedule(this.dataset.owner, this.dataset.year, this.dataset.month);
             });
         });
+
+        document.querySelectorAll('.restore-btn').forEach(btn => {
+            btn.addEventListener('click', () => restoreSchedule(btn));
+        });
     });
 
     function copyLink(ownerId, year, month) {
@@ -28,7 +32,7 @@
 
         if (navigator.clipboard && window.isSecureContext) {
             navigator.clipboard.writeText(url)
-                .then(() => alert(window.OWNER_DATA.messages.linkCopied))
+                .then(() => toast.success(window.OWNER_DATA.messages.linkCopied))
                 .catch(() => fallbackCopy(url));
         } else {
             fallbackCopy(url);
@@ -44,7 +48,7 @@
         textarea.select();
         try {
             document.execCommand('copy');
-            alert(window.OWNER_DATA.messages.linkCopied);
+            toast.success(window.OWNER_DATA.messages.linkCopied);
         } catch (err) {
             prompt(window.OWNER_DATA.messages.linkCopyPrompt, text);
         }
@@ -59,6 +63,18 @@
             await api.deleteSchedule(ownerId, year, month);
             window.location.reload();
         } catch (error) {
+            toast.error(error.message);
+        }
+    }
+
+    // 30일 안에 삭제한 일정 되돌리기 (ADR datedate/domain/0018)
+    async function restoreSchedule(btn) {
+        btn.disabled = true;
+        try {
+            await api.restoreSchedule(btn.dataset.owner, btn.dataset.scheduleId);
+            window.location.reload();
+        } catch (error) {
+            btn.disabled = false;
             toast.error(error.message);
         }
     }

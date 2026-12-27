@@ -66,7 +66,7 @@ class PolicyPagesLocaleRenderingTest {
                 .contains("세션 쿠키").contains("CSRF").contains("언어 설정 쿠키").contains("lang")
                 .contains("localStorage").contains("dd_owned_schedules").contains("datedate.onboarding.dismissed")
                 .contains("contact@datedate.site").contains("연결을 끊어도")
-                .contains("2026년 12월 13일");
+                .contains("2026년 12월 27일");
 
         String en = visibleText(mockMvc.perform(get("/privacy").param("lang", "en"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
@@ -75,7 +75,7 @@ class PolicyPagesLocaleRenderingTest {
                 .contains("Session cookie").contains("CSRF").contains("Language preference cookie").contains("lang")
                 .contains("localStorage").contains("dd_owned_schedules").contains("datedate.onboarding.dismissed")
                 .contains("contact@datedate.site").contains("Disconnecting DateDate")
-                .contains("December 13, 2026");
+                .contains("December 27, 2026");
     }
 
     @Test
@@ -156,14 +156,14 @@ class PolicyPagesLocaleRenderingTest {
         assertThat(ko).contains("contact@datedate.site")
                 .contains("카카오 로그인")
                 .contains("연간 리캡")
-                .contains("2026년 12월 13일");
+                .contains("2026년 12월 27일");
 
         String en = visibleText(mockMvc.perform(get("/terms").param("lang", "en"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertThat(en).contains("contact@datedate.site")
                 .contains("Kakao login")
                 .contains("yearly recap")
-                .contains("December 13, 2026");
+                .contains("December 27, 2026");
     }
 
     @Test
