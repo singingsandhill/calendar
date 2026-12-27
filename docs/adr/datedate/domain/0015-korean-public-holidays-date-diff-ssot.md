@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | Accepted — [ADR common/seo/0020](../../common/seo/0020-tools-suite-and-staged-guide-rollout.md) 에서 `HolidayEntry` 한/영 메타데이터·`goldenBreaksForYear()` 연휴/연차 산출을 추가해 `/tools/korean-holidays` 와 공유하고 라우팅을 `ToolsController` 로 이전 (2026-12-13) |
+| 상태 | Accepted — [ADR common/seo/0020](../../common/seo/0020-tools-suite-and-staged-guide-rollout.md) 에서 `HolidayEntry` 한/영 메타데이터·`goldenBreaksForYear()` 연휴/연차 산출을 추가해 `/tools/korean-holidays` 와 공유하고 라우팅을 `ToolsController` 로 이전 (2026-12-13). 노동절을 관공서 공휴일로 반영해 46일 → 48일 (2026-12-27, 아래 "개정") |
 | 날짜 | 2026-11-27 |
 | 도메인 | datedate |
 | 관심사 | 도메인 모델 / 도구 실용성 |
@@ -39,6 +39,14 @@
 - **긍정:** `/tools/date-diff` 가 외부 의존성 없이 2025~2027년 한국 공휴일·대체공휴일 제외 영업일과 D-Day 를 즉시 계산하고, SERP 제목·설명에 핵심 검색 의도(영업일·공휴일·D-Day)를 반영한다.
 - **부정 / 유지보수:** 2028년 이후 공휴일은 2027년 말 우주항공청 월력요항 발표 후 `KoreanPublicHolidays` 에 연 1회 추가해야 한다(화면 안내·FAQ 에 2025~2027 지원 범위와 근로자의 날·사내 휴무 수동 보정 안내를 명시).
 - **회귀 가드:** `KoreanPublicHolidaysTest`(46일·평일·정렬·설/추석 영업일 차감·KRX 휴장 미포함), `DateDiffPageRenderingTest`(체크박스·D-Day·공휴일 주입·프리셋·FAQ·관련 링크), `SerpTitleBudgetTest`, `SeoServiceI18nTest`.
+
+## 개정 2026-12-27 — 노동절 반영 (46일 → 48일)
+
+- **문제:** 이 결정은 노동절을 KRX 고유 휴장으로 보고 제외했다. 그러나 2026년 4월 「관공서의 공휴일에 관한 규정」 개정으로 노동절은 제헌절과 함께 2026년부터 관공서 공휴일이고 대체공휴일도 적용된다. 2027년 5월 1~5일 연차가 1일이 아닌 2일로 나왔고, 5월 영업일이 하루 많았다.
+- **결정:** `2026-05-01`(노동절)과 `2027-05-03`(노동절 대체공휴일)을 추가한다. 2026년 16일, 2027년 15일, 합계 48일. 2025-05-01 은 지정 전이라 넣지 않는다. 연말 휴장(12/31)은 계속 제외한다. 위 본문의 "46일"과 "노동절 제외"는 이 개정이 대체한다.
+- **문구:** 두 도구의 안내·FAQ·계산 예시와 황금연휴 가이드(ko/en)를 함께 고쳤다. 상시 5인 미만 사업장은 대체공휴일을 유급휴일로 줄 의무가 없다는 안내를 넣었다.
+- **회귀 가드:** `KoreanPublicHolidaysTest` 가 두 날짜, 2025-05-01 제외, 2026·2027년 5월 1~5일 연차 1일, 5월 영업일 18일을 고정한다.
+- **출처:** 우주항공청 「2027년 월력요항」(2026-06-29) https://www.kasa.go.kr/prog/plcyBrf/brief/kor/sub01_01_04/view.do?plcyBrfNo=431
 
 ## References
 

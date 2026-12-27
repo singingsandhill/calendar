@@ -15,8 +15,8 @@ import java.util.stream.Collectors;
  * 2025~2027년 대한민국 관공서 공휴일·대체공휴일(평일 한정) 단일 진실원 (ADR datedate/domain/0015).
  *
  * <p>출처: 관공서의 공휴일에 관한 규정·우주항공청 월력요항(천문연 데이터) 및
- * 2026년 제헌절 공휴일 재지정 개정안. 주식 거래소 고유 휴장(노동절 5/1·연말 휴장 12/31)은
- * 일반 영업일 계산과 구분되므로 제외한다. 2028년분은 2027년 말 월력요항 발표 후 추가한다.
+ * 2026년 노동절·제헌절 공휴일 지정 개정(노동절은 2026년부터 공휴일·대체공휴일 대상이라 2025-05-01 은 없음).
+ * 주식 거래소 고유 휴장(연말 휴장 12/31)은 일반 영업일 계산과 구분되므로 제외한다. 2028년분은 2027년 말 월력요항 발표 후 추가한다.
  */
 public final class KoreanPublicHolidays {
 
@@ -58,12 +58,13 @@ public final class KoreanPublicHolidays {
             new HolidayEntry(LocalDate.of(2025, 10, 8),  "추석 대체공휴일",        "Chuseok (Sub)",                 true),
             new HolidayEntry(LocalDate.of(2025, 10, 9),  "한글날",                "Hangeul Day",                   false),
             new HolidayEntry(LocalDate.of(2025, 12, 25), "성탄절",                "Christmas Day",                 false),
-            // === 2026 (15일) ===
+            // === 2026 (16일) ===
             new HolidayEntry(LocalDate.of(2026, 1, 1),   "신정",                  "New Year's Day",                false),
             new HolidayEntry(LocalDate.of(2026, 2, 16),  "설날 연휴",             "Lunar New Year Holiday",        false),
             new HolidayEntry(LocalDate.of(2026, 2, 17),  "설날",                  "Lunar New Year",                false),
             new HolidayEntry(LocalDate.of(2026, 2, 18),  "설날 연휴",             "Lunar New Year Holiday",        false),
             new HolidayEntry(LocalDate.of(2026, 3, 2),   "삼일절 대체공휴일",      "Independence Movement Day (Sub)", true),
+            new HolidayEntry(LocalDate.of(2026, 5, 1),   "노동절",                "Labor Day",                     false),
             new HolidayEntry(LocalDate.of(2026, 5, 5),   "어린이날",              "Children's Day",                false),
             new HolidayEntry(LocalDate.of(2026, 5, 25),  "부처님오신날 대체공휴일", "Buddha's Birthday (Sub)",       true),
             new HolidayEntry(LocalDate.of(2026, 6, 3),   "제9회 지방선거일",       "Local Election Day",            false),
@@ -74,11 +75,12 @@ public final class KoreanPublicHolidays {
             new HolidayEntry(LocalDate.of(2026, 10, 5),  "개천절 대체공휴일",      "National Foundation Day (Sub)", true),
             new HolidayEntry(LocalDate.of(2026, 10, 9),  "한글날",                "Hangeul Day",                   false),
             new HolidayEntry(LocalDate.of(2026, 12, 25), "성탄절",                "Christmas Day",                 false),
-            // === 2027 (14일) ===
+            // === 2027 (15일) ===
             new HolidayEntry(LocalDate.of(2027, 1, 1),   "신정",                  "New Year's Day",                false),
             new HolidayEntry(LocalDate.of(2027, 2, 8),   "설날 연휴",             "Lunar New Year Holiday",        false),
             new HolidayEntry(LocalDate.of(2027, 2, 9),   "설날 대체공휴일",        "Lunar New Year (Sub)",          true),
             new HolidayEntry(LocalDate.of(2027, 3, 1),   "삼일절",                "Independence Movement Day",     false),
+            new HolidayEntry(LocalDate.of(2027, 5, 3),   "노동절 대체공휴일",      "Labor Day (Sub)",               true),
             new HolidayEntry(LocalDate.of(2027, 5, 5),   "어린이날",              "Children's Day",                false),
             new HolidayEntry(LocalDate.of(2027, 5, 13),  "부처님오신날",          "Buddha's Birthday",             false),
             new HolidayEntry(LocalDate.of(2027, 7, 19),  "제헌절 대체공휴일",      "Constitution Day (Sub)",        true),
