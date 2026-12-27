@@ -54,6 +54,9 @@
 - **부정:**
   - `window.SCHEDULE_DATA` 가 모듈 사이의 *공유 상태* 가 됨. 깊은 구조면 props/state
     관리 라이브러리 검토 필요.
+  - 모듈끼리의 `import './x.js'` 는 콘텐츠 해시가 붙지 않아 7일 캐시된다. 2026-12-27 배포에서 옛
+    `timeslots.js` 와 새 `edit.js` 가 섞여 달력·투표가 비었다 → `view.html` 의 import map 이 하위 모듈을
+    모두 해시 주소로 매핑한다(모듈 추가 시 import map 에도 추가, `ScheduleModuleImportMapTest` 가 누락을 잡는다).
 - **후속:**
   - ADR-0002 (공유 Create 모달) 이 같은 모듈 패턴으로 대시보드/일정 뷰 양쪽에서
     재사용.
