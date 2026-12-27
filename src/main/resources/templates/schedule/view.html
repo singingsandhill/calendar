@@ -451,6 +451,26 @@
         src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js"
         integrity="sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj"
         crossorigin="anonymous"></script>
+<!-- 모듈끼리의 import 는 해시 없는 주소라, 배포 뒤 브라우저에 남은 옛 모듈(캐시 7일)이 새 모듈과 섞이면 화면 전체가 멈춘다.
+     import map 으로 하위 모듈도 해시 주소로 받는다. js/schedule/ 에 모듈을 추가하면 여기에도 추가 (ADR datedate/frontend/0001) -->
+<script type="importmap" th:inline="javascript">
+{
+    "imports": {
+        "/js/schedule/calendar.js": [[@{/js/schedule/calendar.js}]],
+        "/js/schedule/cta.js": [[@{/js/schedule/cta.js}]],
+        "/js/schedule/description.js": [[@{/js/schedule/description.js}]],
+        "/js/schedule/edit.js": [[@{/js/schedule/edit.js}]],
+        "/js/schedule/participants.js": [[@{/js/schedule/participants.js}]],
+        "/js/schedule/share.js": [[@{/js/schedule/share.js}]],
+        "/js/schedule/state.js": [[@{/js/schedule/state.js}]],
+        "/js/schedule/summary.js": [[@{/js/schedule/summary.js}]],
+        "/js/schedule/timeslots.js": [[@{/js/schedule/timeslots.js}]],
+        "/js/schedule/unsaved.js": [[@{/js/schedule/unsaved.js}]],
+        "/js/schedule/utils.js": [[@{/js/schedule/utils.js}]],
+        "/js/schedule/voting.js": [[@{/js/schedule/voting.js}]]
+    }
+}
+</script>
 <script type="module" th:src="@{/js/schedule/main.js}"></script>
 </body>
 </html>
