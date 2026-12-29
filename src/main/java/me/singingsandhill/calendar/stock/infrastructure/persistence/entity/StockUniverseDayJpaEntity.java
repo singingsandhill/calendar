@@ -22,7 +22,7 @@ public class StockUniverseDayJpaEntity {
     private LocalDate tradeDate;
 
     @Id
-    @Column(name = "stock_code", nullable = false, length = 6)
+    @Column(name = "stock_code", nullable = false, length = 10)
     private String stockCode;
 
     @Column(name = "source", nullable = false, length = 10)
