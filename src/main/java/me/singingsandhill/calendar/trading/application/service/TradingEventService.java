@@ -5,6 +5,7 @@ import me.singingsandhill.calendar.trading.domain.event.TradingEventLevel;
 import me.singingsandhill.calendar.trading.domain.event.TradingEventRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +19,11 @@ public class TradingEventService {
     private static final Logger log = LoggerFactory.getLogger(TradingEventService.class);
 
     private final TradingEventRepository repository;
+    private final ApplicationEventPublisher publisher;
 
-    public TradingEventService(TradingEventRepository repository) {
+    public TradingEventService(TradingEventRepository repository, ApplicationEventPublisher publisher) {
         this.repository = repository;
+        this.publisher = publisher;
     }
 
     public void record(TradingEventLevel level, String eventType, String market, String message) {
@@ -38,6 +41,16 @@ public class TradingEventService {
         } catch (Exception e) {
             log.warn("Failed to record trading event ({} {}): {}", level, eventType, e.getMessage());
         }
+        try {
+            // 정지·재시작(보호 모드)·CRITICAL 은 메일로도 알린다 (TradingAlertMailer, ADR stock/observability/0006)
+            publisher.publishEvent(new TradingAlertSignal(level, eventType, market, message));
+        } catch (Exception e) {
+            log.warn("Failed to publish trading alert ({} {}): {}", level, eventType, e.getMessage());
+        }
+    }
+
+    public List<TradingEvent> findByEventTypeSince(String eventType, java.time.LocalDateTime since) {
+        return repository.findByEventTypeSince(eventType, since);
     }
 
     public List<TradingEvent> findRecent(int limit) {

@@ -132,7 +132,7 @@ making TP triggers easier to hit later in the session (`StockRiskService.calcula
 - **분봉 수집·리플레이** ([ADR stock/observability/0005](../../../../../../../docs/adr/stock/observability/0005-minute-bar-collection-and-replay.md)) —
   `stock_minute_bar`(09:00~11:30 1분봉, PK 일·종목·분)·`stock_universe_day`·`stock_bar_fetch_log`(장부: COMPLETE/NO_DATA 확정, PARTIAL/FAILED 3회까지 재시도 → 중복 호출·저장 없음).
   매 거래일 15:40 `MinuteBarScheduler`(직전 5거래일 따라잡기, 730일 보관), 백필은 `POST /api/stock/bars/backfill?from&to`(장중 08:00~15:35 거부)·`GET /status`·`GET /coverage`.
-  판정은 순수 함수 `PullbackStateMachine`·`EntryGate`·`ExitRules` 에 있고 서비스와 리플레이(`src/test/.../stock/replay`, `./gradlew replay --tests '*StockReplayRunnerTest*' -Dreplay.db=<H2 사본>`)가 같이 쓴다 — 진입·청산 규칙은 이 함수에서 바꾼다.
+  판정은 순수 함수 `PullbackStateMachine`·`EntryGate`·`ExitRules` 에 있고 서비스와 리플레이(엔진 `stock/application/replay`, 러너 `src/test/.../stock/replay`, `./gradlew replay --tests '*StockReplayRunnerTest*' -Dreplay.db=<H2 사본>`, 화면 겹쳐 보기 `GET /api/stock/replay`)가 같이 쓴다 — 진입·청산 규칙은 이 함수에서 바꾼다.
 - **`TradeEvents` 로거** + **KST 자정 회전** + **`BotStatus.{recoveryMode, lastTradingTickAt, lastScreeningResult, apiCallsLast5min}`** 메트릭.
 - **`StockBotConfigValidator`** — 기동 시(`ApplicationReadyEvent`) 유효 설정 1줄 요약 + 위험/부정합(LIVE 모드, 빈 유니버스, floor>entry, 메일 미설정) WARN. 진단 전용, 동작 불변.
 - **스크리닝 침묵 실패 가드** — 유니버스가 있는데 `Selected: 0` 이면 탈락 버킷을 WARN.
@@ -179,3 +179,5 @@ making TP triggers easier to hit later in the session (`StockRiskService.calcula
 > `domain/candle` (`StockCandle`, `CandleInterval`, `StockCandleRepository`) 는 현재
 > application·presentation 에서 **호출처가 없는 비활성 스캐폴딩**이다. 캔들 기반 로직을
 > 새로 붙일 때 여기서 출발하되, 지금 동작에는 관여하지 않는다.
+
+- **화면 판단 카드** ([ADR stock/observability/0006](../../../../../../../docs/adr/stock/observability/0006-trading-screens-decision-cards.md)) — 화면·API 시각은 `ServerTime`/`@kst` 로 한국 시각(DB 는 JVM 시간대 그대로). 성과는 `StockPerformanceService`(`/api/stock/performance`), 새 매매 규칙을 배포하면 `RULE_VERSIONS` 에 적용일을 한 줄 추가.

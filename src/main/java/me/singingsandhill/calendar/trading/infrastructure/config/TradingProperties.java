@@ -410,6 +410,10 @@ public class TradingProperties {
         private double maxExposure = 0.8;
         /** LIVE 실주문 허용 — 기본 false. PAPER 검증을 마친 뒤에만 켠다. */
         private boolean liveApproved = false;
+        /** PAPER 검증 시작일(KST) — 대시보드의 검증 진행·누적 곡선 기준 (ADR stock/observability/0006). */
+        private java.time.LocalDate paperStartDate = java.time.LocalDate.of(2026, 12, 27);
+        /** PAPER 검증 기간(주). */
+        private int paperWeeks = 8;
 
         public List<Integer> getMaDays() { return maDays; }
         public void setMaDays(List<Integer> maDays) { this.maDays = maDays; }
@@ -421,6 +425,10 @@ public class TradingProperties {
         public void setMaxExposure(double maxExposure) { this.maxExposure = maxExposure; }
         public boolean isLiveApproved() { return liveApproved; }
         public void setLiveApproved(boolean liveApproved) { this.liveApproved = liveApproved; }
+        public java.time.LocalDate getPaperStartDate() { return paperStartDate; }
+        public void setPaperStartDate(java.time.LocalDate paperStartDate) { this.paperStartDate = paperStartDate; }
+        public int getPaperWeeks() { return paperWeeks; }
+        public void setPaperWeeks(int paperWeeks) { this.paperWeeks = paperWeeks; }
     }
 
     public Trend getTrend() { return trend; }

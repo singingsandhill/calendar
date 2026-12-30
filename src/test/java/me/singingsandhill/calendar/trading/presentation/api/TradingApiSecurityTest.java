@@ -38,6 +38,10 @@ class TradingApiSecurityTest {
     @MockitoBean
     private TradingBotService tradingBotService;
 
+    /** BotControlApiController 가 상태 응답에 모드·전략을 싣는다 (ADR stock/observability/0006) */
+    @MockitoBean
+    private me.singingsandhill.calendar.trading.infrastructure.config.TradingProperties tradingProperties;
+
     @MockitoBean
     private AdminRepository adminRepository;
 

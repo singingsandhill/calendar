@@ -163,12 +163,17 @@
 
     <!-- Position table -->
     <div class="card">
+        <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+            <div class="text-xs text-gray-500">시각은 한국 시각. MFE = 보유 중 최고 상승폭, MAE = 최대 하락폭 (진입가 대비). 규칙 = 그날 적용된 매매 규칙.</div>
+            <a class="btn btn-secondary btn-sm"
+               th:href="@{/api/stock/performance/trades.csv(from=${fromDate},to=${toDate})}">CSV 내려받기</a>
+        </div>
         <div class="overflow-x-auto">
             <table class="data-table w-full text-sm">
                 <thead>
                     <tr>
                         <th class="text-left">Date</th>
-                        <th class="text-left">Code</th>
+                        <th class="text-left">종목</th>
                         <th class="text-left">Status</th>
                         <th class="text-right">Entry</th>
                         <th class="text-right">Qty (E/R)</th>
@@ -176,16 +181,21 @@
                         <th class="text-right">P&amp;L</th>
                         <th class="text-right">P&amp;L %</th>
                         <th class="text-left">Reason</th>
-                        <th class="text-center">TP</th>
+                        <th class="text-right" title="보유 중 최고 상승폭 (진입가 대비)">MFE</th>
+                        <th class="text-right" title="보유 중 최대 하락폭 (진입가 대비)">MAE</th>
                         <th class="text-left">Entry Time</th>
                         <th class="text-left">Close Time</th>
                         <th class="text-right">Held</th>
+                        <th class="text-left">규칙</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr th:each="pos : ${positions}">
                         <td th:text="${#temporals.format(pos.tradingDate, 'MM/dd')}">04/23</td>
-                        <td class="font-mono" th:text="${pos.stockCode}">005930</td>
+                        <td>
+                            <span th:text="${stockNames.get(pos.id) != null} ? ${stockNames.get(pos.id)} : '-'">삼성전자</span>
+                            <span class="font-mono text-xs text-gray-500" th:text="${pos.stockCode}">005930</span>
+                        </td>
                         <td>
                             <span class="state-badge"
                                   th:classappend="${pos.status.name() == 'OPEN'} ? 'state-entered' : (${pos.status.name() == 'PARTIAL'} ? 'state-pullback' : 'state-exited')"
@@ -218,20 +228,24 @@
                                   th:replace="~{stock/fragments/formats :: closeReason(${pos.closeReason.name()})}">-</span>
                             <span th:if="${pos.closeReason == null}" class="text-gray-400">-</span>
                         </td>
-                        <td class="text-center text-xs">
-                            <span th:classappend="${pos.tp1Executed} ? 'text-emerald-500 font-semibold' : 'text-gray-400'">1</span>
-                            <span th:classappend="${pos.tp2Executed} ? 'text-emerald-500 font-semibold' : 'text-gray-400'">2</span>
-                            <span th:classappend="${pos.tp3Executed} ? 'text-emerald-500 font-semibold' : 'text-gray-400'">3</span>
+                        <td class="text-right text-xs" th:with="mfe=${pos.maxFavorableExcursionPct()}">
+                            <span th:if="${mfe != null}" class="positive" th:text="${#numbers.formatDecimal(mfe, 1, 2)} + '%'">+0.80%</span>
+                            <span th:if="${mfe == null}" class="text-gray-400">-</span>
+                        </td>
+                        <td class="text-right text-xs" th:with="mae=${pos.maxAdverseExcursionPct()}">
+                            <span th:if="${mae != null}" class="negative" th:text="${#numbers.formatDecimal(mae, 1, 2)} + '%'">-1.20%</span>
+                            <span th:if="${mae == null}" class="text-gray-400">-</span>
                         </td>
                         <td class="text-xs text-gray-500"
-                            th:text="${pos.enteredAt != null} ? ${#temporals.format(pos.enteredAt, 'HH:mm:ss')} : '-'">09:15:30</td>
+                            th:text="${@kst.format(pos.enteredAt, 'HH:mm:ss')}">09:15:30</td>
                         <td class="text-xs text-gray-500"
-                            th:text="${pos.closedAt != null} ? ${#temporals.format(pos.closedAt, 'HH:mm:ss')} : '-'">10:30:45</td>
+                            th:text="${@kst.format(pos.closedAt, 'HH:mm:ss')}">10:30:45</td>
                         <td class="text-right text-xs text-gray-500"
                             th:text="${heldDurations.get(pos.id) != null} ? ${heldDurations.get(pos.id)} : '-'">00:00:00</td>
+                        <td class="text-xs text-gray-500" th:text="${ruleLabels.get(pos.id)}">-</td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(positions)}">
-                        <td colspan="13" class="py-8 text-center text-gray-500">No positions found</td>
+                        <td colspan="15" class="py-8 text-center text-gray-500">No positions found</td>
                     </tr>
                 </tbody>
             </table>

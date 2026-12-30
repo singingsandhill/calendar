@@ -1,4 +1,4 @@
-package me.singingsandhill.calendar.stock.replay;
+package me.singingsandhill.calendar.stock.application.replay;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

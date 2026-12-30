@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="googlebot" content="noindex, nofollow, noarchive">
-    <title>ADA Trading Bot</title>
+    <title th:text="${(market != null ? #strings.replace(market, 'KRW-', '') : 'Coin') + ' Trading Bot'}">Coin Trading Bot</title>
     <!-- Preconnect for faster CDN loading -->
     <link rel="preconnect" href="https://unpkg.com">
     <!--
@@ -145,7 +145,7 @@
     <div class="container mx-auto px-4">
         <div class="flex items-center justify-between h-16 flex-wrap">
             <div class="flex items-center space-x-6">
-                <a href="/trading" class="text-xl font-bold">ADA Trading Bot</a>
+                <a href="/trading" class="text-xl font-bold" th:text="${(market != null ? #strings.replace(market, 'KRW-', '') : 'Coin') + ' Trading Bot'}">Coin Trading Bot</a>
                 <div class="hidden md:flex space-x-4 text-sm">
                     <a href="/trading" class="hover:text-blue-400 transition">Dashboard</a>
                     <a href="/trading/portfolio" class="hover:text-blue-400 transition">Portfolio</a>
@@ -165,6 +165,7 @@
     <!-- Global status bar (모든 trading 페이지 공통) -->
     <div class="bg-gray-800 text-gray-200 text-xs border-t border-gray-700">
         <div class="container mx-auto px-4 py-2 flex flex-wrap items-center gap-x-5 gap-y-1">
+            <span id="gs-mode" class="badge badge-neutral" title="운영 모드 — PAPER 는 모의 체결">…</span>
             <div class="flex items-center gap-1">
                 <span id="gs-bot-dot" class="status-dot status-dot-unknown" aria-hidden="true"></span>
                 <span>Bot</span>
@@ -185,6 +186,11 @@
                 <span class="text-gray-400">갱신</span>
                 <span id="gs-updated" class="font-medium">…</span>
             </div>
+            <a href="/stock" class="flex items-center gap-1 hover:text-blue-300" title="주식 봇 대시보드로">
+                <span id="gs-other-dot" class="status-dot status-dot-unknown" aria-hidden="true"></span>
+                <span>주식 봇</span>
+                <span id="gs-other-text" class="font-medium">…</span>
+            </a>
             <div id="gs-alerts" class="ml-auto"></div>
         </div>
     </div>

@@ -30,7 +30,7 @@ KIS 주식일별분봉조회(FHKST03010230)는 과거 1분봉을 최대 1년, �
    설정 `stock.bars.*`(`StockBarProperties`, 기본값만 쓰므로 yaml 변경 없음).
 4. **판정 로직 순수 함수 분리(운영 동작 불변)** — `PullbackStateMachine.step`(고점·눌림·반등 전이), `EntryGate.evaluate`(체결강도·호가·눌림 시간),
    `ExitRules.decide`(손절 → 트레일링 → TP3>TP2>TP1, 시간 감쇠). 서비스는 이 함수를 부르고 로그·신호·주문만 한다. 기존 267개 주식 테스트 그대로 통과.
-5. **리플레이(테스트 소스)** — `stock/replay/StockReplayEngine` 이 위 순수 함수와 `StockPosition` 을 그대로 쓴다. 분봉 하나 = 틱 4개(양봉 O→L→H→C,
+5. **리플레이** — `StockReplayEngine`(2026-12-27 [0006](0006-trading-screens-decision-cards.md) 에서 테스트 소스 → `stock/application/replay` 로 이동, 화면 API 와 러너가 공유) 이 위 순수 함수와 `StockPosition` 을 그대로 쓴다. 분봉 하나 = 틱 4개(양봉 O→L→H→C,
    음봉 O→H→L→C), 틱마다 청산 판정 → 상태 전이, 진입은 다음 분봉 시가 × (1+슬리피지), 손절·트레일링은 수준을 위에서 뚫으면 수준 가격,
    갭 하락이면 그 가격, 11:20 분봉 종가 TIME_EXIT. 체결강도·호가는 분봉에 없어 통과로 가정(설정 가능).
    `./gradlew replay --tests '*StockReplayRunnerTest*' -Dreplay.db=<H2 사본>` → `build/replay/stock-replay-<날짜>.md`(건수·승률·거래당·PF·최대낙폭·앞뒤 절반)

@@ -1,6 +1,7 @@
 package me.singingsandhill.calendar.trading.presentation.api;
 
 import me.singingsandhill.calendar.trading.application.service.TradingBotService;
+import me.singingsandhill.calendar.trading.infrastructure.config.TradingProperties;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,9 +13,11 @@ import java.util.Map;
 public class BotControlApiController {
 
     private final TradingBotService tradingBotService;
+    private final TradingProperties tradingProperties;
 
-    public BotControlApiController(TradingBotService tradingBotService) {
+    public BotControlApiController(TradingBotService tradingBotService, TradingProperties tradingProperties) {
         this.tradingBotService = tradingBotService;
+        this.tradingProperties = tradingProperties;
     }
 
     /**
@@ -31,7 +34,9 @@ public class BotControlApiController {
                 status.lastLoopAt() != null ? status.lastLoopAt().toString() : null,
                 status.lastTradeAt() != null ? status.lastTradeAt().toString() : null,
                 status.lastError(),
-                status.regime()
+                status.regime(),
+                tradingProperties.getBot().getMode().name(),
+                tradingProperties.getBot().getStrategy().name()
         ));
     }
 
@@ -129,7 +134,11 @@ public class BotControlApiController {
             String lastTradeAt,
             String lastError,
             /** 일봉 레짐 BULL / BEAR / UNKNOWN (ADR trading/risk/0007) */
-            String regime
+            String regime,
+            /** 운영 모드 LIVE / PAPER — 화면이 이 모드의 손익을 조회한다 (ADR stock/observability/0006) */
+            String mode,
+            /** MINUTE_SIGNAL / DAILY_TREND (ADR trading/strategy/0012) */
+            String strategy
     ) {}
 
     public record ManualOrderRequest(Double amount, Double volume) {}

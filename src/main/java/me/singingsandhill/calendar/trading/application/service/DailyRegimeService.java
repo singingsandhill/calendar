@@ -153,6 +153,24 @@ public class DailyRegimeService {
         return states;
     }
 
+    /**
+     * 화면용 스냅숏 — 확정 일봉과 이동평균별 판정 경로 (ADR stock/observability/0006). 매매 판단에는 쓰지 않는다.
+     * 경로의 마지막 점(어제 종가 기준)이 오늘 적용되는 판정이다.
+     */
+    public synchronized TrendSnapshot trendSnapshot() {
+        refreshIfDue();
+        TradingProperties.Trend config = tradingProperties.getTrend();
+        Map<Integer, List<RegimePoint>> paths = new LinkedHashMap<>();
+        if (!apiBars.isEmpty()) {
+            for (Integer maDays : config.getMaDays()) {
+                paths.put(maDays, RegimeCalculator.compute(apiBars, maDays, config.getHysteresisPct(), config.getMinDays()));
+            }
+        }
+        return new TrendSnapshot(List.copyOf(apiBars), paths, config.getHysteresisPct());
+    }
+
+    public record TrendSnapshot(List<DailyBar> bars, Map<Integer, List<RegimePoint>> paths, double hysteresisPct) {}
+
     private boolean hasApiBarOf(LocalDate day) {
         return !apiBars.isEmpty() && apiBars.get(apiBars.size() - 1).date().equals(day);
     }

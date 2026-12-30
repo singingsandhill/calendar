@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import me.singingsandhill.calendar.common.presentation.time.ServerTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -46,7 +48,7 @@ public class StockEventApiController {
         for (StockPosition p : positionService.getAllPositions(tradingDate)) {
             if (p.getEnteredAt() != null) {
                 events.add(new EventResponse(
-                    p.getEnteredAt(),
+                    ServerTime.kst(p.getEnteredAt()),
                     "ENTRY",
                     p.getStockCode(),
                     entryMessage(p),
@@ -56,7 +58,7 @@ public class StockEventApiController {
             }
             if (p.getClosedAt() != null && p.getCloseReason() != null) {
                 events.add(new EventResponse(
-                    p.getClosedAt(),
+                    ServerTime.kst(p.getClosedAt()),
                     p.getCloseReason().name(),
                     p.getStockCode(),
                     closeMessage(p),
@@ -72,7 +74,7 @@ public class StockEventApiController {
             if (s.getSignalType() == StockSignalType.PULLBACK_ENTRY
                 || s.getSignalType() == StockSignalType.HIGH_FORMED) {
                 events.add(new EventResponse(
-                    s.getSignalTime(),
+                    ServerTime.kst(s.getSignalTime()),
                     "SIGNAL_" + s.getSignalType().name(),
                     s.getStockCode(),
                     s.getSignalType().getDisplayName(),
@@ -103,7 +105,8 @@ public class StockEventApiController {
     }
 
     public record EventResponse(
-        LocalDateTime time,
+        /** 한국 시각(+09:00) (ADR stock/observability/0006) */
+        OffsetDateTime time,
         String kind,
         String stockCode,
         String message,

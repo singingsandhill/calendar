@@ -1,7 +1,9 @@
 package me.singingsandhill.calendar.stock.presentation.controller;
 
+import me.singingsandhill.calendar.common.presentation.time.ServerTime;
 import me.singingsandhill.calendar.stock.application.service.GapPullbackBotService;
 import me.singingsandhill.calendar.stock.application.service.ScreeningService;
+import me.singingsandhill.calendar.stock.application.service.StockPerformanceService;
 import me.singingsandhill.calendar.stock.application.service.StockPositionService;
 import me.singingsandhill.calendar.stock.domain.position.StockCloseReason;
 import me.singingsandhill.calendar.stock.domain.position.StockPosition;
@@ -37,15 +39,18 @@ public class StockDashboardController {
     private final ScreeningService screeningService;
     private final StockPositionService positionService;
     private final StockProperties stockProperties;
+    private final StockPerformanceService performanceService;
 
     public StockDashboardController(GapPullbackBotService botService,
                                      ScreeningService screeningService,
                                      StockPositionService positionService,
-                                     StockProperties stockProperties) {
+                                     StockProperties stockProperties,
+                                     StockPerformanceService performanceService) {
         this.botService = botService;
         this.screeningService = screeningService;
         this.positionService = positionService;
         this.stockProperties = stockProperties;
+        this.performanceService = performanceService;
     }
 
     /**
@@ -155,14 +160,14 @@ public class StockDashboardController {
             if (count > 0) reasonCounts.put(r.name(), count);
         }
 
-        // 시간대별 승/패 분포 (KST 시간 기준)
+        // 시간대별 승/패 분포 (KST 시간 기준 — 저장 시각은 JVM 시간대(운영 UTC)라 바꿔서 센다)
         Map<String, int[]> hourBuckets = new LinkedHashMap<>();
         hourBuckets.put("09-10", new int[]{0, 0});
         hourBuckets.put("10-11", new int[]{0, 0});
         hourBuckets.put("11-12", new int[]{0, 0});
         hourBuckets.put("12-15", new int[]{0, 0});
         for (StockPosition p : closed) {
-            int hour = p.getEnteredAt() != null ? p.getEnteredAt().getHour() : p.getClosedAt().getHour();
+            int hour = ServerTime.kstLocal(p.getEnteredAt() != null ? p.getEnteredAt() : p.getClosedAt()).getHour();
             String bucket = hour < 10 ? "09-10" : hour < 11 ? "10-11" : hour < 12 ? "11-12" : "12-15";
             int[] wl = hourBuckets.get(bucket);
             if (p.getRealizedPnl().compareTo(BigDecimal.ZERO) > 0) wl[0]++;
@@ -178,8 +183,22 @@ public class StockDashboardController {
             }
         }
 
+        // 종목명·규칙 버전 — 코드만으로는 무슨 종목인지, 어느 규칙으로 산 건지 알 수 없다
+        Map<String, String> stockNames = performanceService.stockNames(filtered);
+        Map<Long, String> names = new HashMap<>();
+        Map<Long, String> rules = new HashMap<>();
+        for (StockPosition p : filtered) {
+            String n = stockNames.get(StockPerformanceService.key(p.getStockCode(), p.getTradingDate()));
+            if (n != null) names.put(p.getId(), n);
+            StockPerformanceService.RuleVersion r = p.getTradingDate() != null
+                ? StockPerformanceService.ruleOn(p.getTradingDate()) : null;
+            rules.put(p.getId(), r != null ? r.label() : "이전 규칙");
+        }
+
         model.addAttribute("positions", filtered);
         model.addAttribute("heldDurations", heldDurations);
+        model.addAttribute("stockNames", names);
+        model.addAttribute("ruleLabels", rules);
         model.addAttribute("fromDate", fromDate);
         model.addAttribute("toDate", toDate);
         model.addAttribute("filterReason", reason == null ? "" : reason);
@@ -233,6 +252,7 @@ public class StockDashboardController {
     @GetMapping("/settings")
     public String settings(Model model) {
         model.addAttribute("stockProperties", stockProperties);
+        model.addAttribute("currentRule", performanceService.currentRule());
         return "stock/settings";
     }
 }

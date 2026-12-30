@@ -1,5 +1,6 @@
 package me.singingsandhill.calendar.trading.presentation.api;
 
+import me.singingsandhill.calendar.common.presentation.time.ServerTime;
 import me.singingsandhill.calendar.trading.application.service.ProfitService;
 import me.singingsandhill.calendar.trading.domain.account.DailySummary;
 import me.singingsandhill.calendar.trading.domain.position.Position;
@@ -54,7 +55,7 @@ public class TradeApiController {
                         t.getVolume() != null ? t.getVolume().doubleValue() : null,
                         t.getTotalAmount() != null ? t.getTotalAmount().doubleValue() : null,
                         t.getStatus().name(),
-                        t.getCreatedAt().toString(),
+                        ServerTime.kstString(t.getCreatedAt()),
                         t.getMode() != null ? t.getMode().name() : null
                 ))
                 .toList();
@@ -159,8 +160,8 @@ public class TradeApiController {
                         p.getRealizedPnl() != null ? p.getRealizedPnl().doubleValue() : null,
                         p.getRealizedPnlPct() != null ? p.getRealizedPnlPct().doubleValue() : null,
                         p.getCloseReason() != null ? p.getCloseReason().name() : null,
-                        p.getOpenedAt() != null ? p.getOpenedAt().toString() : null,
-                        p.getClosedAt() != null ? p.getClosedAt().toString() : null,
+                        ServerTime.kstString(p.getOpenedAt()),
+                        ServerTime.kstString(p.getClosedAt()),
                         p.getMode() != null ? p.getMode().name() : null,
                         p.getEntrySource() != null ? p.getEntrySource().name() : null,
                         p.maxFavorableExcursionPct() != null ? p.maxFavorableExcursionPct().doubleValue() : null,

@@ -47,6 +47,11 @@ public class TradingEventRepositoryAdapter implements TradingEventRepository {
                 .stream().map(this::toDomain).toList();
     }
 
+    @Override
+    public List<TradingEvent> findByEventTypeSince(String eventType, java.time.LocalDateTime since) {
+        return jpaRepository.findByEventTypeSince(eventType, since).stream().map(this::toDomain).toList();
+    }
+
     private TradingEventJpaEntity toEntity(TradingEvent event) {
         TradingEventJpaEntity entity = new TradingEventJpaEntity();
         if (event.getId() != null) entity.setId(event.getId());

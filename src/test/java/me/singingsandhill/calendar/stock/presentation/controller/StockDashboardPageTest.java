@@ -14,6 +14,9 @@ import me.singingsandhill.calendar.runner.domain.AdminRepository;
 import me.singingsandhill.calendar.stock.application.service.GapPullbackBotService;
 import me.singingsandhill.calendar.stock.application.service.ScreeningService;
 import me.singingsandhill.calendar.stock.application.service.StockPositionService;
+import me.singingsandhill.calendar.stock.application.service.StockPerformanceService;
+import me.singingsandhill.calendar.common.presentation.time.KstFormatter;
+import java.util.Map;
 import me.singingsandhill.calendar.stock.infrastructure.config.StockProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -41,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 대시보드 관리자 접근 제어를 함께 고정한다.
  */
 @WebMvcTest(StockDashboardController.class)
-@Import({CorsConfig.class, SecurityConfig.class})
+@Import({CorsConfig.class, SecurityConfig.class, KstFormatter.class})
 class StockDashboardPageTest {
 
     @Autowired
@@ -58,6 +61,9 @@ class StockDashboardPageTest {
 
     @MockitoBean
     private StockProperties stockProperties;
+
+    @MockitoBean
+    private StockPerformanceService performanceService;
 
     @MockitoBean
     private AdminRepository adminRepository;
@@ -122,6 +128,57 @@ class StockDashboardPageTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(html).contains("027360").contains("-₩").contains("+₩");
+        assertThat(html).contains("027360").contains("-₩").contains("+₩")
+            .contains("id=\"ins-perf\"").contains("id=\"ins-bars\"").contains("/js/stock-insights.js");
+        String dump = System.getenv("PAGE_DUMP_DIR");
+        if (dump != null) {
+            java.nio.file.Files.writeString(java.nio.file.Path.of(dump, "stock-dashboard.html"), html);
+        }
+    }
+
+    @Test
+    @DisplayName("기록 화면: 종목명·MFE/MAE·규칙 열과 CSV 링크를 렌더한다 (ADR stock/observability/0006)")
+    void historyRendersNamesExcursionsAndRule() throws Exception {
+        StockPosition p = StockPosition.open("027360", LocalDate.of(2026, 12, 24), new BigDecimal("4705"), 19,
+            new BigDecimal("4610.9"), new BigDecimal("4775"));
+        p.closeRemaining(new BigDecimal("4575"), StockCloseReason.STOP_LOSS,
+            new BigDecimal("0.00015"), new BigDecimal("0.002"));
+        when(positionService.getPositionsInRange(any(), any())).thenReturn(List.of(p));
+        when(performanceService.stockNames(any())).thenReturn(Map.of(
+            StockPerformanceService.key("027360", LocalDate.of(2026, 12, 24)), "아주IB투자"));
+
+        String html = mockMvc.perform(get("/stock/history?from=2026-12-01&to=2026-12-31")
+                .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("027360").contains("MFE").contains("MAE")
+            .contains("고점 추적·눌림 3분")
+            .contains("/api/stock/performance/trades.csv?from=2026-12-01&amp;to=2026-12-31");
+    }
+
+    @Test
+    @DisplayName("설정 화면: 실제 손절 규칙·일일 손절 한도·최저 주가·모드를 보여 준다 (예전 -5% 표기 제거)")
+    void settingsShowsEffectiveRules() throws Exception {
+        StockProperties real = new StockProperties();
+        when(stockProperties.getBot()).thenReturn(real.getBot());
+        when(stockProperties.getScreening()).thenReturn(real.getScreening());
+        when(stockProperties.getEntry()).thenReturn(real.getEntry());
+        when(stockProperties.getExit()).thenReturn(real.getExit());
+        when(stockProperties.getRisk()).thenReturn(real.getRisk());
+        when(stockProperties.getTrading()).thenReturn(real.getTrading());
+        when(performanceService.currentRule()).thenReturn(StockPerformanceService.RULE_VERSIONS.get(1));
+
+        String html = mockMvc.perform(get("/stock/settings").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("눌림 저점 -1.0%").contains("진입가 -2.0%")
+            .contains("손절 1건 후 그날 신규 진입 중단")
+            .contains("500원 이상")
+            .contains("PAPER 모의 매매")
+            .contains("ETF·ETN 0%")
+            .contains("반등 0.5%·일일 손절 1회")
+            .doesNotContain(">-5.0%<");
     }
 }

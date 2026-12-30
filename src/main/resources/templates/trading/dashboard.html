@@ -7,6 +7,104 @@
 
 <main class="container mx-auto px-4 py-5">
 
+    <!-- 보호 모드 안내 (재시작 직후) — 매도만 하고 신규 매매는 멈춘 상태라 사람이 Start 를 눌러야 한다 -->
+    <div id="protect-banner" class="tr-banner tr-banner--warn mb-3" style="display:none" role="alert">
+        <strong>재시작 후 보호 모드입니다.</strong> 신규 매매가 멈춰 있고 매도만 합니다.
+        <button id="btn-protect-start" type="button" class="btn-primary text-xs ml-2">Start 로 재개</button>
+    </div>
+
+    <!-- 한 줄 상태: 모드 · 전략 · 다음 판정 (ADR stock/observability/0006) -->
+    <div class="card mb-3 tr-statusline">
+        <span id="sl-mode" class="badge badge-neutral">…</span>
+        <span id="sl-strategy" class="font-medium">…</span>
+        <span class="text-gray-500">·</span>
+        <span id="sl-state">…</span>
+        <span class="text-gray-500">·</span>
+        <span id="sl-next" class="text-gray-500">…</span>
+    </div>
+
+    <!-- ===== 일봉 추세 전략 (DAILY_TREND) ===== -->
+    <section id="trend-root" style="display:none">
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-3">
+            <div class="tr-stat">
+                <div class="tr-stat-label">봇 자본</div>
+                <div class="tr-stat-value tr-stat-value--hero" id="tr-capital">…</div>
+                <div class="tr-stat-sub" id="tr-capital-sub"></div>
+            </div>
+            <div class="tr-stat tr-stat--pnl">
+                <div class="tr-stat-label">누적 손익 · PAPER 시작 후</div>
+                <div class="tr-stat-value tr-stat-value--hero" id="tr-total-pnl">…</div>
+                <div class="tr-stat-sub" id="tr-total-pnl-sub"></div>
+            </div>
+            <div class="tr-stat tr-stat--pnl">
+                <div class="tr-stat-label">평가손익 · 보유 중</div>
+                <div class="tr-stat-value tr-stat-value--hero" id="tr-unrealized">…</div>
+                <div class="tr-stat-sub" id="tr-unrealized-sub"></div>
+            </div>
+            <div class="tr-stat">
+                <div class="tr-stat-label">코인 비중</div>
+                <div class="tr-stat-value tr-stat-value--hero" id="tr-exposure">…</div>
+                <div class="tr-stat-sub" id="tr-exposure-sub"></div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-3">
+            <section class="card lg:col-span-2">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-base font-semibold">오늘의 판정 · 이동평균 다섯 몫</h2>
+                    <span id="tr-basis" class="text-xs text-gray-500"></span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                        <tr>
+                            <th scope="col" class="text-left py-1">몫</th>
+                            <th scope="col" class="text-right py-1">이동평균</th>
+                            <th scope="col" class="text-right py-1">종가 대비</th>
+                            <th scope="col" class="text-right py-1">밴드 (±)</th>
+                            <th scope="col" class="text-left py-1 pl-3">판정</th>
+                            <th scope="col" class="text-right py-1">보유 손익</th>
+                        </tr>
+                        </thead>
+                        <tbody id="tr-sleeves"><tr><td colspan="6" class="py-3 text-gray-500">Loading…</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="text-xs text-gray-500 mt-2">어제 종가가 밴드 위로 올라서면 그 몫을 사고, 아래로 내려서면 팝니다. 장중 손절·익절은 없습니다. 판정은 매일 00:05.</div>
+            </section>
+            <section class="card">
+                <h2 class="text-base font-semibold mb-2">PAPER 검증</h2>
+                <div class="tr-kv mb-2">
+                    <div class="stat-label">진행</div>
+                    <div class="font-medium" id="tr-ver-day">…</div>
+                    <div class="mt-1"><div class="gauge"><div id="tr-ver-gauge" class="gauge-fill" style="width:0%"></div></div></div>
+                </div>
+                <div class="tr-kv mb-2">
+                    <div class="stat-label">판정 누락일 (기준 0일)</div>
+                    <div class="font-medium" id="tr-ver-missing">…</div>
+                </div>
+                <div class="tr-kv">
+                    <div class="stat-label">체결가 vs 그날 시가 (기준 평균 0.1% 이하)</div>
+                    <div class="font-medium" id="tr-ver-fill">…</div>
+                </div>
+            </section>
+        </div>
+
+        <section class="card mb-3">
+            <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                <div class="flex gap-2" role="tablist">
+                    <button type="button" class="btn-secondary text-xs tr-tab tr-tab--active" data-tab="curve" role="tab">누적 손익</button>
+                    <button type="button" class="btn-secondary text-xs tr-tab" data-tab="daily" role="tab">일봉 · 이동평균</button>
+                </div>
+                <div class="text-xs text-gray-500" id="tr-chart-legend"></div>
+            </div>
+            <div id="tr-chart-curve" class="tr-chart-frame" style="height: 320px;"></div>
+            <div id="tr-chart-daily" class="tr-chart-frame" style="height: 360px; display:none"></div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3 text-sm" id="tr-stats"></div>
+        </section>
+    </section>
+
+    <!-- ===== 1분봉 신호 전략 (MINUTE_SIGNAL, 되돌릴 때만) ===== -->
+    <section id="legacy-root" style="display:none">
     <!-- Row 1: 손익 히어로 -->
     <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-3">
         <div class="tr-stat">
@@ -32,19 +130,7 @@
     </div>
 
     <!-- Row 2: 봇 제어 / 자산 배분 / 시그널 -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-3">
-        <div class="card" id="card-bot">
-            <div class="stat-label mb-1">Bot</div>
-            <div class="stat-value text-base flex items-center gap-2">
-                <span id="card-bot-dot" class="status-dot status-dot-unknown"></span>
-                <span id="card-bot-text">…</span>
-            </div>
-            <div class="text-xs text-gray-500 mt-1" id="card-bot-sub"></div>
-            <div class="mt-3 flex space-x-2">
-                <button id="btn-toggle-bot" type="button" class="btn-primary text-xs">Start</button>
-                <button id="btn-emergency" type="button" class="btn-danger text-xs">Emergency</button>
-            </div>
-        </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
         <div class="card">
             <div class="stat-label mb-1">Cash / Coin · 자산 배분</div>
             <div class="stat-value text-xl" id="card-allocation">…</div>
@@ -82,27 +168,43 @@
         </div>
     </div>
 
-    <!-- Row 3: Active Positions -->
-    <section class="card mb-3">
-        <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-semibold">Active Positions · 보유 포지션</h2>
-            <span id="active-positions-meta" class="text-xs text-gray-500"></span>
-        </div>
-        <div id="active-positions" class="space-y-3">
-            <div class="text-sm text-gray-500">Loading…</div>
-        </div>
     </section>
+
+    <!-- 봇 제어 + 보유 포지션 (공통) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-3">
+        <div class="card" id="card-bot">
+            <div class="stat-label mb-1">Bot</div>
+            <div class="stat-value text-base flex items-center gap-2">
+                <span id="card-bot-dot" class="status-dot status-dot-unknown"></span>
+                <span id="card-bot-text">…</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-1" id="card-bot-sub"></div>
+            <div class="mt-3 flex space-x-2">
+                <button id="btn-toggle-bot" type="button" class="btn-primary text-xs">Start</button>
+                <button id="btn-emergency" type="button" class="btn-danger text-xs">Emergency</button>
+            </div>
+        </div>
+        <section class="card lg:col-span-2">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-semibold">Active Positions · 보유 포지션</h2>
+                <span id="active-positions-meta" class="text-xs text-gray-500"></span>
+            </div>
+            <div id="active-positions" class="space-y-3">
+                <div class="text-sm text-gray-500">Loading…</div>
+            </div>
+        </section>
+    </div>
 
     <!-- Row 4: Chart + Recent Events -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-3">
-        <div class="card lg:col-span-2">
+        <div class="card lg:col-span-2" id="minute-chart-card">
             <div class="flex items-center justify-between mb-3">
                 <h2 class="text-base font-semibold">Price · <span th:text="${market}">KRW-ADA</span></h2>
                 <span class="text-xl font-bold" id="current-price">…</span>
             </div>
             <div id="chart-container" class="tr-chart-frame" style="height: 360px;"></div>
         </div>
-        <div class="card">
+        <div class="card" id="events-card">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-base font-semibold">Recent Events</h3>
                 <div class="flex items-center gap-2 text-xs">
@@ -124,7 +226,10 @@
 
     <!-- Row 5: Recent Closed Positions -->
     <section class="card">
-        <h3 class="text-base font-semibold mb-3">Recent Closed Positions · 최근 종료 포지션</h3>
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-semibold">Recent Closed Positions · 최근 종료 포지션</h3>
+            <button type="button" id="btn-export-csv" class="btn-secondary text-xs">CSV 내려받기</button>
+        </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
@@ -147,6 +252,7 @@
 <script defer th:src="@{/js/trading-confirm.js}"></script>
 <script defer th:src="@{/js/trading-globals.js}"></script>
 <script defer th:src="@{/js/trading-dashboard.js}"></script>
+<script defer th:src="@{/js/trading-trend.js}"></script>
 
 </body>
 </html>

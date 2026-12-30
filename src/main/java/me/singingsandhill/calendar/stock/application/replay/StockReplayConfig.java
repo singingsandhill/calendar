@@ -1,4 +1,4 @@
-package me.singingsandhill.calendar.stock.replay;
+package me.singingsandhill.calendar.stock.application.replay;
 
 import me.singingsandhill.calendar.stock.application.service.PullbackDetectionService;
 import me.singingsandhill.calendar.stock.application.service.StockRiskService;

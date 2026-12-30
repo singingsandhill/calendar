@@ -99,13 +99,18 @@
                 } else if (loopAge != null && loopAge > 120) {
                     level = 'crit'; label = 'STALLED';
                 } else if (data.recoveryMode) {
-                    level = 'warn'; label = 'PROTECTION-ONLY'; // 재시작 자동재개 — Start 로 완전 재개
+                    level = 'warn'; label = '보호 모드 · Start 필요'; // 재시작 자동재개 — 매도만 함, Start 로 완전 재개
                 } else {
                     level = 'ok'; label = 'RUNNING';
                 }
 
                 this.setDot('gs-bot-dot', level);
                 this.setText('gs-bot-text', label);
+                const modeEl = document.getElementById('gs-mode');
+                if (modeEl && data.mode) {
+                    modeEl.textContent = data.mode === 'LIVE' ? 'LIVE 실거래' : data.mode + ' 모의';
+                    modeEl.className = 'badge ' + (data.mode === 'LIVE' ? 'badge-critical' : 'badge-warning');
+                }
                 this.setText('gs-bot-loop',
                     loopAge != null ? '(loop ' + Freshness.format(loopAge) + ')' : '');
 
@@ -115,7 +120,7 @@
                 if (mainDot && mainText) {
                     mainDot.className = 'status-dot ' + ({ ok:'status-dot-ok', warn:'status-dot-warn', crit:'status-dot-crit' }[level] || 'status-dot-unknown');
                     mainText.textContent = data.running
-                        ? (data.paused ? 'Paused' : (data.recoveryMode ? 'Protection-only' : 'Running'))
+                        ? (data.paused ? 'Paused' : (data.recoveryMode ? '보호 모드' : 'Running'))
                         : 'Stopped';
                 }
 
@@ -180,11 +185,27 @@
                 '">⚠ 알림 ' + count + '건</span>';
         },
 
+        /** 다른 봇(주식) 한 줄 상태 — 두 봇을 한 화면에서 (ADR stock/observability/0006) */
+        async pollOther() {
+            try {
+                const s = await Fetch.json('/api/stock/bot/status');
+                const level = !s.running ? 'warn' : (s.recoveryMode || s.paused ? 'warn' : 'ok');
+                this.setDot('gs-other-dot', level);
+                this.setText('gs-other-text', (s.running ? (s.recoveryMode ? '보호 모드' : s.paused ? '일시정지' : '가동') : '정지')
+                    + (s.mode ? ' · ' + s.mode : ''));
+            } catch (e) {
+                this.setDot('gs-other-dot', 'unknown');
+                this.setText('gs-other-text', '-');
+            }
+        },
+
         start() {
             this.pollBot();
             this.pollFreshness();
+            this.pollOther();
             setInterval(() => this.pollBot(), 5000);
             setInterval(() => this.pollFreshness(), 15000);
+            setInterval(() => this.pollOther(), 60000);
         }
     };
 

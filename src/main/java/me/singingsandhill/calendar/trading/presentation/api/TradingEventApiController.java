@@ -1,5 +1,6 @@
 package me.singingsandhill.calendar.trading.presentation.api;
 
+import me.singingsandhill.calendar.common.presentation.time.ServerTime;
 import me.singingsandhill.calendar.trading.application.service.TradingEventService;
 import me.singingsandhill.calendar.trading.domain.event.TradingEvent;
 import me.singingsandhill.calendar.trading.domain.event.TradingEventLevel;
@@ -55,7 +56,7 @@ public class TradingEventApiController {
                     e.getEventType(),
                     e.getMarket(),
                     e.getMessage(),
-                    e.getCreatedAt() != null ? e.getCreatedAt().toString() : null
+                    ServerTime.kstString(e.getCreatedAt())
             );
         }
     }

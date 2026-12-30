@@ -20,26 +20,45 @@
     const INTERVAL_EVENTS = 20000;
 
     let lastEventsAt = null;
+    // 봇 모드·전략 — 손익 API 는 mode 를 넘기지 않으면 LIVE 기록만 돌려준다 (PAPER 중 0 으로 보이던 원인)
+    let botMode = 'LIVE';
+    let isTrend = false;
+    let lastClosed = [];
 
-    document.addEventListener('DOMContentLoaded', () => {
-        initChart();
-        loadIndicators();
+    document.addEventListener('DOMContentLoaded', async () => {
+        const status = await TradingFetch.json('/api/trading/bot/status').catch(() => null);
+        if (status) {
+            botMode = status.mode || 'LIVE';
+            isTrend = status.strategy === 'DAILY_TREND';
+        }
+        document.getElementById(isTrend ? 'trend-root' : 'legacy-root')?.style.removeProperty('display');
+        if (isTrend) {
+            // 일봉 추세에는 1분봉 가격·MA60 지표가 판단에 쓰이지 않는다 — 혼동을 막으려 숨긴다
+            const mc = document.getElementById('minute-chart-card');
+            if (mc) mc.style.display = 'none';
+            const ev = document.getElementById('events-card'); if (ev) ev.style.gridColumn = '1 / -1';   // 차트를 숨기면 이벤트가 한 줄을 다 쓴다
+        } else {
+            initChart();
+            loadIndicators();
+            setInterval(loadIndicators, INTERVAL_INDICATORS);
+            setInterval(loadTradeMarkers, INTERVAL_TRADE_MARKERS);
+        }
         loadSummary();
         loadActivePositions();
         loadClosedPositions();
         loadEvents();
 
-        setInterval(loadIndicators, INTERVAL_INDICATORS);
         setInterval(loadSummary, INTERVAL_SUMMARY);
         setInterval(loadActivePositions, INTERVAL_POSITIONS);
         setInterval(loadClosedPositions, INTERVAL_POSITIONS * 2);
-        setInterval(loadTradeMarkers, INTERVAL_TRADE_MARKERS);
         setInterval(loadEvents, INTERVAL_EVENTS);
         setInterval(updateEventsFreshness, 1000);
 
         document.getElementById('btn-toggle-bot')?.addEventListener('click', toggleBot);
+        document.getElementById('btn-protect-start')?.addEventListener('click', toggleBot);
         document.getElementById('btn-emergency')?.addEventListener('click', emergencyClose);
         document.getElementById('events-min-level')?.addEventListener('change', loadEvents);
+        document.getElementById('btn-export-csv')?.addEventListener('click', exportClosedCsv);
     });
 
     window.addEventListener('resize', () => {
@@ -142,11 +161,16 @@
     async function loadSummary() {
         try {
             const [summary, today, botStatus] = await Promise.all([
-                TradingFetch.json('/api/trading/profit/summary'),
-                TradingFetch.json('/api/trading/today').catch(() => null),
+                TradingFetch.json('/api/trading/profit/summary?mode=' + botMode),
+                TradingFetch.json('/api/trading/today?mode=' + botMode).catch(() => null),
                 TradingFetch.json('/api/trading/bot/status').catch(() => null)
             ]);
             lastSummaryData = summary;
+            if (botStatus) renderStatusLine(botStatus);
+            if (isTrend) {   // 추세 카드(trading-trend.js)가 숫자를 맡는다. 봇 카드만 갱신
+                if (botStatus) renderBotCard(botStatus);
+                return;
+            }
 
             // Total
             setText('card-total-value', formatKRW(summary.totalValue));
@@ -219,7 +243,7 @@
         if (!s.running) { level='warn'; label='STOPPED'; }
         else if (s.paused) { level='warn'; label='PAUSED'; }
         else if (loopAge != null && loopAge > 120) { level='crit'; label='STALLED'; }
-        else if (s.recoveryMode) { level='warn'; label='PROTECTION-ONLY'; } // 재시작 자동재개 — Start 로 완전 재개
+        else if (s.recoveryMode) { level='warn'; label='보호 모드 · Start 필요'; } // 재시작 자동재개 — 매도만, Start 로 완전 재개
         else { level='ok'; label='RUNNING'; }
 
         dot.className = 'status-dot ' + ({ ok:'status-dot-ok', warn:'status-dot-warn', crit:'status-dot-crit' }[level]);
@@ -228,6 +252,38 @@
         sub.textContent = (loopAge != null ? 'loop ' + TradingFreshness.format(loopAge) : '-') +
                           (s.lastError ? ' · err: ' + s.lastError.substring(0, 40) : '');
         btn.textContent = s.running && !s.recoveryMode ? 'Stop' : 'Start';
+        const banner = document.getElementById('protect-banner');
+        if (banner) banner.style.display = (s.running && s.recoveryMode) ? '' : 'none';
+    }
+
+    /** 한 줄 상태: 모드 · 전략 · 봇 상태 · 다음 판정 */
+    function renderStatusLine(s) {
+        const modeEl = document.getElementById('sl-mode');
+        if (modeEl) {
+            modeEl.textContent = s.mode === 'LIVE' ? 'LIVE 실거래' : (s.mode || '-') + ' 모의 매매';
+            modeEl.className = 'badge ' + (s.mode === 'LIVE' ? 'badge-critical' : 'badge-warning');
+        }
+        setText('sl-strategy', s.strategy === 'DAILY_TREND'
+            ? '일봉 추세 · 이동평균 20~60 다섯 몫'
+            : '1분봉 신호 매매');
+        setText('sl-state', !s.running ? '봇 정지 — 매매하지 않음'
+            : s.paused ? '일시정지'
+            : s.recoveryMode ? '보호 모드 — 매도만 함'
+            : '가동 중');
+        if (s.strategy === 'DAILY_TREND') {
+            setText('sl-next', '다음 판정 ' + nextKstLabel(0, 5));
+        } else {
+            setText('sl-next', '매분 +5초 평가');
+        }
+    }
+
+    /** 다음 KST hh:mm 시각 라벨 (브라우저 시간대와 무관) */
+    function nextKstLabel(h, m) {
+        const nowKst = new Date(Date.now() + 9 * 3600000);
+        const t = new Date(Date.UTC(nowKst.getUTCFullYear(), nowKst.getUTCMonth(), nowKst.getUTCDate(), h, m));
+        if (t.getTime() <= nowKst.getTime()) t.setUTCDate(t.getUTCDate() + 1);
+        const days = ['일','월','화','수','목','금','토'];
+        return `${t.getUTCMonth()+1}/${t.getUTCDate()}(${days[t.getUTCDay()]}) ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
     }
 
     // ==================== Active Positions ====================
@@ -244,7 +300,12 @@
                 return;
             }
 
-            const currentPrice = lastTickerData?.currentPrice || lastSummaryData?.currentPrice;
+            let currentPrice = lastTickerData?.currentPrice || lastSummaryData?.currentPrice;
+            if (!currentPrice) {
+                // 첫 로드에 시세가 아직 없으면 진입가로 계산돼 +0% 로 보였다 — 시세를 먼저 받는다
+                const t = await TradingFetch.json('/api/trading/ticker').catch(() => null);
+                if (t?.currentPrice) { lastTickerData = t; currentPrice = t.currentPrice; }
+            }
             container.innerHTML = open.map(p => renderActivePosition(p, currentPrice)).join('');
         } catch (e) { console.error('active positions fail', e); }
     }
@@ -253,6 +314,7 @@
         const entry = p.entryPrice;
         const stop = entry * (1 - stopLossPct);
         const tp = entry * (1 + takeProfitPct);
+        const priced = !!currentPrice;
         const now = currentPrice || entry;
         const pnlPct = ((now - entry) / entry) * 100;
         const pnlAbs = (now - entry) * (p.entryVolume || 0);
@@ -295,6 +357,8 @@
         const pnlCls = pnlPct >= 0 ? 'positive' : 'negative';
         const opened = p.openedAt ? new Date(p.openedAt) : null;
         const heldMin = opened ? Math.floor((Date.now() - opened.getTime()) / 60000) : null;
+        const heldLabel = heldMin == null ? '' : heldMin >= 1440 ? `${Math.floor(heldMin / 1440)}일 ${Math.floor(heldMin % 1440 / 60)}시간 보유`
+            : heldMin >= 60 ? `${Math.floor(heldMin / 60)}시간 ${heldMin % 60}분 보유` : `${heldMin}분 보유`;
 
         return `
         <div class="card ${level}">
@@ -302,13 +366,14 @@
                 <div class="flex items-center gap-2">
                     <span class="font-semibold dark:text-white">${escapeHtml(p.market)}</span>
                     <span class="badge badge-ok">OPEN</span>
-                    ${heldMin != null ? `<span class="text-xs text-gray-500">${heldMin}분 보유</span>` : ''}
+                    ${heldLabel ? `<span class="text-xs text-gray-500">${heldLabel}</span>` : ''}
                 </div>
                 <div class="text-sm">
                     <span class="text-gray-500">entry</span>
                     <span class="font-medium dark:text-white">${entry.toLocaleString()}</span>
                     <span class="text-gray-400">→</span>
                     <span class="font-medium dark:text-white">${now.toLocaleString()}</span>
+                    ${priced ? '' : '<span class="text-xs text-gray-500">(시세 대기)</span>'}
                     <span class="${pnlCls} font-semibold ml-2">${signed(pnlPct.toFixed(2))}%</span>
                     <span class="${pnlCls} text-xs ml-1">(${signed(Math.round(pnlAbs))} KRW)</span>
                 </div>
@@ -353,6 +418,7 @@
         try {
             const positions = await TradingFetch.json('/api/trading/positions?size=10');
             const closed = positions.filter(p => p.status !== 'OPEN').slice(0, 10);
+            lastClosed = closed;
             const tbody = document.getElementById('positions-table');
             if (closed.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-gray-500">종료된 포지션 없음</td></tr>';
@@ -370,6 +436,19 @@
                 </tr>
             `).join('');
         } catch (e) { console.error('closed positions fail', e); }
+    }
+
+    /** 보이는 종료 포지션을 CSV 로 (시각은 KST) */
+    function exportClosedCsv() {
+        const head = ['closedAt_kst','openedAt_kst','entryPrice','exitPrice','volume','realizedPnl','realizedPnlPct','closeReason'];
+        const rows = lastClosed.map(p => [p.closedAt, p.openedAt, p.entryPrice, p.exitPrice, p.entryVolume,
+            p.realizedPnl, p.realizedPnlPct, p.closeReason].map(v => v == null ? '' : String(v).replace(/"/g, '""')));
+        const csv = [head, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+        a.download = 'coin-closed-positions.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
 
     function reasonBadge(reason) {

@@ -25,6 +25,7 @@ import java.util.TreeMap;
  *   <li>POST /api/stock/bars/backfill?from=2026-08-31&amp;to=2026-12-24 — 백필 시작(비동기). 장중·중복 실행은 409.</li>
  *   <li>GET  /api/stock/bars/status — 진행 상황.</li>
  *   <li>GET  /api/stock/bars/coverage?from=&amp;to= — 날짜별 장부 상태 건수.</li>
+ *   <li>GET  /api/stock/bars/day?date=&amp;code= — 한 종목 하루 1분봉 (거래별 차트, ADR stock/observability/0006).</li>
  * </ul>
  */
 @RestController
@@ -69,4 +70,17 @@ public class StockBarApiController {
         }
         return byDate;
     }
+
+    /** 한 종목 하루 1분봉. time 은 "HH:mm" 한국 시각. 수집 전이면 빈 목록. */
+    @GetMapping("/day")
+    public List<DayBar> day(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam String code) {
+        return repository.findByDate(date).stream()
+            .filter(b -> b.stockCode().equals(code))
+            .map(b -> new DayBar(b.time().toString(), b.open(), b.high(), b.low(), b.close(), b.volume()))
+            .toList();
+    }
+
+    public record DayBar(String time, int open, int high, int low, int close, long volume) {}
 }

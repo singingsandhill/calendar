@@ -1,5 +1,6 @@
 package me.singingsandhill.calendar.trading.presentation.api;
 
+import me.singingsandhill.calendar.common.presentation.time.ServerTime;
 import me.singingsandhill.calendar.trading.application.dto.IndicatorResult;
 import me.singingsandhill.calendar.trading.application.service.CandleService;
 import me.singingsandhill.calendar.trading.application.service.IndicatorService;
@@ -112,7 +113,7 @@ public class ChartApiController {
         List<TradeMarkerDto> markers = trades.stream()
                 .filter(t -> t.getStatus() == TradeStatus.DONE)
                 .map(t -> new TradeMarkerDto(
-                        t.getCreatedAt().toString(),
+                        ServerTime.kstString(t.getCreatedAt()),
                         t.getTradeType().name(),
                         t.getExecutedPrice() != null ? t.getExecutedPrice().doubleValue()
                                 : (t.getPrice() != null ? t.getPrice().doubleValue() : 0),

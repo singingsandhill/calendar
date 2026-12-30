@@ -174,6 +174,7 @@
 | 2026-12-24 | stock/algorithm | [0015 일일 손절 한도 + ETF·ETN 거래세 면제 반영](stock/algorithm/0015-daily-stop-limit-and-etf-tax-exemption.md) | 손절이 특정일에 몰림(12/17·12/24 SSS 동시 진입) + ETF 매도에 주식 거래세 0.2% 를 매기던 비용 모델 |
 | 2026-12-25 | stock/observability | [0005 분봉 수집(장부 방식 중복 방지)·판정 로직 순수 함수 분리·분봉 리플레이](stock/observability/0005-minute-bar-collection-and-replay.md) | PAPER 54건 누적 적자 — 새 진입·출구 규칙을 실거래 전에 비교할 가격 경로 부재(STOCK_CANDLES 0건), KIS 과거 1분봉 1년 백필 가능 |
 | 2026-12-25 | trading/strategy | [0012 BTC 일봉 추세 전략으로 전환(1분봉 신호 매매 중단)](trading/strategy/0012-btc-daily-trend.md) | 662건 -101,959원 — 1분봉 신호가 ADA·BTC 모두 무작위 매수와 구별되지 않음, 이동평균 5개 분할 추세 추종을 PAPER 로 검증 |
+| 2026-12-27 | stock/observability | [0006 트레이딩 화면 판단 카드 — 한국 시각 통일·현행 규칙 성과·추세 판정표·정지/재시작 알림](stock/observability/0006-trading-screens-decision-cards.md) | 화면 점검 — 시각 9시간 어긋남, 코인 PAPER 중 LIVE 숫자, 옛 전략 카드, 보호 모드 무알림, 규칙 변경 전후가 섞인 성과 |
 
 ---
 
@@ -197,7 +198,7 @@
 - [stock/algorithm/](stock/algorithm/) — 11 ADRs
 - [stock/infrastructure/](stock/infrastructure/) — 9 ADRs
 - [stock/modes/](stock/modes/) — 5 ADRs
-- [stock/observability/](stock/observability/) — 5 ADRs
+- [stock/observability/](stock/observability/) — 6 ADRs
 
 ---
 

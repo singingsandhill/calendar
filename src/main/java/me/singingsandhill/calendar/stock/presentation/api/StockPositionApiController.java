@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import me.singingsandhill.calendar.common.presentation.time.ServerTime;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
@@ -191,8 +193,8 @@ public class StockPositionApiController {
             position.isTp3Executed(),
             position.getRealizedPnl(),
             position.getCloseReason() != null ? position.getCloseReason().name() : null,
-            position.getEnteredAt(),
-            position.getClosedAt(),
+            ServerTime.kst(position.getEnteredAt()),
+            ServerTime.kst(position.getClosedAt()),
             currentPrice,
             unrealizedPnl,
             unrealizedPnlPct,
@@ -218,8 +220,9 @@ public class StockPositionApiController {
         boolean tp3Executed,
         BigDecimal realizedPnl,
         String closeReason,
-        LocalDateTime enteredAt,
-        LocalDateTime closedAt,
+        /** 한국 시각(+09:00) — 저장 값은 JVM 시간대 (ADR stock/observability/0006) */
+        OffsetDateTime enteredAt,
+        OffsetDateTime closedAt,
         BigDecimal currentPrice,
         BigDecimal unrealizedPnl,
         BigDecimal unrealizedPnlPercent,

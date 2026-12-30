@@ -6,7 +6,16 @@
 <nav th:replace="~{stock/fragments/header :: navbar}"></nav>
 
 <main class="container mx-auto px-4 py-6">
-    <h1 class="text-2xl font-bold dark:text-white mb-6">Bot Settings</h1>
+    <h1 class="text-2xl font-bold dark:text-white mb-2">Bot Settings</h1>
+    <div class="card mb-6 tr-statusline">
+        <span class="badge" th:classappend="${stockProperties.bot.mode.name() == 'LIVE'} ? 'badge-critical' : 'badge-warning'"
+              th:text="${stockProperties.bot.mode.name() == 'LIVE'} ? 'LIVE 실거래' : ${stockProperties.bot.mode.name()} + ' 모의 매매'">PAPER</span>
+        <span th:if="${stockProperties.bot.mode.name() != 'LIVE'}"
+              th:text="'가상 예수금 ' + ${#numbers.formatDecimal(stockProperties.bot.paperCash, 0, 'COMMA', 0, 'POINT')} + '원'">가상 예수금</span>
+        <span class="text-gray-500">·</span>
+        <span th:if="${currentRule != null}"
+              th:text="'현행 규칙: ' + ${currentRule.label()} + ' (' + ${#temporals.format(currentRule.effectiveFrom(), 'M/d')} + '부터, ADR ' + ${currentRule.adrs()} + ')'">현행 규칙</span>
+    </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Bot Configuration -->
@@ -118,10 +127,15 @@
                         <td class="py-2 text-right font-medium"
                             th:text="${'+' + stockProperties.entry.bounceThresholdPercent + '% from low'}">+0.3% from low</td>
                     </tr>
-                    <tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-700">
                         <td class="py-2 text-gray-500">Pullback Duration</td>
                         <td class="py-2 text-right font-medium"
-                            th:text="${stockProperties.entry.minPullbackMinutes + ' ~ ' + stockProperties.entry.maxPullbackMinutes + ' min'}">3 ~ 15 min</td>
+                            th:text="${stockProperties.entry.minPullbackMinutes + ' ~ ' + stockProperties.entry.maxPullbackMinutes + ' min'} + (${stockProperties.entry.requirePullbackDuration} ? ' (필수 조건)' : ' (참고만)')">3 ~ 15 min</td>
+                    </tr>
+                    <tr>
+                        <td class="py-2 text-gray-500">Min Price · 최저 주가</td>
+                        <td class="py-2 text-right font-medium"
+                            th:text="${#numbers.formatDecimal(stockProperties.screening.minPrice, 0, 'COMMA', 0, 'POINT')} + '원 이상'">500원 이상</td>
                     </tr>
                 </tbody>
             </table>
@@ -145,7 +159,7 @@
                     <tr class="border-b border-gray-100 dark:border-gray-700">
                         <td class="py-2 text-gray-500">TP3</td>
                         <td class="py-2 text-right font-medium"
-                            th:text="${'+' + stockProperties.exit.tp3Percent + '% above high → Sell remaining'}">+1.0% above high → Sell remaining</td>
+                            th:text="${'진입가 +' + stockProperties.exit.tp3Percent + '% → Sell remaining'}">진입가 +10% → Sell remaining</td>
                     </tr>
                     <tr>
                         <td class="py-2 text-gray-500">Final Exit Time</td>
@@ -161,9 +175,19 @@
             <table class="w-full text-sm">
                 <tbody class="dark:text-gray-300">
                     <tr class="border-b border-gray-100 dark:border-gray-700">
-                        <td class="py-2 text-gray-500">Stop Loss</td>
+                        <td class="py-2 text-gray-500">Stop Loss · 손절가</td>
                         <td class="py-2 text-right font-medium negative"
-                            th:text="${'-' + stockProperties.risk.stopLossPercent + '%'}">-1.5%</td>
+                            th:text="${'눌림 저점 -' + stockProperties.risk.pullbackStopBufferPercent + '%, 단 진입가 -' + stockProperties.risk.maxStopLossPercent + '% 보다 깊지 않게'}">눌림 저점 -1%, 최대 -2%</td>
+                    </tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-700">
+                        <td class="py-2 text-gray-500">Daily Stop Limit · 일일 손절 한도</td>
+                        <td class="py-2 text-right font-medium"
+                            th:text="${stockProperties.risk.maxDailyStopLosses > 0} ? '손절 ' + ${stockProperties.risk.maxDailyStopLosses} + '건 후 그날 신규 진입 중단' : '없음'">손절 1건 후 신규 진입 중단</td>
+                    </tr>
+                    <tr class="border-b border-gray-100 dark:border-gray-700">
+                        <td class="py-2 text-gray-500">Sell Tax · 매도 세금</td>
+                        <td class="py-2 text-right font-medium"
+                            th:text="'주식 ' + ${stockProperties.risk.sellTaxRate.multiply(T(java.math.BigDecimal).valueOf(100L)).stripTrailingZeros().toPlainString()} + '% · ETF·ETN 0%'">주식 0.2% · ETF·ETN 0%</td>
                     </tr>
                     <tr class="border-b border-gray-100 dark:border-gray-700">
                         <td class="py-2 text-gray-500">Trailing Stop</td>

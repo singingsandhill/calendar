@@ -204,3 +204,5 @@ Bithumb API -> Candles -> Indicators -> Divergences -> Signals -> Trade Executio
 **`bot.enabled` 와 서킷브레이커는 우회**한다 — 즉 봇을 정지·비활성화한 상태에서도 LIVE
 모드면 실주문이 나간다. 차단 조건은 API 키 설정 여부와 잔고뿐
 (`TradingVerificationApiController:197-266`).
+
+- **추세 판단 카드·알림** ([ADR stock/observability/0006](../../../../../../../docs/adr/stock/observability/0006-trading-screens-decision-cards.md)) — 읽기 전용 `TrendDashboardService`(`/api/trading/trend/*`): 다섯 몫 판정표, 봇 자본(PAPER=KRW)과 장기 보유 BTC 분리, 8주 검증(`trading.trend.paper-start-date`·`paper-weeks`). `TradingEventService` 기록 후 `TradingAlertSignal` → `TradingAlertMailer` 가 정지·재시작(보호 모드)·CRITICAL 을 메일로(30분 1회). 화면 시각은 `ServerTime` 으로 한국 시각.
